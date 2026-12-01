@@ -325,7 +325,7 @@ export default function AccountPage() {
           </div>
           <div>
             <p className="font-display text-xl font-light" style={{ color: '#e8d5a3' }}>
-              {form.full_name || 'Traveller'}
+              {form.full_name || 'Traveler'}
             </p>
             <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>{user?.email}</p>
             {user?.created_at?.seconds && (

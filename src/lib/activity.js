@@ -73,7 +73,7 @@ function show(v) {
 // Compare two versions of an entity over a set of labeled fields.
 // Returns { lines, prev } — `lines` are human "Label: old → new" strings for the
 // detail view, `prev` is a map of the changed fields' previous values (used to
-// build an update-based undo). undefined is normalised to null for Firestore.
+// build an update-based undo). undefined is normalized to null for Firestore.
 export function fieldDiff(before, after, fields) {
   const lines = []
   const prev = {}

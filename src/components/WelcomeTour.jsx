@@ -9,7 +9,7 @@ const STEPS = [
   {
     emoji: '🧭',
     title: name => `Welcome to Wander${name ? `, ${name}` : ''}`,
-    body: 'Plan trips together with the people you’re travelling with. Everyone sees the same plan, and it stays up to date.',
+    body: 'Plan trips together with the people you’re traveling with. Everyone sees the same plan, and it stays up to date.',
   },
   {
     emoji: '✈️',

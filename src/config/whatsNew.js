@@ -43,14 +43,14 @@ export const WHATS_NEW = [
     version: '2026.11.11',
     date: 'November 2026',
     items: [
-      '🗑️ Any traveller on a trip can now delete it from Edit trip → Danger Zone, not just the person who created it.',
+      '🗑️ Any traveler on a trip can now delete it from Edit trip → Danger Zone, not just the person who created it.',
     ],
   },
   {
     version: '2026.11.10',
     date: 'November 2026',
     items: [
-      '🧳 Removing someone from a trip now tidies up their travel too. Flights and stays that were only theirs are deleted; ones shared with others stay, with just that person taken off. Leftovers from people removed earlier are cleared up the next time a traveller opens the trip.',
+      '🧳 Removing someone from a trip now tidies up their travel too. Flights and stays that were only theirs are deleted; ones shared with others stay, with just that person taken off. Leftovers from people removed earlier are cleared up the next time a traveler opens the trip.',
     ],
   },
   {
@@ -71,7 +71,7 @@ export const WHATS_NEW = [
     version: '2026.07.27',
     date: 'July 2026',
     items: [
-      '💡 Ideas and Polls are now one tab. Float ideas, then bundle your favourites straight into a poll (“A, B or C on Saturday?”) so the group can vote.',
+      '💡 Ideas and Polls are now one tab. Float ideas, then bundle your favorites straight into a poll (“A, B or C on Saturday?”) so the group can vote.',
       '🕰️ Every trip now has a History tab — see what changed, who changed it and when, with one-tap Undo for edits to the itinerary, ideas, polls and trip details.',
     ],
   },

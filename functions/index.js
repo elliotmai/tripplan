@@ -479,7 +479,7 @@ function buildCombinedICS(trip, events, normalizedLegs, normalizedAccoms) {
 }
 
 // ─── Subscription filter helpers ──────────────────────────────────────────────
-// `filter` shape (all optional, defaults preserve existing behaviour):
+// `filter` shape (all optional, defaults preserve existing behavior):
 //   traveler_ids:             array | null    null = include all travelers
 //   include_transport_events: boolean         default true
 //   only_my_events:           boolean         default false
@@ -516,7 +516,7 @@ function filterEvents(events, filter, ownerId) {
 
 // ─── Observer scopes ──────────────────────────────────────────────────────────
 // Mirrors src/lib/observerScope.js — keep the two in step. An observer who
-// subscribes to a trip's calendar gets only what the travellers who added them
+// subscribes to a trip's calendar gets only what the travelers who added them
 // chose to share: the union of every trip_observers doc for them on this trip.
 // A doc with no `scope` means everything.
 

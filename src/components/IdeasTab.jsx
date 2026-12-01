@@ -233,7 +233,7 @@ export default function IdeasTab({
   }
 
   // Archiving tucks an idea away without losing its votes or comments. Any
-  // traveller can do it (it's reversible), not just the idea's author.
+  // traveler can do it (it's reversible), not just the idea's author.
   async function setArchived(idea, archived) {
     await updateDoc(doc(db, 'brainstorm_ideas', idea.id), { archived })
     await logActivity(tripId, currentUser, {

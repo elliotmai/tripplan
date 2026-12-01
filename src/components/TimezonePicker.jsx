@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Search } from 'lucide-react'
+import { ChevronDown, Search, X } from 'lucide-react'
 import { TIMEZONE_GROUPS, ALL_TIMEZONES, tzLabel } from '../lib/timezones'
 
 // ─── Dropdown rendered in a portal so it is never clipped by overflow:hidden ──
@@ -173,8 +173,9 @@ export default function TimezonePicker({ value, onChange }) {
               <button
                 type="button"
                 onPointerDown={e => { e.stopPropagation(); setSearch('') }}
-                style={{ color: '#5a5248', flexShrink: 0, fontSize: '14px', lineHeight: 1 }}>
-                ×
+                aria-label="Clear search"
+                style={{ color: '#5a5248', flexShrink: 0, lineHeight: 1, display: 'flex' }}>
+                <X size={14} aria-hidden="true" />
               </button>
             )}
           </div>

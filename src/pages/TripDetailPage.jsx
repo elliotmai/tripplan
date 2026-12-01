@@ -159,7 +159,7 @@ export default function TripDetailPage() {
   if (!trip) return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6" style={{ background: '#0a0908' }}>
       <p style={{ color: '#5a5248' }}>Trip not found.</p>
-      <button onClick={() => navigate('/')} className="mt-4 text-sm" style={{ color: '#d4b87a' }}>← Back</button>
+      <button onClick={() => navigate('/')} className="mt-4 inline-flex items-center gap-1 text-sm" style={{ color: '#d4b87a' }}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
     </div>
   )
 

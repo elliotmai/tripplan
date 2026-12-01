@@ -8,21 +8,25 @@ import { fetchFlightPosition, normalizeFlightNumber } from '../lib/flightTrackin
 const POLL_MS = 45_000
 const BACKOFF_MS = 180_000  // back off to 3 min after a rate-limit
 
+// Lucide's `plane` icon (https://lucide.dev/icons/plane), the same set as the
+// rest of Wander. Leaflet needs the marker as an HTML string, so it is inlined.
+const LUCIDE_PLANE = 'M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'
+
 function planeIcon(track, dim) {
   const color = dim ? '#7a9ab5' : '#d4b87a'
   const glow = dim ? 'none' : 'drop-shadow(0 0 5px rgba(212,184,122,.7))'
   const size = dim ? 22 : 28
-  // Top-down airplane silhouette, nose pointing up (north) at 0°, so rotating by
-  // the flight's heading points the nose the right way.
+  // Lucide's plane points up-right, so turn it back 45° to put the nose north
+  // at 0°; rotating by the flight's heading then points it the right way.
   return L.divIcon({
     className: '',
     iconSize: [34, 34],
     iconAnchor: [17, 17],
-    html: `<div style="transform: rotate(${track ?? 0}deg); transition: transform .5s linear;
+    html: `<div style="transform: rotate(${(track ?? 0) - 45}deg); transition: transform .5s linear;
              width:34px;height:34px;display:flex;align-items:center;justify-content:center;filter:${glow};
              opacity:${dim ? 0.8 : 1};">
-             <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" xmlns="http://www.w3.org/2000/svg">
-               <path d="M12 2c-.83 0-1.5 1.12-1.5 2.5v4.79L3 14.2v1.8l7.5-2.3v4.3l-2 1.5V21l3.5-1 3.5 1v-1.5l-2-1.5v-4.3l7.5 2.3v-1.8l-7.5-4.91V4.5C13.5 3.12 12.83 2 12 2z"/>
+             <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+               <path d="${LUCIDE_PLANE}"/>
              </svg>
            </div>`,
   })

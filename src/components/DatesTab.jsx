@@ -69,7 +69,7 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
   const isOwner = members.find(m => m.id === currentUser?.id)?.role === 'owner'
 
   // Refs for race-free availability writes: myDocId pins the current user's doc
-  // so we never create a duplicate; writeLock serialises writes so rapid taps
+  // so we never create a duplicate; writeLock serializes writes so rapid taps
   // apply in order; availRef mirrors state so back-to-back taps compute from
   // fresh data without waiting for a re-render.
   const myDocIdRef = useRef(null)
@@ -170,7 +170,7 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
     setSaving(false)
   }
 
-  // Persist the current user's dates. Serialised via writeLock so concurrent
+  // Persist the current user's dates. Serialized via writeLock so concurrent
   // taps can't race into two addDocs (which used to create duplicate docs).
   async function persistDates(dates) {
     if (!poll || !currentUser?.id) return

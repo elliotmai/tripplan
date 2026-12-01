@@ -7,7 +7,7 @@ import { Eye, Plus, Check, Trash2, UserPlus, Sparkles, SlidersHorizontal } from 
 import { FULL_SCOPE, scopeSummary } from '../lib/observerScope'
 import ObserverScopeEditor from './ObserverScopeEditor'
 
-// Observers are people who can view a trip without travelling on it. BCC-style:
+// Observers are people who can view a trip without traveling on it. BCC-style:
 // you only ever see the observers *you* added, and observers never see each
 // other. That privacy is enforced here in the UI (see the note in the rules).
 // Each observer also has a scope — which travel and events they can see — set
@@ -52,7 +52,7 @@ export default function ObserversSection({
   // Add a resolved profile as an observer. Returns an error string, or '' on success.
   async function addProfile(profile) {
     if (profile.id === currentUser.id) return "You can't observe your own trip."
-    if (members.some(m => m.id === profile.id)) return `${profile.full_name} is already a traveller.`
+    if (members.some(m => m.id === profile.id)) return `${profile.full_name} is already a traveler.`
     if (observers.some(o => o.user_id === profile.id)) return `${profile.full_name} is already observing.`
     const ref = await addDoc(collection(db, 'trip_observers'), {
       trip_id: tripId, user_id: profile.id, added_by: currentUser.id,
@@ -92,13 +92,13 @@ export default function ObserversSection({
     await deleteDoc(doc(db, 'trip_observers', docId)); reload()
   }
 
-  // Observer → traveller: drop the observer record and add a membership.
+  // Observer → traveler: drop the observer record and add a membership.
   async function promote(o) {
     await deleteDoc(doc(db, 'trip_observers', o.docId))
     await addDoc(collection(db, 'trip_members'), {
       trip_id: tripId, user_id: o.user_id, role: 'member', created_at: serverTimestamp(),
     })
-    setMsg(`${o.name} is now a traveller.`)
+    setMsg(`${o.name} is now a traveler.`)
     reload(); onMembersChanged?.()
   }
 
@@ -123,8 +123,8 @@ export default function ObserversSection({
       {open && (
         <div className="px-5 pb-5 space-y-3 slide-up">
           <p className="text-xs" style={{ color: '#5a5248' }}>
-            Observers can view this trip but aren’t travelling. They can’t see each other,
-            and other travellers won’t see the observers you add. Tap the line under a
+            Observers can view this trip but aren’t traveling. They can’t see each other,
+            and other travelers won’t see the observers you add. Tap the line under a
             name to choose which travel and events they see.
           </p>
 
@@ -141,8 +141,8 @@ export default function ObserversSection({
                 </button>
               </div>
               <div className="flex items-center gap-3 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => promote(o)} className="flex items-center gap-1 text-xs" style={{ color: '#d4b87a' }} title="Make a traveller">
-                  <UserPlus size={12} />Make traveller
+                <button onClick={() => promote(o)} className="flex items-center gap-1 text-xs" style={{ color: '#d4b87a' }} title="Make a traveler">
+                  <UserPlus size={12} />Make traveler
                 </button>
                 <button onClick={() => removeObserver(o.docId)} style={{ color: '#c47c5a' }} title="Remove observer">
                   <Trash2 size={13} />
@@ -193,7 +193,7 @@ export default function ObserversSection({
           </div>
 
           {msg && (
-            <p className="text-xs" style={{ color: /view this trip|a traveller/.test(msg) ? '#8aab8e' : '#c47c5a' }}>{msg}</p>
+            <p className="text-xs" style={{ color: /view this trip|a traveler/.test(msg) ? '#8aab8e' : '#c47c5a' }}>{msg}</p>
           )}
         </div>
       )}

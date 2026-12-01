@@ -519,8 +519,8 @@ export default function TravelersTab({
   const iAmTraveler = members.some(m => m.id === currentUser?.id)
 
   // Load accepted friends not yet in this trip — used as invite and observer
-  // suggestions. Loaded for any traveller (invites are owner-only, but any
-  // traveller can add observers from their friends).
+  // suggestions. Loaded for any traveler (invites are owner-only, but any
+  // traveler can add observers from their friends).
   useEffect(() => {
     if (!iAmTraveler || !currentUser?.id) return
     let cancelled = false
@@ -585,7 +585,7 @@ export default function TravelersTab({
     setInviting(false); onUpdate()
   }
 
-  // ── manage travellers (owner) ────────────────────────────────────────────────
+  // ── manage travelers (owner) ────────────────────────────────────────────────
 
   async function deleteMembership(userId) {
     const snap = await getDocs(query(
@@ -595,7 +595,7 @@ export default function TravelersTab({
     await Promise.all(snap.docs.map(d => deleteDoc(doc(db, 'trip_members', d.id))))
   }
 
-  // Drop a departing traveller from the trip's travel: legs and stays only
+  // Drop a departing traveler from the trip's travel: legs and stays only
   // they were on are deleted, shared ones just lose them. Their legacy
   // per-user travel_details doc goes too (rules allow the trip's creator).
   async function removeTravelFor(userId) {
@@ -614,7 +614,7 @@ export default function TravelersTab({
     onUpdate()
   }
 
-  // Traveller → observer: drop their membership and add them as an observer of
+  // Traveler → observer: drop their membership and add them as an observer of
   // whoever made the change (keeps the BCC model — only you will see them).
   async function makeObserver(member) {
     setMenuMember(null)
@@ -916,7 +916,7 @@ export default function TravelersTab({
         </div>
       )}
 
-      {/* Observers — any traveller can add their own (BCC-style) */}
+      {/* Observers — any traveler can add their own (BCC-style) */}
       {members.some(m => m.id === currentUser?.id) && (
         <ObserversSection
           tripId={tripId} members={members} currentUser={currentUser}

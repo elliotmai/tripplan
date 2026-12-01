@@ -13,13 +13,13 @@ Plan trips together: agree on dates, build a day-by-day itinerary, track everyon
 - 📅 **Day-by-day itinerary** — events with type, time, location, and assignees, with live weather
 - 🌤️ **Live weather** via Open-Meteo (free, no API key)
 - 🧳 **Per-person travel** — flights, trains, ferries, and accommodation, timezone-aware
-- ✈️ **Live flight tracking** — a dedicated **Flights** tab shows every in-progress trip's currently-airborne flights on a live map, labelled with which trip and who's on board (via the Flightradar24 API)
+- ✈️ **Live flight tracking** — a dedicated **Flights** tab shows every in-progress trip's currently-airborne flights on a live map, labeled with which trip and who's on board (via the Flightradar24 API)
 - 💭 **Brainstorm (Ideas)** — a low-friction idea board with upvotes and comments
 - 🗺️ **Tap-to-map** — tap any accommodation address or event location to open it in your device's maps app
 - 📊 **Polls** — group voting with live percentages
 - 📸 **Photo albums** — link Google Photos, iCloud, Dropbox, or Flickr
-- 👀 **Observers** — add people who can view a trip without travelling (BCC-style: observers can't see each other, and travellers only see the observers they add)
-- 👥 **Roles** — promote observers to travellers, demote travellers to observers, and remove people from a trip
+- 👀 **Observers** — add people who can view a trip without traveling (BCC-style: observers can't see each other, and travelers only see the observers they add)
+- 👥 **Roles** — promote observers to travelers, demote travelers to observers, and remove people from a trip
 - 🔧 **Preferences** — per-user °C/°F and 12/24-hour toggles that apply throughout the app
 - 📆 **Calendar subscription** — subscribe to a trip's itinerary/travel as a live ICS feed (Google Calendar, Apple Calendar, etc.)
 - 🤝 **Friends** — send/accept friend requests; trip-mates are auto-friended
@@ -108,14 +108,14 @@ The **Flights** tab and the per-trip **Track live** button plot airborne flights
 3. Make sure `VITE_FUNCTIONS_BASE_URL` points at your deployed functions.
 4. Deploy: `firebase deploy --only functions`
 
-Behaviour & guarantees:
+Behavior & guarantees:
 - Only flights whose **scheduled window is happening now** (± a cushion for early departures/delays) are polled, and only for trips **currently in progress** — so dormant flights never cost API calls.
 - The function caches responses briefly and backs off on rate limits; the client backs off too. If tracking isn't configured, the UI shows a friendly "not set up" state instead of erroring.
 - A flight only appears while it's actually airborne and broadcasting ADS-B.
 
 ### Calendar subscription (ICS)
 
-The **Subscribe** button on a trip generates a tokenised ICS feed served by the `calendarFeed` Cloud Function, which any calendar app can subscribe to for live updates. Requires `VITE_FUNCTIONS_BASE_URL` and deployed functions. All events are emitted with correct `VTIMEZONE` data so times land in the right zone.
+The **Subscribe** button on a trip generates a tokenized ICS feed served by the `calendarFeed` Cloud Function, which any calendar app can subscribe to for live updates. Requires `VITE_FUNCTIONS_BASE_URL` and deployed functions. All events are emitted with correct `VTIMEZONE` data so times land in the right zone.
 
 Deploy functions:
 ```bash
@@ -184,8 +184,8 @@ functions/
 | `trip_observers` | BCC-style viewers — `{ trip_id, user_id, added_by }` |
 | `itinerary_events` | Per-day events |
 | `travel_details` | Legacy per-user travel info |
-| `trip_legs` | Shared, multi-traveller flight/transport legs (timezone-aware) |
-| `trip_accommodations` | Shared, multi-traveller accommodations |
+| `trip_legs` | Shared, multi-traveler flight/transport legs (timezone-aware) |
+| `trip_accommodations` | Shared, multi-traveler accommodations |
 | `date_polls` | Date-availability poll window per trip |
 | `date_availability` | One doc per (poll, user) holding selected dates |
 | `brainstorm_ideas` | Idea board entries (with `liked_by` upvotes) |
@@ -201,7 +201,7 @@ functions/
 
 | Function | Type | Purpose |
 |---|---|---|
-| `calendarFeed` | HTTPS | Serves a tokenised ICS feed for a trip's itinerary/travel |
+| `calendarFeed` | HTTPS | Serves a tokenized ICS feed for a trip's itinerary/travel |
 | `trackFlight` | HTTPS | Proxies the Flightradar24 API (keeps the token server-side), with short-lived caching and rate-limit handling |
 
 ---
@@ -249,7 +249,7 @@ firebase deploy --only functions
 
 ## Notes & caveats
 
-- **Observer privacy is UI-enforced.** The "observers can't see each other / travellers only see the observers they add" rules are applied in the interface. Because the Firestore rules allow any authenticated user to read trip data, this is best-effort privacy suitable for a friends-planning-a-trip context — not a hard data-layer boundary. To make it airtight, route member/observer reads through a Cloud Function (as the calendar and flight-tracking features already do).
+- **Observer privacy is UI-enforced.** The "observers can't see each other / travelers only see the observers they add" rules are applied in the interface. Because the Firestore rules allow any authenticated user to read trip data, this is best-effort privacy suitable for a friends-planning-a-trip context — not a hard data-layer boundary. To make it airtight, route member/observer reads through a Cloud Function (as the calendar and flight-tracking features already do).
 - **Flight tracking depends on your Flightradar24 plan.** Live positions require a paid tier, and per-minute rate limits scale with the plan. The app degrades gracefully (cached/stale positions and backoff) rather than breaking.
 - **Times are timezone-aware.** Each travel leg stores a wall-clock time plus an IANA zone; the app renders each in its own zone and computes cross-timezone durations correctly.
 - **Display preferences are per-user.** Two people on the same trip can independently see °C vs °F and 12- vs 24-hour times.

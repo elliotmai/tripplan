@@ -9,9 +9,9 @@ service cloud.firestore {
     }
 
     // TRIPS
-    // Any traveller can delete a trip. Membership lives in trip_members under
+    // Any traveler can delete a trip. Membership lives in trip_members under
     // random ids, which rules can't look up, so (like the other trip data)
-    // "is a traveller" is enforced in the UI.
+    // "is a traveler" is enforced in the UI.
     match /trips/{tripId} {
       allow read, update, create, delete: if request.auth != null;
     }
@@ -35,7 +35,7 @@ service cloud.firestore {
                     && request.resource.data.user_id == request.auth.uid;
       allow update: if request.auth != null
                     && resource.data.user_id == request.auth.uid;
-      // The traveller themselves, or the trip's creator when removing them.
+      // The traveler themselves, or the trip's creator when removing them.
       allow delete: if request.auth != null
                     && (resource.data.user_id == request.auth.uid
                         || get(/databases/$(database)/documents/trips/$(resource.data.trip_id)).data.created_by == request.auth.uid);
@@ -88,8 +88,8 @@ service cloud.firestore {
     }
 
     // TRIP OBSERVERS (BCC-style viewers)
-    // Someone added to a trip to view it without travelling. The "observers
-    // can't see each other / travellers only see observers they added" rule is
+    // Someone added to a trip to view it without traveling. The "observers
+    // can't see each other / travelers only see observers they added" rule is
     // enforced in the UI (see the note in the app); at the data layer we just
     // require you to own the observer docs you create, edit or remove.
     // Update exists so the adder can change the observer's `scope` (what they
@@ -157,7 +157,7 @@ service cloud.firestore {
     // and `last_used_at` is written by the Cloud Function through the Admin
     // SDK, which bypasses these rules. A client that could update the doc
     // could also rewrite `created_by` and point somebody else's live token at
-    // its own account — so it cannot. Relabelling is revoke and re-mint.
+    // its own account — so it cannot. Relabeling is revoke and re-mint.
     match /app_tokens/{token} {
       allow read, delete: if request.auth != null
                           && resource.data.created_by == request.auth.uid;

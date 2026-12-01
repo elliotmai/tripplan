@@ -250,7 +250,7 @@ export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
             {saving ? 'Saving…' : 'Save Changes'}
           </button>
 
-          {/* Danger zone — any traveller on the trip can delete it */}
+          {/* Danger zone — any traveler on the trip can delete it */}
           <div className="pt-4 mt-2" style={{ borderTop: '1px solid rgba(196,124,90,0.15)' }}>
             <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>
               Danger Zone

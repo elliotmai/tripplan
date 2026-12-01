@@ -9,13 +9,13 @@
 //
 //   mode 'all'    → everything in that area
 //   mode 'none'   → nothing
-//   mode 'people' → items belonging to any of `ids` (traveller ids); follows
+//   mode 'people' → items belonging to any of `ids` (traveler ids); follows
 //                   new items as they're added
 //   mode 'items'  → exactly the items whose keys are in `ids` (see legKey,
 //                   stayKey; events use their doc id)
 //
 // A doc with no scope means all/all, so observers added before scopes existed
-// keep seeing what they always saw. If several travellers each add the same
+// keep seeing what they always saw. If several travelers each add the same
 // observer, the observer sees the union of their scopes.
 //
 // Like the rest of the observer model this is a display filter, not access

@@ -75,7 +75,7 @@ export default function TripsPage() {
         <div className="flex items-end justify-between mb-1">
           <div>
             <p className="text-xs tracking-[0.2em] uppercase mb-1" style={{ color: '#5a5248' }}>
-              Hello, {user.user_metadata?.full_name?.split(' ')[0] || 'traveller'}
+              Hello, {user.user_metadata?.full_name?.split(' ')[0] || 'traveler'}
             </p>
             <h1 className="font-display text-4xl font-light" style={{ color: '#e8d5a3', fontStyle: 'italic' }}>Your Trips</h1>
           </div>

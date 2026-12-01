@@ -38,7 +38,7 @@ export default function TripDetailPage() {
   const [trip, setTrip] = useState(null)
   const [members, setMembers] = useState([])
   const [isObserver, setIsObserver] = useState(false)
-  const [observerScopes, setObserverScopes] = useState([])   // one per traveller who added me
+  const [observerScopes, setObserverScopes] = useState([])   // one per traveler who added me
   const [travelDetails, setTravelDetails] = useState([])
   const [sharedLegs, setSharedLegs] = useState([])
   const [sharedAccoms, setSharedAccoms] = useState([])
@@ -79,7 +79,7 @@ export default function TripDetailPage() {
       )
       setMembers(memberData)
 
-      // Travellers clean up travel still pointing at people who have left the
+      // Travelers clean up travel still pointing at people who have left the
       // trip (e.g. removed before removal also cleared their travel).
       if (user?.id && memberData.some(m => m.id === user.id)) {
         travel = await pruneTravel({
@@ -89,9 +89,9 @@ export default function TripDetailPage() {
         })
       }
 
-      // Am I an observer here (viewing without travelling)? Used to show an
+      // Am I an observer here (viewing without traveling)? Used to show an
       // "Observing" badge, keep the trip read-only for me, and narrow what I see
-      // to the scopes the travellers who added me chose.
+      // to the scopes the travelers who added me chose.
       let observing = false
       if (user?.id && !memberData.some(m => m.id === user.id)) {
         const obsSnap = await getDocs(query(

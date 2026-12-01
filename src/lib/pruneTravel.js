@@ -1,21 +1,21 @@
 import { doc, updateDoc, deleteDoc } from './store'
 import { db } from './firebase'
 
-// Keep a trip's travel in step with who is actually travelling.
+// Keep a trip's travel in step with who is actually traveling.
 //
 // Shared legs and stays drop anyone not in `keepIds`; one left with no
-// travellers is deleted. Legacy per-user travel_details docs belonging to
+// travelers is deleted. Legacy per-user travel_details docs belonging to
 // someone not in `keepIds` are deleted when `deleteLegacy` is set (the rules
 // only let the trip's creator or the doc's own user do that).
 //
-// Used both when a traveller is removed and on trip load, which cleans up
+// Used both when a traveler is removed and on trip load, which cleans up
 // travel left behind by removals made before this existed.
 //
 // Returns the travel with the same changes applied locally, so callers can
 // show the cleaned-up state without waiting for a reload.
 export async function pruneTravel({ keepIds, travel, deleteLegacy = false }) {
   const keep = new Set(keepIds)
-  // An empty list means members failed to load, not that nobody is travelling.
+  // An empty list means members failed to load, not that nobody is traveling.
   if (keep.size === 0) return travel
 
   const writes = []

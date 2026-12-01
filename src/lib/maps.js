@@ -1,6 +1,6 @@
 // Open a place in whatever map app the device prefers.
 //
-// The `geo:` scheme is honoured by Android (and offered as a chooser). iOS and
+// The `geo:` scheme is honored by Android (and offered as a chooser). iOS and
 // desktop don't handle bare `geo:` well, so there we hand off to a universal
 // Google Maps search URL, which iOS will deep-link into Apple/Google Maps and
 // desktop opens in the browser. We pick based on a light platform sniff.

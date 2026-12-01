@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.01',
+    date: 'December 2026',
+    items: [
+      '✈️ The live flight on the map has a crisper plane icon that points the way it is flying.',
+    ],
+  },
+  {
     version: '2026.11.27',
     date: 'November 2026',
     items: [

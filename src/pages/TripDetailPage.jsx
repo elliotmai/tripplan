@@ -170,12 +170,16 @@ export default function TripDetailPage() {
       <div className="relative px-6 pt-header pb-6"
         style={{ background: 'linear-gradient(180deg, #1c1916 0%, #12100e 60%, transparent 100%)' }}>
 
-        <button onClick={() => navigate('/')}
-          className="flex items-center gap-2 mb-6 transition-opacity active:opacity-60"
-          style={{ color: '#5a5248' }}>
-          <ArrowLeft size={16} />
-          <span className="text-xs tracking-wider">All Trips</span>
-        </button>
+        <div className="flex items-center gap-4 mb-6">
+          {/* Inside Hive: Hive's button goes here and Hive drops its own bar (hive-chrome.js, loaded in index.html). */}
+          <span data-hive-slot hidden style={{ color: '#a39a8c' }} />
+          <button onClick={() => navigate('/')}
+            className="flex items-center gap-2 transition-opacity active:opacity-60"
+            style={{ color: '#5a5248' }}>
+            <ArrowLeft size={16} />
+            <span className="text-xs tracking-wider">All Trips</span>
+          </button>
+        </div>
 
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">

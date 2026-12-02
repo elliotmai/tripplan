@@ -35,6 +35,8 @@ export default function BottomNav({ active }) {
         // (9px text and 4px under it), then the home indicator when installed.
         paddingBottom: 'calc(1.3rem + var(--safe-bottom))',
       }}>
+      {/* Inside Hive: Hive's button is the first tab and Hive drops its own bar (hive-chrome.js, loaded in index.html). */}
+      <span data-hive-slot="tab" hidden style={{ color: '#5a5248' }} />
       <NavItem
         icon={<Compass size={20} />}
         label="Trips"

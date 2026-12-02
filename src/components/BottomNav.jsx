@@ -50,7 +50,7 @@ export function SideRail() {
   const active = tabFor(pathname)
   return (
     <nav className="wander-rail hidden lg:flex" aria-label="Primary">
-      <p className="font-display text-3xl font-light italic px-3 pb-6" style={{ color: '#f2ede6' }}>wander</p>
+      <p className="wander-rail-brand font-display text-3xl font-light italic px-3 pb-6" style={{ color: '#f2ede6' }}>wander</p>
       {/* Inside Hive: Hive's button leads the rail and Hive drops its own bar (hive-chrome.js, loaded in index.html). */}
       <span data-hive-slot="tab" hidden className="wander-rail-slot" style={{ color: '#8a8070' }} />
       {TABS.map(({ id, label, path, icon }) => {

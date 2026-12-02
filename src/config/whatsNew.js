@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.02.1',
+    date: 'December 2026',
+    items: [
+      '🏠 Inside Hive on a laptop, the tabs sit along the top instead of a second side menu next to Hive’s.',
+    ],
+  },
+  {
     version: '2026.12.02',
     date: 'December 2026',
     items: [

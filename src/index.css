@@ -193,3 +193,25 @@ img, svg, video, canvas { max-width: 100%; height: auto; }
   .wander-trip-tabs { grid-column: 2; padding-top: calc(var(--safe-top) + 2.5rem); }
   .wander-trip-body { grid-column: 2; }
 }
+
+/* Inside Hive, Hive's sidebar is already on the left, so the rail becomes
+   Wander's single header: Hive button, the name, then the tabs along the top. */
+@media (min-width: 1024px) {
+  html.in-frame .wander-rail {
+    inset: 0 0 auto 0;
+    width: auto;
+    height: 3.75rem;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 1.75rem;
+    border-right: none;
+    border-bottom: 1px solid rgba(108,195,201,0.10);
+  }
+  html.in-frame .wander-rail-brand { padding: 0 1.75rem 0.2rem 0.25rem; font-size: 1.6rem; }
+  html.in-frame .wander-rail-link { gap: 0.55rem; }
+  html.in-frame .wander-main,
+  html.in-frame .wander-footer { padding-left: 0; }
+  html.in-frame .wander-main { padding-top: 3.75rem; }
+  html.in-frame .wander-main .pt-header { padding-top: 2rem; }
+  html.in-frame .wander-trip-hero { top: 3.75rem; }
+}

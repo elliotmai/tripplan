@@ -64,7 +64,7 @@ export default function HistoryTab({ tripId, readOnly = false, onChanged }) {
   if (entries.length === 0) return (
     <div className="text-center py-16 fade-in px-6">
       <div className="text-5xl mb-4">🕰️</div>
-      <p className="font-display text-xl font-light" style={{ color: '#e8d5a3' }}>No history yet</p>
+      <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>No history yet</p>
       <p className="text-sm mt-2" style={{ color: '#5a5248' }}>
         Changes to the itinerary, ideas, polls and trip details will show up here.
       </p>

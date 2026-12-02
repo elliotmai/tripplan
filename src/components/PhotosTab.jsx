@@ -79,7 +79,7 @@ export default function PhotosTab({ tripId }) {
     <div className="px-6 pt-4 space-y-4">
       <button onClick={() => { setShowForm(!showForm); setEditingId(null) }}
         className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl text-sm"
-        style={{background:'rgba(212,184,122,0.08)',border:'1px dashed rgba(212,184,122,0.25)',color:'#d4b87a'}}>
+        style={{background:'rgba(108,195,201,0.08)',border:'1px dashed rgba(108,195,201,0.25)',color:'#6cc3c9'}}>
         <Plus size={14} />Add Photo Album
       </button>
 
@@ -96,7 +96,7 @@ export default function PhotosTab({ tripId }) {
       {albums.length === 0 && !showForm && (
         <div className="text-center py-16 fade-in">
           <div className="text-5xl mb-4">📷</div>
-          <p className="font-display text-xl font-light" style={{color:'#e8d5a3'}}>No albums yet</p>
+          <p className="font-display text-xl font-light" style={{color:'#f2ede6'}}>No albums yet</p>
           <p className="text-sm mt-2" style={{color:'#5a5248'}}>Link Google Photos, iCloud, or any shared album</p>
         </div>
       )}
@@ -126,7 +126,7 @@ export default function PhotosTab({ tripId }) {
               <a href={album.url} target="_blank" rel="noopener noreferrer"
                 className="p-5 flex items-start gap-4 active:scale-98 transition-all">
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
-                  style={{background:'rgba(212,184,122,0.1)'}}>{service.emoji}</div>
+                  style={{background:'rgba(108,195,201,0.1)'}}>{service.emoji}</div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
@@ -164,12 +164,12 @@ export default function PhotosTab({ tripId }) {
 }
 
 function AlbumForm({ form, setForm, saving, onSave, onCancel, submitLabel, heading, accent }) {
-  const accentColor = accent || '#d4b87a'
+  const accentColor = accent || '#6cc3c9'
   return (
     <div className="glass rounded-2xl p-5 space-y-4 slide-up"
       style={accent ? { border: `1px solid ${accent}40`, background: `${accent}08` } : undefined}>
       <div className="flex items-center justify-between">
-        <h3 className="font-display text-lg font-light" style={{color: accent ? accentColor : '#e8d5a3'}}>
+        <h3 className="font-display text-lg font-light" style={{color: accent ? accentColor : '#f2ede6'}}>
           {heading || 'Link an Album'}
         </h3>
         <button onClick={onCancel} style={{color:'#5a5248'}}><X size={14} /></button>
@@ -195,7 +195,7 @@ function AlbumForm({ form, setForm, saving, onSave, onCancel, submitLabel, headi
       <div className="flex gap-2">
         <button onClick={onSave} disabled={saving || !form.url}
           className="flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
-          style={{background:'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color:'#0a0908'}}>
+          style={{background:'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color:'#0a0908'}}>
           {saving ? 'Saving…' : <><Check size={12} />{submitLabel}</>}
         </button>
         <button onClick={onCancel} className="px-4 py-2 rounded-xl text-xs"

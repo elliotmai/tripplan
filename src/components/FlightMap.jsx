@@ -13,8 +13,8 @@ const BACKOFF_MS = 180_000  // back off to 3 min after a rate-limit
 const LUCIDE_PLANE = 'M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'
 
 function planeIcon(track, dim) {
-  const color = dim ? '#7a9ab5' : '#d4b87a'
-  const glow = dim ? 'none' : 'drop-shadow(0 0 5px rgba(212,184,122,.7))'
+  const color = dim ? '#7a9ab5' : '#6cc3c9'
+  const glow = dim ? 'none' : 'drop-shadow(0 0 5px rgba(108,195,201,.7))'
   const size = dim ? 22 : 28
   // Lucide's plane points up-right, so turn it back 45° to put the nose north
   // at 0°; rotating by the flight's heading then points it the right way.
@@ -152,11 +152,11 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
   return (
     <div className={containerCls} style={{ background: '#0a0908' }}>
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid rgba(212,184,122,0.1)' }}>
+      <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid rgba(108,195,201,0.1)' }}>
         <div className="flex items-center gap-2 min-w-0">
-          <Plane size={16} style={{ color: '#d4b87a' }} />
+          <Plane size={16} style={{ color: '#6cc3c9' }} />
           <div className="min-w-0">
-            <p className="font-medium text-sm" style={{ color: '#e8d5a3' }}>
+            <p className="font-medium text-sm" style={{ color: '#f2ede6' }}>
               {status === 'ok' ? `${airborne.length} flight${airborne.length !== 1 ? 's' : ''} in the air` : 'Live flight tracking'}
             </p>
             {selMeta && (
@@ -193,7 +193,7 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
                   <div key={ac.num}>
                     {trail.length > 1 && (
                       <Polyline positions={trail}
-                        pathOptions={{ color: isSel ? '#d4b87a' : '#7a9ab5', weight: 2, opacity: isSel ? 0.5 : 0.25 }} />
+                        pathOptions={{ color: isSel ? '#6cc3c9' : '#7a9ab5', weight: 2, opacity: isSel ? 0.5 : 0.25 }} />
                     )}
                     <Marker position={[ac.lat, ac.lon]} icon={planeIcon(ac.track, !isSel)}
                       eventHandlers={{ click: () => setSelected(ac.num) }} />
@@ -206,8 +206,8 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
             <button onClick={() => setFollow(f => !f)}
               className="absolute z-[1000] bottom-4 right-4 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs"
               style={{
-                background: follow ? 'rgba(212,184,122,0.9)' : 'rgba(10,9,8,0.85)', color: follow ? '#0a0908' : '#d4b87a',
-                border: '1px solid rgba(212,184,122,0.3)', backdropFilter: 'blur(8px)'
+                background: follow ? 'rgba(108,195,201,0.9)' : 'rgba(10,9,8,0.85)', color: follow ? '#0a0908' : '#6cc3c9',
+                border: '1px solid rgba(108,195,201,0.3)', backdropFilter: 'blur(8px)'
               }}>
               <Crosshair size={12} />{follow ? 'Following' : 'Follow'}
             </button>
@@ -215,7 +215,7 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
             {/* Telemetry for the selected flight — incl. trip + who's aboard */}
             {sel && selMeta && (
               <div className="absolute z-[1000] top-4 left-4 right-4 px-4 py-3 rounded-xl"
-                style={{ background: 'rgba(10,9,8,0.85)', border: '1px solid rgba(212,184,122,0.15)', backdropFilter: 'blur(8px)' }}>
+                style={{ background: 'rgba(10,9,8,0.85)', border: '1px solid rgba(108,195,201,0.15)', backdropFilter: 'blur(8px)' }}>
                 <div className="flex flex-wrap gap-x-5 gap-y-1">
                   <Stat label="Flight" value={selected} />
                   <Stat label="Route" value={[sel.orig_iata, sel.dest_iata].filter(Boolean).join(' → ') || '—'} />
@@ -235,9 +235,9 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
                     <button key={ac.num} onClick={() => setSelected(ac.num)}
                       className="px-2.5 py-1 rounded-full text-xs transition-all"
                       style={{
-                        background: ac.num === selected ? 'rgba(212,184,122,0.9)' : 'rgba(10,9,8,0.85)',
-                        color: ac.num === selected ? '#0a0908' : '#d4b87a',
-                        border: '1px solid rgba(212,184,122,0.3)', backdropFilter: 'blur(8px)',
+                        background: ac.num === selected ? 'rgba(108,195,201,0.9)' : 'rgba(10,9,8,0.85)',
+                        color: ac.num === selected ? '#0a0908' : '#6cc3c9',
+                        border: '1px solid rgba(108,195,201,0.3)', backdropFilter: 'blur(8px)',
                       }}>
                       {m?.trips[0]?.emoji || '✈️'} {ac.num}
                     </button>
@@ -255,7 +255,7 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
                 : status === 'none_trackable' ? '✈️' : status === 'not_configured' ? '🔧'
                   : status === 'rate_limited' ? '⏳' : '⚠️'}
             </div>
-            <p className="font-display text-xl font-light" style={{ color: '#e8d5a3' }}>
+            <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>
               {status === 'loading' && 'Locating flights…'}
               {status === 'none_airborne' && 'No flights airborne right now'}
               {status === 'none_trackable' && 'No trackable flights'}
@@ -280,7 +280,7 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
                     style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
                     <span className="text-lg flex-shrink-0">{g.trips[0]?.emoji || '✈️'}</span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-mono" style={{ color: '#d4b87a' }}>{g.number}</p>
+                      <p className="text-sm font-mono" style={{ color: '#6cc3c9' }}>{g.number}</p>
                       <div className="text-xs" style={{ color: '#5a5248' }}>
                         {g.trips.map(t => t.name).join(', ') || 'Trip'}
                         {[g.from, g.to].filter(Boolean).length ? ` · ${[g.from, g.to].filter(Boolean).join(' → ')}` : ''}
@@ -298,7 +298,7 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
 
             {grouped.length > 0 && (status === 'none_airborne' || status === 'error') && (
               <button onClick={poll} className="mt-5 px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"
-                style={{ background: 'rgba(212,184,122,0.1)', border: '1px solid rgba(212,184,122,0.25)', color: '#d4b87a' }}>
+                style={{ background: 'rgba(108,195,201,0.1)', border: '1px solid rgba(108,195,201,0.25)', color: '#6cc3c9' }}>
                 <RefreshCw size={12} />Check again
               </button>
             )}
@@ -307,7 +307,7 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
       </div>
 
       {/* Footer / freshness */}
-      <div className="px-5 py-2 text-center" style={{ borderTop: '1px solid rgba(212,184,122,0.08)' }}>
+      <div className="px-5 py-2 text-center" style={{ borderTop: '1px solid rgba(108,195,201,0.08)' }}>
         <p className="text-xs" style={{ color: '#3d3830' }}>
           {updatedAt ? `Updated ${Math.round((Date.now() - updatedAt) / 1000)}s ago · refreshes every ${POLL_MS / 1000}s` : 'Live data via Flightradar24'}
         </p>

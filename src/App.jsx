@@ -10,13 +10,14 @@ import FlightsPage from './pages/FlightsPage'
 import UpcomingTripPage from './pages/UpcomingTripPage'
 import WhatsNew from './components/WhatsNew'
 import WelcomeTour from './components/WelcomeTour'
+import { SideRail } from './components/BottomNav'
 
 function AppRoutes() {
   const { user, loading } = useAuth()
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: '#0a0908' }}>
-      <div style={{ color: '#d4b87a', fontFamily: 'Cormorant Garamond, serif', fontSize: '2.5rem', fontStyle: 'italic', fontWeight: 300 }}>
+      <div style={{ color: '#6cc3c9', fontFamily: 'Cormorant Garamond, serif', fontSize: '2.5rem', fontStyle: 'italic', fontWeight: 300 }}>
         wander
       </div>
     </div>
@@ -27,6 +28,8 @@ function AppRoutes() {
   return (
     <>
     <WelcomeTour />
+    <SideRail />
+    <div className="wander-main">
     <Routes>
       <Route path="/" element={<TripsPage />} />
       <Route path="/trips/upcoming" element={<UpcomingTripPage />} />
@@ -37,6 +40,7 @@ function AppRoutes() {
       
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
+    </div>
     </>
   )
 }
@@ -54,7 +58,7 @@ function AppFooter() {
   const { pathname } = useLocation()
   const inNavBand = !user || TAB_PATHS.includes(pathname)
   return (
-    <div className={inNavBand ? 'fixed inset-x-0 bottom-0 z-40 flex justify-center pointer-events-none' : 'flex justify-center'}
+    <div className={`wander-footer ${inNavBand ? 'fixed inset-x-0 bottom-0 z-40 flex justify-center pointer-events-none' : 'flex justify-center'}`}
       style={{ paddingBottom: '4px', background: inNavBand ? undefined : '#0a0908' }}>
       <a
         href="https://ticketbooth.netlify.app/"
@@ -62,7 +66,7 @@ function AppFooter() {
         rel="noopener noreferrer"
         className="pointer-events-auto text-[9px] tracking-wider transition-colors"
         style={{ color: '#5a5248' }}
-        onMouseEnter={e => (e.currentTarget.style.color = '#d4b87a')}
+        onMouseEnter={e => (e.currentTarget.style.color = '#6cc3c9')}
         onMouseLeave={e => (e.currentTarget.style.color = '#5a5248')}>
         Report a bug or request a feature
       </a>

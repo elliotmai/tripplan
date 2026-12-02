@@ -100,13 +100,13 @@ export default function WhatsNew() {
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}
       onClick={dismiss}>
       <div className="w-full max-w-sm rounded-3xl slide-up overflow-hidden"
-        style={{ background: '#1c1916', border: '1px solid rgba(212,184,122,0.15)', maxHeight: '88vh', display: 'flex', flexDirection: 'column' }}
+        style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.15)', maxHeight: '88vh', display: 'flex', flexDirection: 'column' }}
         onClick={e => e.stopPropagation()}>
 
         {/* Header */}
         <div className="text-center px-6 pt-7 pb-4 flex-shrink-0">
           <div className="text-4xl mb-1">✨</div>
-          <h2 className="font-display text-2xl font-light" style={{ color: '#e8d5a3', fontStyle: 'italic' }}>What’s New</h2>
+          <h2 className="font-display text-2xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>What’s New</h2>
           {!stacked && latest.date && (
             <p className="text-xs tracking-widest uppercase mt-1" style={{ color: '#5a5248' }}>{latest.date}</p>
           )}
@@ -121,7 +121,7 @@ export default function WhatsNew() {
               <ul className="space-y-2">
                 {entry.items.map((item, i) => (
                   <li key={i} className="rounded-xl px-4 py-3 text-sm leading-snug"
-                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,184,122,0.1)', color: '#d4cfc8' }}>
+                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.1)', color: '#d4cfc8' }}>
                     {item}
                   </li>
                 ))}
@@ -133,7 +133,7 @@ export default function WhatsNew() {
         <div className="px-6 pt-4 pb-6 flex-shrink-0">
           <button onClick={dismiss}
             className="w-full py-4 rounded-2xl font-medium tracking-wider transition-all active:scale-95"
-            style={{ background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+            style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
             Got it
           </button>
         </div>

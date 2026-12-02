@@ -114,7 +114,7 @@ export default function FlightsPage() {
       <div className="px-6 pt-header pb-4 flex-shrink-0"
         style={{ background: 'linear-gradient(180deg, #12100e 0%, transparent 100%)' }}>
         <p className="text-xs tracking-[0.2em] uppercase mb-1" style={{ color: '#5a5248' }}>Live</p>
-        <h1 className="font-display text-4xl font-light" style={{ color: '#e8d5a3', fontStyle: 'italic' }}>Flights</h1>
+        <h1 className="font-display text-4xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>Flights</h1>
       </div>
 
       <div className="flex-1 min-h-0" style={{ paddingBottom: 'calc(4.5rem + var(--safe-bottom))' }}>
@@ -125,7 +125,7 @@ export default function FlightsPage() {
         ) : activeTrips.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center px-8 text-center">
             <div className="text-5xl mb-4">🧳</div>
-            <p className="font-display text-xl font-light" style={{ color: '#e8d5a3' }}>No trips in progress</p>
+            <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>No trips in progress</p>
             <p className="text-sm mt-2 max-w-xs" style={{ color: '#5a5248' }}>
               Live flight tracking shows up here while one of your trips is underway.
             </p>
@@ -157,7 +157,7 @@ function NoActiveFlights({ flights, now }) {
   return (
     <div className="h-full flex flex-col items-center justify-center px-8 text-center overflow-y-auto py-10">
       <div className="text-5xl mb-4">🛫</div>
-      <p className="font-display text-xl font-light" style={{ color: '#e8d5a3' }}>No flights in the air right now</p>
+      <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>No flights in the air right now</p>
       <p className="text-sm mt-2 max-w-xs" style={{ color: '#5a5248' }}>
         {upcoming.length
           ? 'Live tracking starts automatically around each departure.'
@@ -173,7 +173,7 @@ function NoActiveFlights({ flights, now }) {
               <span className="text-lg flex-shrink-0">{f.tripEmoji || '✈️'}</span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-mono" style={{ color: '#d4b87a' }}>{f.number}</span>
+                  <span className="text-sm font-mono" style={{ color: '#6cc3c9' }}>{f.number}</span>
                   <span className="text-xs truncate" style={{ color: '#5a5248' }}>{f.tripName}</span>
                 </div>
                 <div className="text-xs" style={{ color: '#5a5248' }}>

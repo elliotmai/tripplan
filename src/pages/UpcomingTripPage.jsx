@@ -86,7 +86,7 @@ export default function UpcomingTripPage() {
       alignItems: 'center', justifyContent: 'center', gap: '1.25rem',
       background: '#0a0908', padding: '2rem', textAlign: 'center',
     }}>
-      <div style={{ color: '#d4b87a', fontFamily: 'Cormorant Garamond, serif', fontSize: '2.25rem', fontStyle: 'italic', fontWeight: 300 }}>
+      <div style={{ color: '#6cc3c9', fontFamily: 'Cormorant Garamond, serif', fontSize: '2.25rem', fontStyle: 'italic', fontWeight: 300 }}>
         wander
       </div>
       <p style={{ color: '#a89a86', fontFamily: 'system-ui, sans-serif', fontSize: '.95rem' }}>{message}</p>
@@ -94,7 +94,7 @@ export default function UpcomingTripPage() {
         <button
           onClick={() => navigate('/')}
           style={{
-            border: '1px solid rgba(212,184,122,.4)', color: '#d4b87a', background: 'transparent',
+            border: '1px solid rgba(108,195,201,.4)', color: '#6cc3c9', background: 'transparent',
             borderRadius: '999px', padding: '.6rem 1.4rem', fontSize: '.85rem', cursor: 'pointer',
           }}
         >

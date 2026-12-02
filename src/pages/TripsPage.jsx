@@ -77,11 +77,11 @@ export default function TripsPage() {
             <p className="text-xs tracking-[0.2em] uppercase mb-1" style={{ color: '#5a5248' }}>
               Hello, {user.user_metadata?.full_name?.split(' ')[0] || 'traveler'}
             </p>
-            <h1 className="font-display text-4xl font-light" style={{ color: '#e8d5a3', fontStyle: 'italic' }}>Your Trips</h1>
+            <h1 className="font-display text-4xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>Your Trips</h1>
           </div>
           <button onClick={() => setShowNew(true)}
             className="w-11 h-11 rounded-2xl flex items-center justify-center transition-all active:scale-95"
-            style={{ background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)' }}>
+            style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' }}>
             <Plus size={20} color="#0a0908" strokeWidth={2.5} />
           </button>
         </div>
@@ -95,11 +95,11 @@ export default function TripsPage() {
         ) : trips.length === 0 ? (
           <div className="text-center py-20 fade-in">
             <div className="text-6xl mb-4">✈️</div>
-            <p className="font-display text-2xl font-light mb-2" style={{ color: '#e8d5a3' }}>No trips yet</p>
+            <p className="font-display text-2xl font-light mb-2" style={{ color: '#f2ede6' }}>No trips yet</p>
             <p className="text-sm mb-6" style={{ color: '#5a5248' }}>Plan your first adventure together</p>
             <button onClick={() => setShowNew(true)}
               className="px-6 py-3 rounded-xl text-sm font-medium"
-              style={{ background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+              style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
               Create a Trip
             </button>
           </div>
@@ -108,7 +108,7 @@ export default function TripsPage() {
             {upcoming.length > 0 && (
               <section className="fade-in">
                 <h2 className="text-xs tracking-[0.2em] uppercase mb-4" style={{ color: '#5a5248' }}>Upcoming</h2>
-                <div className="space-y-3">
+                <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
                   {upcoming.map(trip => <TripCard key={trip.id} trip={trip} onClick={() => navigate(`/trips/${trip.id}`)} />)}
                 </div>
               </section>
@@ -127,7 +127,7 @@ export default function TripsPage() {
                   }} />
                 </button>
                 {showPast && (
-                  <div className="space-y-3 slide-up">
+                  <div className="space-y-3 slide-up lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
                     {past.map(trip => <TripCard key={trip.id} trip={trip} onClick={() => navigate(`/trips/${trip.id}`)} past />)}
                   </div>
                 )}
@@ -151,12 +151,12 @@ function TripCard({ trip, onClick, past }) {
       className="w-full text-left rounded-2xl p-5 glass transition-all active:scale-98 flex items-center gap-4"
       style={{ opacity: past ? 0.65 : 1 }}>
       <div className="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 text-3xl"
-        style={{ background: 'rgba(212,184,122,0.1)' }}>
+        style={{ background: 'rgba(108,195,201,0.1)' }}>
         {trip.cover_emoji || '✈️'}
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <p className="font-display text-xl font-light truncate" style={{ color: '#e8d5a3' }}>{trip.name}</p>
+          <p className="font-display text-xl font-light truncate" style={{ color: '#f2ede6' }}>{trip.name}</p>
           {trip.observing && (
             <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] flex-shrink-0"
               style={{ background: 'rgba(122,154,181,0.12)', color: '#7a9ab5', border: '1px solid rgba(122,154,181,0.25)' }}>

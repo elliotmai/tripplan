@@ -12,6 +12,14 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.02',
+    date: 'December 2026',
+    items: [
+      '🖥️ Made for big screens too: on a laptop a side menu replaces the bottom tabs, your trips sit side by side, and a trip keeps its details in a column beside the itinerary.',
+      '🌊 A new lagoon-blue accent replaces the gold.',
+    ],
+  },
+  {
     version: '2026.12.01',
     date: 'December 2026',
     items: [

@@ -127,11 +127,11 @@ export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
       <div className="w-full max-w-lg rounded-t-3xl slide-up overflow-hidden"
-        style={{ background: '#1c1916', border: '1px solid rgba(212,184,122,0.14)', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+        style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.14)', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-6 pb-4 flex-shrink-0">
-          <h2 className="font-display text-2xl font-light" style={{ color: '#e8d5a3', fontStyle: 'italic' }}>Edit Trip</h2>
+          <h2 className="font-display text-2xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>Edit Trip</h2>
           <button onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center"
             style={{ background: 'rgba(255,255,255,0.06)' }}>
             <X size={14} style={{ color: '#5a5248' }} />
@@ -151,12 +151,12 @@ export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
             <p className="text-xs tracking-widest uppercase mb-3" style={{ color: '#5a5248' }}>Cover Emoji</p>
             <div className="flex items-center gap-3 mb-3">
               <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-4xl flex-shrink-0"
-                style={{ background: 'rgba(212,184,122,0.12)', border: '2px solid rgba(212,184,122,0.3)' }}>
+                style={{ background: 'rgba(108,195,201,0.12)', border: '2px solid rgba(108,195,201,0.3)' }}>
                 {form.cover_emoji}
               </div>
               <div className="flex-1 space-y-2">
                 <div className="flex items-center gap-2 px-3 py-2 rounded-xl"
-                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,184,122,0.15)' }}>
+                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)' }}>
                   <span className="text-xs" style={{ color: '#5a5248' }}>Type:</span>
                   <input value={customInput} onChange={e => handleCustomInput(e.target.value)}
                     placeholder="Paste or type any emoji…"
@@ -165,9 +165,9 @@ export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
                 <button onClick={() => setShowPicker(!showPicker)}
                   className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs w-full transition-all"
                   style={{
-                    background: showPicker ? 'rgba(212,184,122,0.15)' : 'rgba(255,255,255,0.04)',
-                    border: showPicker ? '1px solid rgba(212,184,122,0.3)' : '1px solid rgba(212,184,122,0.12)',
-                    color: showPicker ? '#d4b87a' : '#5a5248',
+                    background: showPicker ? 'rgba(108,195,201,0.15)' : 'rgba(255,255,255,0.04)',
+                    border: showPicker ? '1px solid rgba(108,195,201,0.3)' : '1px solid rgba(108,195,201,0.12)',
+                    color: showPicker ? '#6cc3c9' : '#5a5248',
                   }}>
                   <Smile size={12} />{showPicker ? 'Hide picker' : 'Browse emoji'}
                 </button>
@@ -179,8 +179,8 @@ export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
                 <button key={e} onClick={() => { setForm({ ...form, cover_emoji: e }); setCustomInput('') }}
                   className="w-9 h-9 rounded-xl text-lg flex items-center justify-center transition-all active:scale-90"
                   style={{
-                    background: form.cover_emoji === e ? 'rgba(212,184,122,0.2)' : 'rgba(255,255,255,0.04)',
-                    border: form.cover_emoji === e ? '1px solid rgba(212,184,122,0.4)' : '1px solid transparent',
+                    background: form.cover_emoji === e ? 'rgba(108,195,201,0.2)' : 'rgba(255,255,255,0.04)',
+                    border: form.cover_emoji === e ? '1px solid rgba(108,195,201,0.4)' : '1px solid transparent',
                     transform: form.cover_emoji === e ? 'scale(1.15)' : 'scale(1)',
                   }}>{e}</button>
               ))}
@@ -188,15 +188,15 @@ export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
 
             {showPicker && (
               <div className="rounded-2xl overflow-hidden slide-up"
-                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(212,184,122,0.1)' }}>
+                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(108,195,201,0.1)' }}>
                 <div className="flex overflow-x-auto gap-1 p-2" style={{ scrollbarWidth: 'none' }}>
                   {EMOJI_CATEGORIES.map((cat, i) => (
                     <button key={i} onClick={() => setPickerCat(i)}
                       className="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs transition-all"
                       style={{
-                        background: pickerCat === i ? 'rgba(212,184,122,0.2)' : 'transparent',
-                        color: pickerCat === i ? '#d4b87a' : '#5a5248',
-                        border: pickerCat === i ? '1px solid rgba(212,184,122,0.25)' : '1px solid transparent',
+                        background: pickerCat === i ? 'rgba(108,195,201,0.2)' : 'transparent',
+                        color: pickerCat === i ? '#6cc3c9' : '#5a5248',
+                        border: pickerCat === i ? '1px solid rgba(108,195,201,0.25)' : '1px solid transparent',
                       }}>{cat.label}</button>
                   ))}
                 </div>
@@ -205,8 +205,8 @@ export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
                     <button key={e} onClick={() => { setForm({ ...form, cover_emoji: e }); setCustomInput(''); setShowPicker(false) }}
                       className="w-10 h-10 rounded-lg text-xl flex items-center justify-center transition-all active:scale-90 hover:scale-110"
                       style={{
-                        background: form.cover_emoji === e ? 'rgba(212,184,122,0.2)' : 'transparent',
-                        border: form.cover_emoji === e ? '1px solid rgba(212,184,122,0.35)' : '1px solid transparent',
+                        background: form.cover_emoji === e ? 'rgba(108,195,201,0.2)' : 'transparent',
+                        border: form.cover_emoji === e ? '1px solid rgba(108,195,201,0.35)' : '1px solid transparent',
                       }}>{e}</button>
                   ))}
                 </div>
@@ -246,7 +246,7 @@ export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
 
           <button onClick={handleSave} disabled={saving}
             className="w-full py-4 rounded-2xl font-medium tracking-wider transition-all active:scale-95"
-            style={{ background: saving ? '#3d3830' : 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+            style={{ background: saving ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
             {saving ? 'Saving…' : 'Save Changes'}
           </button>
 
@@ -296,7 +296,7 @@ function DeleteTripModal({ tripName, deleting, onCancel, onConfirm }) {
               <AlertTriangle size={18} style={{ color: '#c47c5a' }} />
             </div>
             <div>
-              <p className="font-medium text-sm" style={{ color: '#e8d5a3' }}>Delete trip</p>
+              <p className="font-medium text-sm" style={{ color: '#f2ede6' }}>Delete trip</p>
               <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>This cannot be undone</p>
             </div>
           </div>

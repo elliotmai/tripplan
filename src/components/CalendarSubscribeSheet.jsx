@@ -68,9 +68,9 @@ function CopyButton({ text }) {
       onClick={handleCopy}
       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all flex-shrink-0"
       style={{
-        background: copied ? 'rgba(138,171,142,0.2)' : 'rgba(212,184,122,0.12)',
-        border: copied ? '1px solid rgba(138,171,142,0.3)' : '1px solid rgba(212,184,122,0.25)',
-        color: copied ? '#8aab8e' : '#d4b87a',
+        background: copied ? 'rgba(138,171,142,0.2)' : 'rgba(108,195,201,0.12)',
+        border: copied ? '1px solid rgba(138,171,142,0.3)' : '1px solid rgba(108,195,201,0.25)',
+        color: copied ? '#8aab8e' : '#6cc3c9',
       }}>
       {copied ? <Check size={11} /> : <Copy size={11} />}
       {copied ? 'Copied!' : 'Copy'}
@@ -179,7 +179,7 @@ export default function CalendarSubscribeSheet({
       <div className="w-full max-w-lg rounded-t-3xl slide-up overflow-hidden"
         style={{
           background: '#1c1916',
-          border: '1px solid rgba(212,184,122,0.14)',
+          border: '1px solid rgba(108,195,201,0.14)',
           maxHeight: '92vh',
           display: 'flex',
           flexDirection: 'column',
@@ -188,7 +188,7 @@ export default function CalendarSubscribeSheet({
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-6 pb-4 flex-shrink-0">
           <div>
-            <h2 className="font-display text-2xl font-light" style={{ color: '#e8d5a3', fontStyle: 'italic' }}>
+            <h2 className="font-display text-2xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>
               Subscribe to Calendar
             </h2>
             <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>
@@ -206,7 +206,7 @@ export default function CalendarSubscribeSheet({
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="w-6 h-6 rounded-full border-2 animate-spin"
-                style={{ borderColor: 'rgba(212,184,122,0.2)', borderTopColor: '#d4b87a' }} />
+                style={{ borderColor: 'rgba(108,195,201,0.2)', borderTopColor: '#6cc3c9' }} />
             </div>
           ) : feeds ? (
             <>
@@ -236,7 +236,7 @@ export default function CalendarSubscribeSheet({
                   emoji="📅"
                   description="Day-by-day events"
                   url={feeds.itinerary.url}
-                  accentColor="#d4b87a"
+                  accentColor="#6cc3c9"
                 />
                 <FeedRow
                   label="Travel details only"
@@ -266,9 +266,9 @@ export default function CalendarSubscribeSheet({
                     <button key={p.id} onClick={() => setActivePlatform(p.id)}
                       className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all flex-1 justify-center"
                       style={{
-                        background: activePlatform === p.id ? 'rgba(212,184,122,0.15)' : 'rgba(255,255,255,0.03)',
-                        border: activePlatform === p.id ? '1px solid rgba(212,184,122,0.3)' : '1px solid rgba(255,255,255,0.06)',
-                        color: activePlatform === p.id ? '#d4b87a' : '#5a5248',
+                        background: activePlatform === p.id ? 'rgba(108,195,201,0.15)' : 'rgba(255,255,255,0.03)',
+                        border: activePlatform === p.id ? '1px solid rgba(108,195,201,0.3)' : '1px solid rgba(255,255,255,0.06)',
+                        color: activePlatform === p.id ? '#6cc3c9' : '#5a5248',
                       }}>
                       <span>{p.icon}</span>
                       <span>{p.label.split(' ')[0]}</span>
@@ -342,15 +342,15 @@ function ToggleRow({ label, description, checked, onChange }) {
     <button onClick={() => onChange(!checked)}
       className="w-full flex items-start gap-3 px-4 py-3 rounded-xl text-left transition-all"
       style={{
-        background: checked ? 'rgba(212,184,122,0.08)' : 'rgba(255,255,255,0.03)',
-        border: checked ? '1px solid rgba(212,184,122,0.2)' : '1px solid rgba(255,255,255,0.06)',
+        background: checked ? 'rgba(108,195,201,0.08)' : 'rgba(255,255,255,0.03)',
+        border: checked ? '1px solid rgba(108,195,201,0.2)' : '1px solid rgba(255,255,255,0.06)',
       }}>
       <div className="flex-1 min-w-0">
         <p className="text-sm" style={{ color: checked ? '#d4cfc8' : '#b5aea4' }}>{label}</p>
         {description && <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>{description}</p>}
       </div>
       <div className="w-9 h-5 rounded-full flex-shrink-0 mt-0.5 relative transition-all"
-        style={{ background: checked ? '#d4b87a' : 'rgba(255,255,255,0.1)' }}>
+        style={{ background: checked ? '#6cc3c9' : 'rgba(255,255,255,0.1)' }}>
         <div className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all"
           style={{ left: checked ? 'calc(100% - 18px)' : '2px' }} />
       </div>
@@ -386,7 +386,7 @@ function FilterPanel({ filter, travelers, dirty, saving, onChange, onSave }) {
     <div className="rounded-xl overflow-hidden"
       style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
       <div className="px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-        <p className="text-xs flex items-center gap-1.5" style={{ color: '#d4b87a' }}>
+        <p className="text-xs flex items-center gap-1.5" style={{ color: '#6cc3c9' }}>
           <Filter size={11} />Customize what's in your feed
         </p>
         <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>
@@ -417,7 +417,7 @@ function FilterPanel({ filter, travelers, dirty, saving, onChange, onSave }) {
                 <Users size={10} />Whose travel details to include
               </p>
               <div className="flex gap-3">
-                <button onClick={selectAll} className="text-xs" style={{ color: '#d4b87a' }}>All</button>
+                <button onClick={selectAll} className="text-xs" style={{ color: '#6cc3c9' }}>All</button>
                 <button onClick={selectNone} className="text-xs" style={{ color: '#5a5248' }}>None</button>
               </div>
             </div>
@@ -428,9 +428,9 @@ function FilterPanel({ filter, travelers, dirty, saving, onChange, onSave }) {
                   <button key={m.id} onClick={() => toggleTraveler(m.id)}
                     className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs transition-all"
                     style={{
-                      background: sel ? 'rgba(212,184,122,0.15)' : 'rgba(255,255,255,0.04)',
-                      border: sel ? '1px solid rgba(212,184,122,0.35)' : '1px solid rgba(255,255,255,0.08)',
-                      color: sel ? '#d4b87a' : '#5a5248',
+                      background: sel ? 'rgba(108,195,201,0.15)' : 'rgba(255,255,255,0.04)',
+                      border: sel ? '1px solid rgba(108,195,201,0.35)' : '1px solid rgba(255,255,255,0.08)',
+                      color: sel ? '#6cc3c9' : '#5a5248',
                     }}>
                     {m.full_name?.split(' ')[0]}
                     {sel && <Check size={9} />}
@@ -450,7 +450,7 @@ function FilterPanel({ filter, travelers, dirty, saving, onChange, onSave }) {
           <button onClick={onSave} disabled={saving}
             className="w-full py-2.5 rounded-xl text-xs font-medium mt-2 transition-all active:scale-95"
             style={{
-              background: saving ? '#3d3830' : 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)',
+              background: saving ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
               color: saving ? '#5a5248' : '#0a0908',
             }}>
             {saving ? 'Saving…' : 'Apply to feed URLs'}

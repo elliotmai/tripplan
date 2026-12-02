@@ -23,9 +23,9 @@ export default function BringTripsOver() {
     }
   }
 
-  const btn = { background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }
-  const ghost = { border: '1px solid rgba(212,184,122,0.3)', color: '#d4b87a' }
-  const field = { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,184,122,0.15)', color: '#d4cfc8' }
+  const btn = { background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }
+  const ghost = { border: '1px solid rgba(108,195,201,0.3)', color: '#6cc3c9' }
+  const field = { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#d4cfc8' }
 
   if (state === 'closed') return (
     <button
@@ -48,7 +48,7 @@ export default function BringTripsOver() {
       )}
       {(state === 'offer' || state === 'password') && (
         <>
-          <p className="font-medium" style={{ color: '#e8d5a3' }}>Bring your old trips over</p>
+          <p className="font-medium" style={{ color: '#f2ede6' }}>Bring your old trips over</p>
           <p className="text-xs mt-1 mb-3" style={{ color: '#8a8070' }}>Sign in to the Wander account you used before to bring its trips, friends and calendar links here.</p>
           {message && <p className="text-xs mb-2" style={{ color: '#c47c5a' }}>{message}</p>}
           {state === 'password' ? (

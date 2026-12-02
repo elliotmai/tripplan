@@ -26,7 +26,7 @@ import { localTimezone } from '../lib/timezones'
 
 const EVENT_TYPES = [
   { value: 'activity', label: 'Activity', color: '#8aab8e', emoji: '🎯' },
-  { value: 'food', label: 'Food & Drink', color: '#d4b87a', emoji: '🍽️' },
+  { value: 'food', label: 'Food & Drink', color: '#6cc3c9', emoji: '🍽️' },
   { value: 'transport', label: 'Transport', color: '#c47c5a', emoji: '🚌' },
   { value: 'accommodation', label: 'Stay', color: '#7a9ab5', emoji: '🏨' },
   { value: 'note', label: 'Note', color: '#5a5248', emoji: '📝' },
@@ -36,10 +36,10 @@ const TRANSPORT_META = {
   flight: { icon: '✈️', color: '#7a9ab5' },
   train: { icon: '🚂', color: '#8aab8e' },
   bus: { icon: '🚌', color: '#c47c5a' },
-  car: { icon: '🚗', color: '#d4b87a' },
+  car: { icon: '🚗', color: '#6cc3c9' },
   ferry: { icon: '⛴️', color: '#7ab5b0' },
   subway: { icon: '🚇', color: '#9a8ab5' },
-  taxi: { icon: '🚕', color: '#d4b87a' },
+  taxi: { icon: '🚕', color: '#6cc3c9' },
   walk: { icon: '🚶', color: '#8aab8e' },
   other: { icon: '🛸', color: '#9a8ab5' },
 }
@@ -258,9 +258,9 @@ function AssigneePicker({ assignAll, assignees, onChange, members }) {
           onClick={toggleAll}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all"
           style={{
-            background: assignAll ? 'rgba(212,184,122,0.18)' : 'rgba(255,255,255,0.04)',
-            border: assignAll ? '1px solid rgba(212,184,122,0.35)' : '1px solid rgba(255,255,255,0.08)',
-            color: assignAll ? '#d4b87a' : '#5a5248',
+            background: assignAll ? 'rgba(108,195,201,0.18)' : 'rgba(255,255,255,0.04)',
+            border: assignAll ? '1px solid rgba(108,195,201,0.35)' : '1px solid rgba(255,255,255,0.08)',
+            color: assignAll ? '#6cc3c9' : '#5a5248',
           }}>
           {assignAll && <Check size={10} />}
           Everyone
@@ -291,14 +291,14 @@ function AssigneePicker({ assignAll, assignees, onChange, members }) {
               onClick={() => toggleMember(m.id)}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs transition-all"
               style={{
-                background: selected ? 'rgba(212,184,122,0.15)' : 'rgba(255,255,255,0.04)',
-                border: selected ? '1px solid rgba(212,184,122,0.35)' : '1px solid rgba(255,255,255,0.08)',
-                color: selected ? '#d4b87a' : '#5a5248',
+                background: selected ? 'rgba(108,195,201,0.15)' : 'rgba(255,255,255,0.04)',
+                border: selected ? '1px solid rgba(108,195,201,0.35)' : '1px solid rgba(255,255,255,0.08)',
+                color: selected ? '#6cc3c9' : '#5a5248',
               }}>
               <span className="w-4 h-4 rounded-full flex items-center justify-center text-xs flex-shrink-0 font-medium"
                 style={{
                   background: selected
-                    ? 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)'
+                    ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)'
                     : 'rgba(255,255,255,0.08)',
                   color: selected ? '#0a0908' : '#5a5248',
                   fontSize: '9px',
@@ -326,7 +326,7 @@ function EventFormFields({ form, setForm, members }) {
         value={form.title}
         onChange={e => setForm({ ...form, title: e.target.value })}
         className="w-full bg-transparent text-sm outline-none"
-        style={{ color: '#e8d5a3', borderBottom: '1px solid rgba(212,184,122,0.2)', paddingBottom: '8px' }}
+        style={{ color: '#f2ede6', borderBottom: '1px solid rgba(108,195,201,0.2)', paddingBottom: '8px' }}
       />
 
       {/* Time + type row */}
@@ -393,12 +393,12 @@ function EventFormFields({ form, setForm, members }) {
 function EventAddForm({ form, setForm, members, saving, onSave, onCancel }) {
   return (
     <div className="rounded-xl p-4 space-y-3 mt-2"
-      style={{ background: 'rgba(212,184,122,0.06)', border: '1px solid rgba(212,184,122,0.15)' }}>
+      style={{ background: 'rgba(108,195,201,0.06)', border: '1px solid rgba(108,195,201,0.15)' }}>
       <EventFormFields form={form} setForm={setForm} members={members} />
       <div className="flex gap-2 pt-1">
         <button onClick={onSave} disabled={saving || !form.title.trim()}
           className="flex-1 py-2 rounded-xl text-xs font-medium"
-          style={{ background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+          style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
           {saving ? 'Saving…' : 'Add Event'}
         </button>
         <button onClick={onCancel} className="px-4 py-2 rounded-xl text-xs"
@@ -422,7 +422,7 @@ function EventEditForm({ form, setForm, members, saving, onSave, onCancel }) {
       <div className="flex gap-2 pt-1">
         <button onClick={onSave} disabled={saving || !form.title.trim()}
           className="flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
-          style={{ background: saving ? '#3d3830' : 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+          style={{ background: saving ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
           {saving ? 'Saving…' : <><Check size={11} />Save Changes</>}
         </button>
         <button onClick={onCancel} className="px-4 py-2 rounded-xl text-xs"
@@ -499,7 +499,7 @@ function EventItem({ event, members, onEdit, onDelete, canEdit }) {
           )}
           {assigneeLabel && (
             <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full"
-              style={{ background: 'rgba(212,184,122,0.1)', color: '#d4b87a' }}>
+              style={{ background: 'rgba(108,195,201,0.1)', color: '#6cc3c9' }}>
               {assigneeLabel.icon}
               {assigneeLabel.text}
             </span>
@@ -570,11 +570,11 @@ function ExportModal({ events, members, allLegs, allAccoms, trip, scope, onClose
     <div className="fixed inset-0 z-50 flex items-end justify-center"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
       <div className="w-full max-w-lg rounded-t-3xl slide-up overflow-hidden"
-        style={{ background: '#1c1916', border: '1px solid rgba(212,184,122,0.14)', maxHeight: '88vh', display: 'flex', flexDirection: 'column' }}>
+        style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.14)', maxHeight: '88vh', display: 'flex', flexDirection: 'column' }}>
 
         <div className="flex items-center justify-between px-6 pt-6 pb-4 flex-shrink-0">
           <div>
-            <h2 className="font-display text-2xl font-light" style={{ color: '#e8d5a3', fontStyle: 'italic' }}>
+            <h2 className="font-display text-2xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>
               Export to Calendar
             </h2>
             <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>
@@ -594,7 +594,7 @@ function ExportModal({ events, members, allLegs, allAccoms, trip, scope, onClose
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs tracking-widest uppercase" style={{ color: '#5a5248' }}>Event Types</p>
               <div className="flex gap-3">
-                <button onClick={() => setSelTypes(new Set(usedTypes))} className="text-xs" style={{ color: '#d4b87a' }}>All</button>
+                <button onClick={() => setSelTypes(new Set(usedTypes))} className="text-xs" style={{ color: '#6cc3c9' }}>All</button>
                 <button onClick={() => setSelTypes(new Set())} className="text-xs" style={{ color: '#5a5248' }}>None</button>
               </div>
             </div>
@@ -632,7 +632,7 @@ function ExportModal({ events, members, allLegs, allAccoms, trip, scope, onClose
                 <p className="text-xs tracking-widest uppercase" style={{ color: '#5a5248' }}>Include Events For</p>
                 <div className="flex gap-3">
                   <button onClick={() => setSelPeople(new Set(['__unassigned__', ...usedAssigneeIds]))}
-                    className="text-xs" style={{ color: '#d4b87a' }}>All</button>
+                    className="text-xs" style={{ color: '#6cc3c9' }}>All</button>
                   <button onClick={() => setSelPeople(new Set())}
                     className="text-xs" style={{ color: '#5a5248' }}>None</button>
                 </div>
@@ -644,13 +644,13 @@ function ExportModal({ events, members, allLegs, allAccoms, trip, scope, onClose
                   return (
                     <button onClick={() => togglePerson('__unassigned__')}
                       className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all"
-                      style={{ background: checked ? 'rgba(212,184,122,0.08)' : 'rgba(255,255,255,0.03)', border: checked ? '1px solid rgba(212,184,122,0.2)' : '1px solid rgba(255,255,255,0.06)' }}>
+                      style={{ background: checked ? 'rgba(108,195,201,0.08)' : 'rgba(255,255,255,0.03)', border: checked ? '1px solid rgba(108,195,201,0.2)' : '1px solid rgba(255,255,255,0.06)' }}>
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0"
                         style={{ background: 'rgba(255,255,255,0.08)', color: '#5a5248' }}>—</div>
                       <span className="flex-1 text-sm text-left" style={{ color: checked ? '#d4cfc8' : '#5a5248' }}>Unassigned</span>
                       <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,255,255,0.06)', color: '#5a5248' }}>{count}</span>
                       <div className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0"
-                        style={{ background: checked ? '#d4b87a' : 'rgba(255,255,255,0.06)', border: checked ? 'none' : '1px solid rgba(255,255,255,0.1)' }}>
+                        style={{ background: checked ? '#6cc3c9' : 'rgba(255,255,255,0.06)', border: checked ? 'none' : '1px solid rgba(255,255,255,0.1)' }}>
                         {checked && <Check size={11} color="#0a0908" strokeWidth={3} />}
                       </div>
                     </button>
@@ -668,15 +668,15 @@ function ExportModal({ events, members, allLegs, allAccoms, trip, scope, onClose
                   return (
                     <button key={uid} onClick={() => togglePerson(uid)}
                       className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all"
-                      style={{ background: checked ? 'rgba(212,184,122,0.08)' : 'rgba(255,255,255,0.03)', border: checked ? '1px solid rgba(212,184,122,0.2)' : '1px solid rgba(255,255,255,0.06)' }}>
+                      style={{ background: checked ? 'rgba(108,195,201,0.08)' : 'rgba(255,255,255,0.03)', border: checked ? '1px solid rgba(108,195,201,0.2)' : '1px solid rgba(255,255,255,0.06)' }}>
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium flex-shrink-0"
-                        style={{ background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+                        style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
                         {initial}
                       </div>
                       <span className="flex-1 text-sm text-left" style={{ color: checked ? '#d4cfc8' : '#5a5248' }}>{name}</span>
                       <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(255,255,255,0.06)', color: '#5a5248' }}>{count}</span>
                       <div className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0"
-                        style={{ background: checked ? '#d4b87a' : 'rgba(255,255,255,0.06)', border: checked ? 'none' : '1px solid rgba(255,255,255,0.1)' }}>
+                        style={{ background: checked ? '#6cc3c9' : 'rgba(255,255,255,0.06)', border: checked ? 'none' : '1px solid rgba(255,255,255,0.1)' }}>
                         {checked && <Check size={11} color="#0a0908" strokeWidth={3} />}
                       </div>
                     </button>
@@ -699,7 +699,7 @@ function ExportModal({ events, members, allLegs, allAccoms, trip, scope, onClose
             <button onClick={() => doExport('itinerary')} disabled={filtered.length === 0}
               className="w-full py-3.5 rounded-2xl font-medium tracking-wider transition-all active:scale-95 flex items-center justify-center gap-2"
               style={{
-                background: exported === 'itinerary' ? 'rgba(138,171,142,0.2)' : filtered.length === 0 ? '#2a2621' : 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)',
+                background: exported === 'itinerary' ? 'rgba(138,171,142,0.2)' : filtered.length === 0 ? '#2a2621' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
                 color: exported === 'itinerary' ? '#8aab8e' : filtered.length === 0 ? '#3d3830' : '#0a0908',
                 cursor: filtered.length === 0 ? 'default' : 'pointer',
               }}>
@@ -973,7 +973,7 @@ export default function ItineraryTab({
               <button key={value} onClick={() => setView(value)}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all"
                 style={view === value
-                  ? { background: 'rgba(212,184,122,0.15)', color: '#d4b87a' }
+                  ? { background: 'rgba(108,195,201,0.15)', color: '#6cc3c9' }
                   : { color: '#5a5248' }}>
                 {icon}{label}
               </button>
@@ -985,7 +985,7 @@ export default function ItineraryTab({
             <button
               onClick={() => setExportScope('all')}
               className="flex-1 min-w-0 flex items-center justify-center gap-2 py-3 rounded-2xl text-xs transition-all"
-              style={{ background: 'rgba(212,184,122,0.07)', border: '1px solid rgba(212,184,122,0.15)', color: '#d4b87a' }}>
+              style={{ background: 'rgba(108,195,201,0.07)', border: '1px solid rgba(108,195,201,0.15)', color: '#6cc3c9' }}>
               <CalendarDays size={13} className="flex-shrink-0" /><span className="truncate">Export to calendar</span>
             </button>
           )}
@@ -1020,7 +1020,7 @@ export default function ItineraryTab({
                   <p className="text-xs uppercase tracking-widest leading-none" style={{ color: '#5a5248' }}>
                     {format(day, 'EEE')}
                   </p>
-                  <p className="font-display text-2xl font-light leading-tight" style={{ color: '#e8d5a3' }}>
+                  <p className="font-display text-2xl font-light leading-tight" style={{ color: '#f2ede6' }}>
                     {format(day, 'd')}
                   </p>
                   <p className="text-xs leading-none" style={{ color: '#5a5248' }}>{format(day, 'MMM')}</p>
@@ -1162,7 +1162,7 @@ export default function ItineraryTab({
                           setAddForm({ ...BLANK_FORM, timezone: trip.timezone || '' })
                         }}
                         className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-xs transition-all"
-                        style={{ color: '#5a5248', border: '1px dashed rgba(212,184,122,0.2)' }}>
+                        style={{ color: '#5a5248', border: '1px dashed rgba(108,195,201,0.2)' }}>
                         <Plus size={12} />Add event
                       </button>
                     )}
@@ -1234,7 +1234,7 @@ function ItineraryCalendar({ days, todayStr, weather, dayContents, onPickDay }) 
         const cells = eachDayOfInterval({ start: startOfWeek(first), end: endOfWeek(last) })
         return (
           <div key={format(month, 'yyyy-MM')} className="glass rounded-2xl p-3 fade-in">
-            <p className="font-display text-lg font-light px-1 mb-2" style={{ color: '#e8d5a3' }}>
+            <p className="font-display text-lg font-light px-1 mb-2" style={{ color: '#f2ede6' }}>
               {format(month, 'MMMM yyyy')}
             </p>
             <div className="grid grid-cols-7 gap-1">
@@ -1262,12 +1262,12 @@ function ItineraryCalendar({ days, todayStr, weather, dayContents, onPickDay }) 
                   <button key={dateStr} onClick={() => onPickDay(dateStr)}
                     className="min-h-14 sm:min-h-20 rounded-lg p-1 text-left flex flex-col gap-0.5 overflow-hidden transition-all active:scale-95"
                     style={{
-                      background: 'rgba(212,184,122,0.07)',
-                      border: isToday ? '1px solid #d4b87a' : '1px solid rgba(212,184,122,0.15)',
+                      background: 'rgba(108,195,201,0.07)',
+                      border: isToday ? '1px solid #6cc3c9' : '1px solid rgba(108,195,201,0.15)',
                       opacity: past ? 0.5 : 1,
                     }}>
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-medium" style={{ color: '#e8d5a3' }}>{format(cell, 'd')}</span>
+                      <span className="text-[11px] font-medium" style={{ color: '#f2ede6' }}>{format(cell, 'd')}</span>
                       {dayWeather && <span className="text-[10px] leading-none">{dayWeather.icon}</span>}
                     </div>
                     {/* Phones: emoji only */}

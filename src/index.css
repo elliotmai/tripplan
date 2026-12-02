@@ -37,32 +37,32 @@ img, svg, video, canvas { max-width: 100%; height: auto; }
 @layer utilities {
   .font-display { font-family: 'Cormorant Garamond', serif; }
   .font-body { font-family: 'DM Sans', sans-serif; }
-  .text-gold { color: #d4b87a; }
+  .text-lagoon { color: #6cc3c9; }
   .text-stone { color: #b5aea4; }
-  .border-gold { border-color: #d4b87a; }
+  .border-lagoon { border-color: #6cc3c9; }
   .bg-ink-950 { background-color: #0a0908; }
   .bg-ink-900 { background-color: #12100e; }
   .bg-ink-800 { background-color: #1c1916; }
   .bg-ink-700 { background-color: #2a2621; }
   .bg-ink-600 { background-color: #3d3830; }
-  .gold-gradient { background: linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%); }
+  .lagoon-gradient { background: linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%); }
 }
 
 .glass {
   background: rgba(28, 25, 22, 0.8);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(212, 184, 122, 0.12);
+  border: 1px solid rgba(108,195,201, 0.12);
 }
 
 .glass-light {
   background: rgba(42, 38, 33, 0.6);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(212, 184, 122, 0.08);
+  border: 1px solid rgba(108,195,201, 0.08);
 }
 
 .shimmer {
-  background: linear-gradient(90deg, transparent 0%, rgba(212,184,122,0.08) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(108,195,201,0.08) 50%, transparent 100%);
   background-size: 200% 100%;
   animation: shimmer 2s infinite;
 }
@@ -113,4 +113,83 @@ img, svg, video, canvas { max-width: 100%; height: auto; }
    Tailwind's inset-0 sets; spell it out so overlays and sheets still cover. */
 @layer utilities {
   .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+}
+/* ── Laptops and landscape tablets (1024px+) ──────────────────────────────
+   A side rail replaces the bottom tabs, and every page keeps its own full-
+   bleed background while its content sits in a centered column instead of
+   stretching edge to edge. Phones, portrait tablets and Hive's split view
+   keep the phone layout. */
+.wander-rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  width: 15rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: calc(var(--safe-top) + 1.75rem) 0.85rem 1.25rem;
+  background: #0d0c0a;
+  border-right: 1px solid rgba(108,195,201,0.10);
+}
+.wander-rail-slot { min-height: 2.75rem; justify-content: flex-start; padding: 0 0.35rem; }
+.wander-rail-link {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
+  border-radius: 0.85rem;
+  color: #8a8070;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.wander-rail-link:hover { color: #d4cfc8; background: rgba(255,255,255,0.03); }
+.wander-rail-link.active { color: #6cc3c9; background: rgba(108,195,201,0.10); }
+.wander-rail-badge {
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: #6cc3c9;
+  color: #0a0908;
+  font-size: 0.7rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 1024px) {
+  .wander-main,
+  .wander-footer { padding-left: 15rem; }
+  .wander-main > * {
+    padding-left: max(0px, calc((100% - 1080px) / 2));
+    padding-right: max(0px, calc((100% - 1080px) / 2));
+  }
+  .wander-main .pb-safe { padding-bottom: 3rem; }
+  .wander-main .pt-header { padding-top: calc(var(--safe-top) + 2.5rem); }
+  .wander-footer.fixed { position: static; padding-bottom: 1rem; }
+}
+
+@media (min-width: 1024px) {
+  /* The page header's fade reads as a box once the column is narrower than
+     the window, so on wide screens the pages sit on the plain night color. */
+  .wander-main > * > .pt-header { background: none !important; }
+
+  /* A trip: its header in a sticky left column, tabs and content beside it. */
+  .wander-trip {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+  .wander-trip-hero {
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: 0;
+    background: none !important;
+  }
+  .wander-trip-tabs { grid-column: 2; padding-top: calc(var(--safe-top) + 2.5rem); }
+  .wander-trip-body { grid-column: 2; }
 }

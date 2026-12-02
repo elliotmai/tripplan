@@ -141,7 +141,7 @@ export default function ObserversSection({
                 </button>
               </div>
               <div className="flex items-center gap-3 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => promote(o)} className="flex items-center gap-1 text-xs" style={{ color: '#d4b87a' }} title="Make a traveler">
+                <button onClick={() => promote(o)} className="flex items-center gap-1 text-xs" style={{ color: '#6cc3c9' }} title="Make a traveler">
                   <UserPlus size={12} />Make traveler
                 </button>
                 <button onClick={() => removeObserver(o.docId)} style={{ color: '#c47c5a' }} title="Remove observer">

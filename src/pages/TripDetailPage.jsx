@@ -159,15 +159,15 @@ export default function TripDetailPage() {
   if (!trip) return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6" style={{ background: '#0a0908' }}>
       <p style={{ color: '#5a5248' }}>Trip not found.</p>
-      <button onClick={() => navigate('/')} className="mt-4 inline-flex items-center gap-1 text-sm" style={{ color: '#d4b87a' }}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
+      <button onClick={() => navigate('/')} className="mt-4 inline-flex items-center gap-1 text-sm" style={{ color: '#6cc3c9' }}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
     </div>
   )
 
   return (
-    <div className="min-h-screen" style={{ background: '#0a0908' }}>
+    <div className="wander-trip min-h-screen" style={{ background: '#0a0908' }}>
 
-      {/* ── Hero header ── */}
-      <div className="relative px-6 pt-header pb-6"
+      {/* ── Hero header (laptops: a sticky column beside the tabs) ── */}
+      <div className="wander-trip-hero relative px-6 pt-header pb-6"
         style={{ background: 'linear-gradient(180deg, #1c1916 0%, #12100e 60%, transparent 100%)' }}>
 
         <div className="flex items-center gap-4 mb-6">
@@ -181,11 +181,11 @@ export default function TripDetailPage() {
           </button>
         </div>
 
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4 lg:flex-col">
           <div className="flex-1 min-w-0">
             <div className="text-5xl mb-3">{trip.cover_emoji || '✈️'}</div>
             <h1 className="font-display text-3xl font-light leading-tight"
-              style={{ color: '#e8d5a3', fontStyle: 'italic' }}>
+              style={{ color: '#f2ede6', fontStyle: 'italic' }}>
               {trip.name}
             </h1>
             <div className="flex items-center gap-1 mt-2" style={{ color: '#5a5248' }}>
@@ -212,9 +212,9 @@ export default function TripDetailPage() {
                 onClick={() => setShowEdit(true)}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all active:scale-95"
                 style={{
-                  background: 'rgba(212,184,122,0.1)',
-                  border: '1px solid rgba(212,184,122,0.2)',
-                  color: '#d4b87a',
+                  background: 'rgba(108,195,201,0.1)',
+                  border: '1px solid rgba(108,195,201,0.2)',
+                  color: '#6cc3c9',
                 }}>
                 <Pencil size={12} />
                 Edit
@@ -228,9 +228,9 @@ export default function TripDetailPage() {
           {trip.start_date && (
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs"
               style={{
-                background: 'rgba(212,184,122,0.1)',
-                color: '#d4b87a',
-                border: '1px solid rgba(212,184,122,0.2)',
+                background: 'rgba(108,195,201,0.1)',
+                color: '#6cc3c9',
+                border: '1px solid rgba(108,195,201,0.2)',
               }}>
               <Calendar size={10} />
               {format(parseISO(trip.start_date), 'MMM d')}
@@ -239,9 +239,9 @@ export default function TripDetailPage() {
           )}
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs"
             style={{
-              background: 'rgba(212,184,122,0.1)',
-              color: '#d4b87a',
-              border: '1px solid rgba(212,184,122,0.2)',
+              background: 'rgba(108,195,201,0.1)',
+              color: '#6cc3c9',
+              border: '1px solid rgba(108,195,201,0.2)',
             }}>
             <Users size={10} />
             {members.length} traveler{members.length !== 1 ? 's' : ''}
@@ -257,11 +257,11 @@ export default function TripDetailPage() {
       </div>
 
       {/* ── Tab bar ── */}
-      <div className="sticky top-0 z-20 px-6 py-3"
+      <div className="wander-trip-tabs sticky top-0 z-20 px-6 py-3"
         style={{
           background: 'rgba(10,9,8,0.95)',
           backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid rgba(212,184,122,0.08)',
+          borderBottom: '1px solid rgba(108,195,201,0.08)',
         }}>
         <div className="flex gap-1">
           {visibleTabs.map(tab => {
@@ -272,9 +272,9 @@ export default function TripDetailPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className="flex-1 py-2 rounded-xl text-xs font-medium tracking-wide transition-all relative"
                 style={{
-                  background: activeTab === tab.id ? 'rgba(212,184,122,0.15)' : 'transparent',
-                  color: activeTab === tab.id ? '#d4b87a' : '#5a5248',
-                  border: activeTab === tab.id ? '1px solid rgba(212,184,122,0.2)' : '1px solid transparent',
+                  background: activeTab === tab.id ? 'rgba(108,195,201,0.15)' : 'transparent',
+                  color: activeTab === tab.id ? '#6cc3c9' : '#5a5248',
+                  border: activeTab === tab.id ? '1px solid rgba(108,195,201,0.2)' : '1px solid transparent',
                 }}>
                 <span className="inline-flex items-center justify-center gap-1.5">
                   {tab.label}
@@ -283,7 +283,7 @@ export default function TripDetailPage() {
                       className="inline-flex items-center justify-center rounded-full text-[10px] font-semibold leading-none"
                       style={{
                         minWidth: 16, height: 16, padding: '0 5px',
-                        background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)',
+                        background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
                         color: '#0a0908',
                       }}>
                       {pollUnreadCount}
@@ -297,7 +297,7 @@ export default function TripDetailPage() {
       </div>
 
       {/* ── Tab content ── */}
-      <div className="pb-8">
+      <div className="wander-trip-body pb-8">
         {activeTab === 'itinerary' && (
           <ItineraryTab
             tripId={id}

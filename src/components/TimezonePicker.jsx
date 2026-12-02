@@ -68,7 +68,7 @@ function DropdownPortal({ anchorRef, onClose, children }) {
       style={{
         ...style,
         background: '#1c1916',
-        border: '1px solid rgba(212,184,122,0.2)',
+        border: '1px solid rgba(108,195,201,0.2)',
         borderRadius: '12px',
         overflow: 'hidden',
         display: 'flex',
@@ -197,8 +197,8 @@ export default function TimezonePicker({ value, onChange }) {
                     onPointerDown={e => { e.stopPropagation(); select(zone.id) }}
                     className="w-full text-left px-3 py-2"
                     style={{
-                      background: value === zone.id ? 'rgba(212,184,122,0.12)' : 'transparent',
-                      color: value === zone.id ? '#d4b87a' : '#b5aea4',
+                      background: value === zone.id ? 'rgba(108,195,201,0.12)' : 'transparent',
+                      color: value === zone.id ? '#6cc3c9' : '#b5aea4',
                       fontSize: '12px',
                     }}>
                     {zone.label}

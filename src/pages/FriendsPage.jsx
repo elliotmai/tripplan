@@ -90,7 +90,7 @@ export default function FriendsPage() {
       <div className="px-6 pt-header pb-6"
         style={{ background: 'linear-gradient(180deg, #12100e 0%, transparent 100%)' }}>
         <p className="text-xs tracking-[0.2em] uppercase mb-1" style={{ color: '#5a5248' }}>Your</p>
-        <h1 className="font-display text-4xl font-light" style={{ color: '#e8d5a3', fontStyle: 'italic' }}>
+        <h1 className="font-display text-4xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>
           Friends
         </h1>
       </div>
@@ -104,7 +104,7 @@ export default function FriendsPage() {
           </p>
           <div className="flex gap-2">
             <div className="flex-1 flex items-center gap-2 px-4 py-3 rounded-xl"
-              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,184,122,0.15)' }}>
+              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)' }}>
               <Mail size={14} style={{ color: '#5a5248', flexShrink: 0 }} />
               <input
                 type="email"
@@ -121,7 +121,7 @@ export default function FriendsPage() {
               disabled={adding || !email}
               className="px-4 py-3 rounded-xl flex items-center justify-center transition-all active:scale-95"
               style={{
-                background: adding || !email ? '#3d3830' : 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)',
+                background: adding || !email ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
                 color: adding || !email ? '#5a5248' : '#0a0908',
               }}>
               <UserPlus size={16} />
@@ -150,7 +150,7 @@ export default function FriendsPage() {
                   isLast={i === incoming.length - 1}>
                   <button onClick={() => accept(f.id)}
                     className="px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 transition-all active:scale-95"
-                    style={{ background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+                    style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
                     <Check size={11} /> Accept
                   </button>
                   <button onClick={() => remove(f.id)}
@@ -238,7 +238,7 @@ function Section({ title, count, empty, children }) {
         <p className="text-xs tracking-widest uppercase" style={{ color: '#5a5248' }}>{title}</p>
         {count > 0 && (
           <span className="text-xs px-2 py-0.5 rounded-full"
-            style={{ background: 'rgba(212,184,122,0.1)', color: '#d4b87a' }}>
+            style={{ background: 'rgba(108,195,201,0.1)', color: '#6cc3c9' }}>
             {count}
           </span>
         )}
@@ -261,7 +261,7 @@ function Row({ profile, source, children, isLast, muted }) {
         opacity: muted ? 0.7 : 1,
       }}>
       <div className="w-10 h-10 rounded-full flex items-center justify-center font-display text-base flex-shrink-0"
-        style={{ background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+        style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
         {initial}
       </div>
       <div className="flex-1 min-w-0">

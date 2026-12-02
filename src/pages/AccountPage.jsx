@@ -17,10 +17,10 @@ import BringTripsOver from '../components/BringTripsOver'
 function StatCard({ icon, value, label, small }) {
   return (
     <div className="flex flex-col items-center justify-center py-5 rounded-2xl gap-1"
-      style={{ background: 'rgba(212,184,122,0.07)', border: '1px solid rgba(212,184,122,0.12)' }}>
+      style={{ background: 'rgba(108,195,201,0.07)', border: '1px solid rgba(108,195,201,0.12)' }}>
       <span className="text-xl mb-1">{icon}</span>
       <p className={small ? 'text-lg font-medium' : 'font-display text-3xl font-light'}
-        style={{ color: '#e8d5a3', lineHeight: 1.1 }}>
+        style={{ color: '#f2ede6', lineHeight: 1.1 }}>
         {value}
       </p>
       <p className="text-xs tracking-wider uppercase" style={{ color: '#5a5248' }}>{label}</p>
@@ -75,7 +75,7 @@ function SegmentRow({ label, value, options, onChange }) {
             <button key={opt.value} onClick={() => !active && onChange(opt.value)}
               className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all active:scale-95"
               style={{
-                background: active ? 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)' : 'transparent',
+                background: active ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' : 'transparent',
                 color: active ? '#0a0908' : '#8a7f70',
               }}>
               {opt.label}
@@ -114,7 +114,7 @@ function DeleteModal({ onConfirm, onClose, loading }) {
               <AlertTriangle size={18} style={{ color: '#c47c5a' }} />
             </div>
             <div>
-              <p className="font-medium text-sm" style={{ color: '#e8d5a3' }}>Delete Account</p>
+              <p className="font-medium text-sm" style={{ color: '#f2ede6' }}>Delete Account</p>
               <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>This cannot be undone</p>
             </div>
           </div>
@@ -310,7 +310,7 @@ export default function AccountPage() {
       <div className="px-6 pt-header pb-6"
         style={{ background: 'linear-gradient(180deg, #12100e 0%, transparent 100%)' }}>
         <p className="text-xs tracking-[0.2em] uppercase mb-1" style={{ color: '#5a5248' }}>Your</p>
-        <h1 className="font-display text-4xl font-light" style={{ color: '#e8d5a3', fontStyle: 'italic' }}>
+        <h1 className="font-display text-4xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>
           Account
         </h1>
       </div>
@@ -320,11 +320,11 @@ export default function AccountPage() {
         {/* Avatar + name hero */}
         <div className="flex items-center gap-4 fade-in">
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-display text-2xl flex-shrink-0"
-            style={{ background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+            style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
             {initials}
           </div>
           <div>
-            <p className="font-display text-xl font-light" style={{ color: '#e8d5a3' }}>
+            <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>
               {form.full_name || 'Traveler'}
             </p>
             <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>{user?.email}</p>
@@ -355,12 +355,12 @@ export default function AccountPage() {
                     style={{ borderBottom: i < stats.topPartners.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
                     {/* Rank */}
                     <span className="font-display text-lg font-light flex-shrink-0 w-5 text-center"
-                      style={{ color: i === 0 ? '#d4b87a' : i === 1 ? '#b5aea4' : '#5a5248' }}>
+                      style={{ color: i === 0 ? '#6cc3c9' : i === 1 ? '#b5aea4' : '#5a5248' }}>
                       {i + 1}
                     </span>
                     {/* Avatar */}
                     <div className="w-9 h-9 rounded-full flex items-center justify-center font-display text-sm flex-shrink-0"
-                      style={{ background: i === 0 ? 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)' : 'rgba(255,255,255,0.07)', color: i === 0 ? '#0a0908' : '#b5aea4' }}>
+                      style={{ background: i === 0 ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' : 'rgba(255,255,255,0.07)', color: i === 0 ? '#0a0908' : '#b5aea4' }}>
                       {partner.full_name?.[0]?.toUpperCase() || '?'}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -448,7 +448,7 @@ export default function AccountPage() {
                 background: saved
                   ? 'rgba(138,171,142,0.2)'
                   : dirty
-                    ? 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)'
+                    ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)'
                     : 'rgba(255,255,255,0.04)',
                 color: saved ? '#8aab8e' : dirty ? '#0a0908' : '#3d3830',
                 cursor: dirty ? 'pointer' : 'default',

@@ -429,7 +429,7 @@ export default function IdeasTab({
         <div className="flex gap-2">
           <button onClick={() => { setShowForm(v => !v); setEditingId(null); setShowPollForm(false) }}
             className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm"
-            style={{ background: 'rgba(212,184,122,0.08)', border: '1px dashed rgba(212,184,122,0.25)', color: '#d4b87a' }}>
+            style={{ background: 'rgba(108,195,201,0.08)', border: '1px dashed rgba(108,195,201,0.25)', color: '#6cc3c9' }}>
             <Plus size={14} />Float an Idea
           </button>
           <button onClick={() => { setShowPollForm(v => !v); setShowForm(false); setEditingId(null) }}
@@ -488,7 +488,7 @@ export default function IdeasTab({
       {activeIdeas.length === 0 && !showForm && (
         <div className="text-center py-16 fade-in">
           <div className="text-5xl mb-4">💭</div>
-          <p className="font-display text-xl font-light" style={{ color: '#e8d5a3' }}>
+          <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>
             {archivedIdeas.length ? 'No open ideas' : 'No ideas yet'}
           </p>
           <p className="text-sm mt-2" style={{ color: '#5a5248' }}>
@@ -526,9 +526,9 @@ export default function IdeasTab({
                   className="flex flex-col items-center justify-center rounded-xl px-3 py-2 flex-shrink-0 transition-all active:scale-95"
                   style={{
                     minWidth: 48,
-                    background: liked ? 'rgba(212,184,122,0.15)' : 'rgba(255,255,255,0.04)',
-                    border: `1px solid ${liked ? 'rgba(212,184,122,0.35)' : 'rgba(255,255,255,0.06)'}`,
-                    color: liked ? '#d4b87a' : '#5a5248',
+                    background: liked ? 'rgba(108,195,201,0.15)' : 'rgba(255,255,255,0.04)',
+                    border: `1px solid ${liked ? 'rgba(108,195,201,0.35)' : 'rgba(255,255,255,0.06)'}`,
+                    color: liked ? '#6cc3c9' : '#5a5248',
                   }}
                   title={liked ? 'Remove your vote' : 'Upvote this idea'}>
                   <ThumbsUp size={14} />
@@ -598,7 +598,7 @@ export default function IdeasTab({
                       <button
                         onClick={() => { setSchedulingId(scheduling ? null : idea.id); setOpenThread(null) }}
                         className="flex items-center gap-1.5 text-xs"
-                        style={{ color: justAdded ? '#8aab8e' : scheduling ? '#d4b87a' : '#5a5248' }}
+                        style={{ color: justAdded ? '#8aab8e' : scheduling ? '#6cc3c9' : '#5a5248' }}
                         title="Add this idea to the itinerary">
                         {justAdded ? <><Check size={12} />Added to trip</> : <><CalendarPlus size={12} />Add to trip</>}
                       </button>
@@ -692,7 +692,7 @@ function PollCard({ poll, votes, currentUser, expanded, readOnly, onToggle, onVo
               </span>
             )}
           </div>
-          <p className="font-display text-lg font-light leading-tight mt-1.5" style={{ color: '#e8d5a3' }}>{poll.question}</p>
+          <p className="font-display text-lg font-light leading-tight mt-1.5" style={{ color: '#f2ede6' }}>{poll.question}</p>
           <p className="text-xs mt-1" style={{ color: '#5a5248' }}>{total} vote{total !== 1 ? 's' : ''}{myVote ? ' · voted' : ' · tap to vote'}</p>
         </button>
         <div className="flex items-center gap-2 flex-shrink-0">
@@ -716,16 +716,16 @@ function PollCard({ poll, votes, currentUser, expanded, readOnly, onToggle, onVo
             return (
               <button key={option.id} onClick={() => !readOnly && onVote(option.id)} disabled={readOnly}
                 className="w-full text-left rounded-xl p-3 transition-all active:scale-98 relative overflow-hidden"
-                style={{ background: isMyVote ? 'rgba(212,184,122,0.12)' : 'rgba(255,255,255,0.03)', border: isMyVote ? '1px solid rgba(212,184,122,0.3)' : '1px solid rgba(255,255,255,0.05)' }}>
-                <div className="absolute inset-y-0 left-0 rounded-xl transition-all duration-500" style={{ width: `${pct}%`, background: 'rgba(212,184,122,0.06)' }} />
+                style={{ background: isMyVote ? 'rgba(108,195,201,0.12)' : 'rgba(255,255,255,0.03)', border: isMyVote ? '1px solid rgba(108,195,201,0.3)' : '1px solid rgba(255,255,255,0.05)' }}>
+                <div className="absolute inset-y-0 left-0 rounded-xl transition-all duration-500" style={{ width: `${pct}%`, background: 'rgba(108,195,201,0.06)' }} />
                 <div className="relative flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    {isMyVote && <Check size={12} style={{ color: '#d4b87a' }} />}
+                    {isMyVote && <Check size={12} style={{ color: '#6cc3c9' }} />}
                     {option.idea_id && <span title="From an idea" style={{ fontSize: 11 }}>💡</span>}
-                    <span className="text-sm" style={{ color: isMyVote ? '#d4b87a' : '#d4cfc8' }}>{option.text}</span>
+                    <span className="text-sm" style={{ color: isMyVote ? '#6cc3c9' : '#d4cfc8' }}>{option.text}</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-sm font-medium" style={{ color: isMyVote ? '#d4b87a' : '#5a5248' }}>{pct}%</span>
+                    <span className="text-sm font-medium" style={{ color: isMyVote ? '#6cc3c9' : '#5a5248' }}>{pct}%</span>
                     <span className="text-xs ml-1" style={{ color: '#5a5248' }}>({optVotes})</span>
                   </div>
                 </div>
@@ -816,14 +816,14 @@ function PollForm({ poll, votes = [], ideas, trip, days, saving, onSave, onCance
                 <button key={idea.id} type="button" onClick={() => toggle(idea.id)}
                   className="flex items-center gap-2 px-3 py-2 rounded-xl text-left transition-all"
                   style={{
-                    background: on ? 'rgba(212,184,122,0.12)' : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${on ? 'rgba(212,184,122,0.3)' : 'rgba(255,255,255,0.05)'}`,
+                    background: on ? 'rgba(108,195,201,0.12)' : 'rgba(255,255,255,0.03)',
+                    border: `1px solid ${on ? 'rgba(108,195,201,0.3)' : 'rgba(255,255,255,0.05)'}`,
                   }}>
                   <span className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0"
-                    style={{ background: on ? 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)' : 'rgba(255,255,255,0.06)' }}>
+                    style={{ background: on ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' : 'rgba(255,255,255,0.06)' }}>
                     {on && <Check size={10} color="#0a0908" strokeWidth={3} />}
                   </span>
-                  <span className="text-xs flex-1 min-w-0 truncate" style={{ color: on ? '#d4b87a' : '#d4cfc8' }}>
+                  <span className="text-xs flex-1 min-w-0 truncate" style={{ color: on ? '#6cc3c9' : '#d4cfc8' }}>
                     {catOf(idea.category).emoji} {idea.title}
                   </span>
                 </button>
@@ -860,7 +860,7 @@ function PollForm({ poll, votes = [], ideas, trip, days, saving, onSave, onCance
       <div className="flex gap-2">
         <button onClick={() => onSave({ question, options, day })} disabled={saving || !canCreate}
           className="flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
-          style={{ background: canCreate ? 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)' : '#3d3830', color: canCreate ? '#0a0908' : '#5a5248' }}>
+          style={{ background: canCreate ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' : '#3d3830', color: canCreate ? '#0a0908' : '#5a5248' }}>
           {saving
             ? (editing ? 'Saving…' : 'Creating…')
             : <><Check size={12} />{editing ? 'Save changes' : `Create poll (${options.length})`}</>}
@@ -925,7 +925,7 @@ function AddToTripRow({ idea, trip, days, onAdd, onCancel }) {
       <div className="flex gap-2">
         <button onClick={submit} disabled={busy || !date}
           className="flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
-          style={{ background: !date ? '#3d3830' : 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+          style={{ background: !date ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
           {busy ? 'Adding…' : <><CalendarPlus size={12} />Add to itinerary</>}
         </button>
         <button onClick={onCancel} className="px-4 py-2 rounded-xl text-xs"
@@ -944,7 +944,7 @@ function Thread({ thread, nameOf, currentUserId, readOnly, onAdd, onDelete }) {
         <div key={c.id} className="flex items-start gap-2 group">
           <div className="flex-1 min-w-0">
             <p className="text-xs" style={{ color: '#8a7f70' }}>
-              <span style={{ color: '#d4b87a' }}>{nameOf(c.created_by)}</span> · {c.text}
+              <span style={{ color: '#6cc3c9' }}>{nameOf(c.created_by)}</span> · {c.text}
             </p>
           </div>
           {c.created_by === currentUserId && !readOnly && (
@@ -962,7 +962,7 @@ function Thread({ thread, nameOf, currentUserId, readOnly, onAdd, onDelete }) {
             placeholder="Add a comment…"
             className="flex-1 bg-transparent text-xs outline-none"
             style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '6px' }} />
-          <button onClick={submit} disabled={!text.trim()} style={{ color: text.trim() ? '#d4b87a' : '#3d3830' }}>
+          <button onClick={submit} disabled={!text.trim()} style={{ color: text.trim() ? '#6cc3c9' : '#3d3830' }}>
             <Send size={13} />
           </button>
         </div>
@@ -977,7 +977,7 @@ function IdeaForm({ form, setForm, saving, trip = {}, mode = 'add', onSave, onCa
     <div className="glass rounded-2xl p-5 space-y-4 slide-up"
       style={editing ? { border: '1px solid rgba(122,154,181,0.25)' } : undefined}>
       <div className="flex items-center justify-between">
-        <h3 className="font-display text-lg font-light" style={{ color: editing ? '#7a9ab5' : '#e8d5a3' }}>
+        <h3 className="font-display text-lg font-light" style={{ color: editing ? '#7a9ab5' : '#f2ede6' }}>
           {editing ? 'Edit idea' : 'New idea'}
         </h3>
         <button onClick={onCancel} style={{ color: '#5a5248' }}><X size={14} /></button>
@@ -990,9 +990,9 @@ function IdeaForm({ form, setForm, saving, trip = {}, mode = 'add', onSave, onCa
             <button key={c.id} type="button" onClick={() => setForm({ ...form, category: c.id })}
               className="text-xs px-3 py-1.5 rounded-full transition-all"
               style={{
-                background: form.category === c.id ? 'rgba(212,184,122,0.15)' : 'rgba(255,255,255,0.04)',
-                border: `1px solid ${form.category === c.id ? 'rgba(212,184,122,0.3)' : 'transparent'}`,
-                color: form.category === c.id ? '#d4b87a' : '#8a7f70',
+                background: form.category === c.id ? 'rgba(108,195,201,0.15)' : 'rgba(255,255,255,0.04)',
+                border: `1px solid ${form.category === c.id ? 'rgba(108,195,201,0.3)' : 'transparent'}`,
+                color: form.category === c.id ? '#6cc3c9' : '#8a7f70',
               }}>
               {c.emoji} {c.label}
             </button>
@@ -1060,7 +1060,7 @@ function IdeaForm({ form, setForm, saving, trip = {}, mode = 'add', onSave, onCa
       <div className="flex gap-2">
         <button onClick={onSave} disabled={saving || !form.title.trim()}
           className="flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
-          style={{ background: 'linear-gradient(135deg, #d4b87a 0%, #c19a4e 100%)', color: '#0a0908' }}>
+          style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
           {saving ? 'Saving…' : editing ? <><Check size={12} />Save Changes</> : <><Check size={12} />Add Idea</>}
         </button>
         <button onClick={onCancel} className="px-4 py-2 rounded-xl text-xs"

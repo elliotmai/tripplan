@@ -35,6 +35,9 @@
       :root { --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); }
       html.in-frame { --safe-top: 0px; --safe-right: 0px; --safe-bottom: 0px; --safe-left: 0px; }
     </style>
+    <!-- Hive usage tracking for Insights: screens, taps and paths, never what anyone types. -->
+    <script src="https://hive.flyingdoublemranch.com/hive-track.js" defer></script>
+    <script>(function s(n){if(window.hiveTrack)return window.hiveTrack.start({app:'wander'});if(n<20)setTimeout(function(){s(n+1)},500)})(0)</script>
   </head>
   <body>
     <div id="root"></div>

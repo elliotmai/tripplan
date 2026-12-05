@@ -215,3 +215,22 @@ img, svg, video, canvas { max-width: 100%; height: auto; }
   html.in-frame .wander-main .pt-header { padding-top: 2rem; }
   html.in-frame .wander-trip-hero { top: 3.75rem; }
 }
+
+/* Inside Hive on a phone: one slim top bar with Hive's button at the left.
+   From 1024px the side rail is the header and holds the button instead. */
+.wander-hive-bar { display: none; }
+@media (max-width: 1023.98px) {
+  html.hive-chrome .wander-hive-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 30;
+    min-height: 3.5rem;
+    padding: var(--safe-top) 0.75rem 0;
+    background: rgba(10, 9, 8, 0.95);
+    border-bottom: 1px solid rgba(108, 195, 201, 0.08);
+  }
+  html.hive-chrome.wander-has-bar #root { padding-top: calc(3.5rem + var(--safe-top)); }
+}

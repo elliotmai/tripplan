@@ -52,7 +52,7 @@ export function SideRail() {
     <nav className="wander-rail hidden lg:flex" aria-label="Primary">
       <p className="wander-rail-brand font-display text-3xl font-light italic px-3 pb-6" style={{ color: '#f2ede6' }}>wander</p>
       {/* Inside Hive: Hive's button leads the rail and Hive drops its own bar (hive-chrome.js, loaded in index.html). */}
-      <span data-hive-slot="tab" hidden className="wander-rail-slot" style={{ color: '#8a8070' }} />
+      <span data-hive-slot hidden className="wander-rail-slot" style={{ color: '#8a8070' }} />
       {TABS.map(({ id, label, path, icon }) => {
         const Icon = icon
         return (
@@ -71,8 +71,19 @@ export function SideRail() {
 export default function BottomNav({ active }) {
   const navigate = useNavigate()
   const pendingCount = usePendingCount()
+  // Lets index.css make room for the top bar below, on the screens that show it.
+  useEffect(() => {
+    document.documentElement.classList.add('wander-has-bar')
+    return () => document.documentElement.classList.remove('wander-has-bar')
+  }, [])
 
   return (
+    <>
+    {/* Inside Hive on a phone: a slim top bar, Hive's button at its left (index.css shows it only then). */}
+    <header className="wander-hive-bar">
+      <span data-hive-slot hidden style={{ color: '#a39a8c' }} />
+      <span className="font-display text-2xl font-light italic" style={{ color: '#f2ede6' }}>wander</span>
+    </header>
     <div className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around px-8 pt-2.5 lg:hidden"
       style={{
         background: 'rgba(10,9,8,0.95)',
@@ -82,8 +93,6 @@ export default function BottomNav({ active }) {
         // (9px text and 4px under it), then the home indicator when installed.
         paddingBottom: 'calc(1.3rem + var(--safe-bottom))',
       }}>
-      {/* Inside Hive: Hive's button is the first tab and Hive drops its own bar (hive-chrome.js, loaded in index.html). */}
-      <span data-hive-slot="tab" hidden style={{ color: '#5a5248' }} />
       <NavItem
         icon={<Compass size={20} />}
         label="Trips"
@@ -110,6 +119,7 @@ export default function BottomNav({ active }) {
         onClick={() => navigate('/account')}
       />
     </div>
+    </>
   )
 }
 

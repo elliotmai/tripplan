@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.07',
+    date: 'December 2026',
+    items: [
+      '📅 Subscribe can now add a trip straight to your Google Calendar with one tap, using the account you linked in Hive. It updates whenever you open the trip, and you can leave out the all-day trip-name event.',
+    ],
+  },
+  {
     version: '2026.12.02.1',
     date: 'December 2026',
     items: [

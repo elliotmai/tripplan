@@ -1,0 +1,147 @@
+import { collection, getDocs, query, where } from './store'
+import { db } from './firebase'
+import { supabase, HIVE_ORIGIN } from './supabase'
+
+// Writes a trip into the person's own Google Calendar through Hive, which
+// already holds their linked Google accounts. Re-running keeps it in step:
+// Hive updates what changed and removes what the trip no longer has.
+
+const HIVE_DEV = 'https://dev--fridge-board-7u23.netlify.app'
+const onBranchDeploy = typeof window !== 'undefined' && /^(dev|sandbox)--/.test(window.location.hostname)
+const HIVE = onBranchDeploy ? HIVE_DEV : HIVE_ORIGIN
+
+const linkKey = tripId => `wander.googleSync.${tripId}`
+
+export function getSyncLink(tripId) {
+  try { return JSON.parse(localStorage.getItem(linkKey(tripId)) || 'null') } catch { return null }
+}
+export function setSyncLink(tripId, link) {
+  if (link) localStorage.setItem(linkKey(tripId), JSON.stringify(link))
+  else localStorage.removeItem(linkKey(tripId))
+}
+
+async function hive(path, init = {}) {
+  const { data } = await supabase.auth.getSession()
+  const res = await fetch(`${HIVE}${path}`, {
+    ...init,
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token}` },
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(body.error || 'Hive couldn’t reach Google just now.')
+  return body
+}
+
+/** Linked Google accounts and the calendars you can add events to. */
+export async function googleCalendars() {
+  const { accounts } = await hive('/api/calendar/calendars')
+  return accounts.filter(a => a.calendars?.length)
+}
+
+const pad = n => String(n).padStart(2, '0')
+const plusHours = (iso, h) => {
+  const d = new Date(`${iso.slice(0, 16)}:00Z`)
+  d.setUTCHours(d.getUTCHours() + h)
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`
+}
+const firstNames = names => (names || []).map(n => n.split(' ')[0]).join(' & ')
+const ICONS = { flight: '✈️', train: '🚂', bus: '🚌', car: '🚗', ferry: '⛴️', subway: '🚇', taxi: '🚕', walk: '🚶', other: '🛸' }
+const LABELS = { flight: 'Flight', train: 'Train', bus: 'Bus', car: 'Car', ferry: 'Ferry', subway: 'Subway', taxi: 'Taxi', walk: 'Walk', other: 'Journey' }
+
+/** Hive-shaped events for a trip. `legs`/`accoms` are already normalized and filtered. */
+export function buildGoogleEvents({ trip, events, legs, accoms, includeTripName }) {
+  const out = []
+  const tripTz = trip.timezone || 'UTC'
+
+  if (includeTripName && trip.start_date && trip.end_date) {
+    out.push({
+      key: 'trip', title: `${trip.cover_emoji ? trip.cover_emoji + ' ' : '✈️ '}${trip.name}`,
+      allDay: true, start: trip.start_date, end: trip.end_date,
+      location: trip.destination || '',
+    })
+  }
+
+  for (const e of events) {
+    if (!e.date || !e.title) continue
+    if (e.time) {
+      const start = `${e.date}T${e.time.slice(0, 5)}`
+      const end = e.end_time && `${e.date}T${e.end_time.slice(0, 5)}` > start ? `${e.date}T${e.end_time.slice(0, 5)}` : plusHours(start, 1)
+      out.push({ key: `event-${e.id}`, title: e.title, start, end, timeZone: e.timezone || tripTz, location: e.location || '', description: e.notes || '' })
+    } else {
+      out.push({ key: `event-${e.id}`, title: e.title, allDay: true, start: e.date, location: e.location || '', description: e.notes || '' })
+    }
+  }
+
+  for (const l of legs) {
+    if (!l.depart_at) continue
+    const label = LABELS[l.transport] || 'Journey'
+    const route = [l.from, l.to].filter(Boolean).join(' → ')
+    const who = firstNames(l.traveler_names) || 'Traveler'
+    const start = l.depart_at.slice(0, 16)
+    const depTz = l.depart_tz || tripTz
+    const arrTz = l.arrive_tz || depTz
+    const end = l.arrive_at ? l.arrive_at.slice(0, 16) : plusHours(start, 1)
+    out.push({
+      key: `leg-${l._source === 'legacy' ? `${l._legacyDocId}-${l._legacyIdx}` : l._docId}`,
+      title: `${ICONS[l.transport] || '🛸'} ${l.number || label} · ${who}${route ? ': ' + route : ''}`,
+      start, end, timeZone: depTz, endTimeZone: arrTz, location: l.from || '',
+      description: [route && `Route: ${route}`, l.number && `${label} number: ${l.number}`, l.notes].filter(Boolean).join('\n'),
+    })
+  }
+
+  for (const a of accoms) {
+    if (!a.name && !a.address) continue
+    const checkIn = a.check_in
+    if (!checkIn) continue
+    // Google's all-day end here is the last night's day, so the check-out day itself stays free.
+    let checkOut = checkIn
+    if (a.check_out && a.check_out > checkIn) {
+      const d = new Date(`${a.check_out}T00:00:00Z`)
+      d.setUTCDate(d.getUTCDate() - 1)
+      checkOut = d.toISOString().slice(0, 10)
+    }
+    out.push({
+      key: `stay-${a._source === 'legacy' ? a._legacyDocId : a._docId}`,
+      title: `🏨 ${a.name || 'Accommodation'}${a.traveler_names?.length ? ' · ' + firstNames(a.traveler_names) : ''}`,
+      allDay: true, start: checkIn, end: checkOut, location: a.address || '',
+      description: [a.address && `Address: ${a.address}`, a.notes].filter(Boolean).join('\n'),
+    })
+  }
+  return out
+}
+
+/** Pushes the trip to the chosen calendar. Returns { added, updated, removed }. */
+export async function syncTripToGoogle({ trip, legs, accoms, link }) {
+  const snap = await getDocs(query(collection(db, 'itinerary_events'), where('trip_id', '==', trip.id)))
+  const events = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(e => link.includeTransport !== false || e.type !== 'transport')
+  const body = buildGoogleEvents({ trip, events, legs, accoms, includeTripName: link.includeTripName !== false })
+  return hive('/api/calendar/sync', {
+    method: 'POST',
+    body: JSON.stringify({
+      accountId: link.accountId, calendarId: link.calendarId, source: `wander:${trip.id}`.toLowerCase(),
+      events: body,
+    }),
+  })
+}
+
+/** Quietly re-syncs a trip you've already put on your calendar (called when the trip opens). */
+export async function resyncIfLinked({ trip, legs, accoms }) {
+  const link = getSyncLink(trip.id)
+  if (!link) return null
+  const ids = link.travelerIds
+  const mine = (x) => ids == null || (x.traveler_ids || []).some(i => ids.includes(i))
+  try {
+    return await syncTripToGoogle({ trip, legs: legs.filter(mine), accoms: accoms.filter(mine), link })
+  } catch (e) {
+    console.warn('[wander google sync]', e.message)
+    return null
+  }
+}
+
+/** Takes everything this trip put on the calendar back off. */
+export async function clearTripFromGoogle({ trip, link }) {
+  return hive('/api/calendar/sync', {
+    method: 'POST',
+    body: JSON.stringify({ accountId: link.accountId, calendarId: link.calendarId, source: `wander:${trip.id}`.toLowerCase(), events: [] }),
+  })
+}

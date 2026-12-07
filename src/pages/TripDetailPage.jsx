@@ -7,7 +7,7 @@ import { ensureTripFriendships } from '../lib/friends'
 import { filterTravel, canSeeEvent } from '../lib/observerScope'
 import { pruneTravel } from '../lib/pruneTravel'
 import { format, parseISO, eachDayOfInterval } from 'date-fns'
-import { ArrowLeft, Pencil, MapPin, Calendar, Users, CalendarDays, Eye } from 'lucide-react'
+import { ArrowLeft, Pencil, MapPin, Calendar, Users, CalendarDays, Eye, Sparkles } from 'lucide-react'
 import ItineraryTab from '../components/ItineraryTab'
 import TravelersTab from '../components/TravelersTab'
 import IdeasTab from '../components/IdeasTab'
@@ -16,6 +16,7 @@ import PhotosTab from '../components/PhotosTab'
 import DatesTab from '../components/DatesTab'
 import EditTripSheet from '../components/EditTripSheet'
 import CalendarSubscribeSheet from '../components/CalendarSubscribeSheet'
+import ChatSheet from '../components/ChatSheet'
 import { resyncIfLinked } from '../lib/googleSync'
 import { normalizeLegs, normalizeAccommodations } from '../lib/travel'
 
@@ -48,6 +49,7 @@ export default function TripDetailPage() {
   const [loading, setLoading] = useState(true)
   const [showEdit, setShowEdit] = useState(false)
   const [showSubscribe, setShowSubscribe] = useState(false)
+  const [showChat, setShowChat] = useState(false)
   const [pollUnreadCount, setPollUnreadCount] = useState(0)
 
   const [reloadTripVersion, reloadTrip] = useReducer(v => v + 1, 0)
@@ -208,6 +210,17 @@ export default function TripDetailPage() {
 
           {/* Action buttons */}
           <div className="flex items-center gap-2 flex-shrink-0 mt-1">
+            <button
+              onClick={() => setShowChat(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all active:scale-95"
+              style={{
+                background: 'rgba(108,195,201,0.12)',
+                border: '1px solid rgba(108,195,201,0.3)',
+                color: '#6cc3c9',
+              }}>
+              <Sparkles size={12} />
+              Ask
+            </button>
             <button
               onClick={() => setShowSubscribe(true)}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all active:scale-95"
@@ -373,6 +386,14 @@ export default function TripDetailPage() {
           currentUser={user}
           onClose={() => setShowEdit(false)}
           onSaved={reloadTrip}
+        />
+      )}
+
+      {showChat && (
+        <ChatSheet
+          context={`the trip “${trip.name}” (${trip.destination})`}
+          onClose={() => setShowChat(false)}
+          onChanged={reloadTrip}
         />
       )}
 

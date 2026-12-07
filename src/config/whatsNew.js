@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.07.2',
+    date: 'December 2026',
+    items: [
+      '✨ New Ask button: tell Wander about a trip in a sentence or attach a screenshot of a booking, and it drafts the trip, flights and stays for you to confirm. It can also change things ("the movie time moved to 8:15") and answer questions ("when does Zane land?"). Nothing is saved until you tap Confirm.',
+    ],
+  },
+  {
     version: '2026.12.07.1',
     date: 'December 2026',
     items: [

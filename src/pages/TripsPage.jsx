@@ -4,8 +4,9 @@ import { collection, query, where, getDocs, doc, getDoc } from '../lib/store'
 import { db } from '../lib/firebase'
 import { useAuth } from '../contexts/useAuth'
 import { format, parseISO, differenceInDays } from 'date-fns'
-import { Plus, MapPin, Calendar, ChevronRight, ChevronDown, Eye } from 'lucide-react'
+import { Plus, Sparkles, MapPin, Calendar, ChevronRight, ChevronDown, Eye } from 'lucide-react'
 import NewTripModal from '../components/NewTripModal'
+import ChatSheet from '../components/ChatSheet'
 import BottomNav from '../components/BottomNav'
 
 export default function TripsPage() {
@@ -14,6 +15,7 @@ export default function TripsPage() {
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
   const [showNew, setShowNew] = useState(false)
+  const [showChat, setShowChat] = useState(false)
   const [showPast, setShowPast] = useState(false)
 
   const [reloadTripsVersion, reloadTrips] = useReducer(v => v + 1, 0)
@@ -79,11 +81,18 @@ export default function TripsPage() {
             </p>
             <h1 className="font-display text-4xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>Your Trips</h1>
           </div>
-          <button onClick={() => setShowNew(true)}
-            className="w-11 h-11 rounded-2xl flex items-center justify-center transition-all active:scale-95"
-            style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' }}>
-            <Plus size={20} color="#0a0908" strokeWidth={2.5} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowChat(true)}
+              className="h-11 px-4 rounded-2xl flex items-center gap-1.5 text-sm transition-all active:scale-95"
+              style={{ background: 'rgba(108,195,201,0.12)', border: '1px solid rgba(108,195,201,0.3)', color: '#6cc3c9' }}>
+              <Sparkles size={15} />Ask
+            </button>
+            <button onClick={() => setShowNew(true)} aria-label="New trip"
+              className="w-11 h-11 rounded-2xl flex items-center justify-center transition-all active:scale-95"
+              style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' }}>
+              <Plus size={20} color="#0a0908" strokeWidth={2.5} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -139,6 +148,7 @@ export default function TripsPage() {
 
       <BottomNav active="trips" />
       {showNew && <NewTripModal onClose={() => setShowNew(false)} onCreated={reloadTrips} />}
+      {showChat && <ChatSheet onClose={() => setShowChat(false)} onChanged={reloadTrips} />}
     </div>
   )
 }

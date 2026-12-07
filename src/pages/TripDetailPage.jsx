@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useReducer } from 'react'
+import { useState, useEffect, useMemo, useReducer, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { doc, getDoc, collection, query, where, getDocs } from '../lib/store'
 import { db } from '../lib/firebase'
@@ -16,6 +16,8 @@ import PhotosTab from '../components/PhotosTab'
 import DatesTab from '../components/DatesTab'
 import EditTripSheet from '../components/EditTripSheet'
 import CalendarSubscribeSheet from '../components/CalendarSubscribeSheet'
+import { resyncIfLinked } from '../lib/googleSync'
+import { normalizeLegs, normalizeAccommodations } from '../lib/travel'
 
 const TABS = [
   { id: 'itinerary', label: 'Itinerary' },
@@ -120,6 +122,16 @@ export default function TripDetailPage() {
       }
     })()
   }, [id, user?.id, reloadTripVersion])
+  const syncedRef = useRef(null)
+  // A trip you put on your Google Calendar stays in step whenever you open it.
+  useEffect(() => {
+    if (loading || !trip || isObserver || syncedRef.current === trip.id) return
+    syncedRef.current = trip.id
+    const legs = normalizeLegs({ legacyDetails: travelDetails, sharedLegs, members })
+    const accoms = normalizeAccommodations({ legacyDetails: travelDetails, sharedAccoms, members })
+    resyncIfLinked({ trip, legs, accoms })
+  }, [loading, trip, isObserver, travelDetails, sharedLegs, sharedAccoms, members])
+
   const [refreshPollUnreadVersion, refreshPollUnread] = useReducer(v => v + 1, 0)
 
   useEffect(() => {
@@ -371,6 +383,7 @@ export default function TripDetailPage() {
           travelDetails={travelDetails}
           sharedLegs={sharedLegs}
           sharedAccoms={sharedAccoms}
+          isObserver={isObserver}
           onClose={() => setShowSubscribe(false)}
         />
       )}

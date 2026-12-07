@@ -4,7 +4,8 @@ import {
   getOrCreateFeedTokens, revokeFeedTokens, updateFeedFilter, DEFAULT_FEED_FILTER,
 } from '../lib/calendarTokens'
 import { membersWithTravel, normalizeLegs, normalizeAccommodations } from '../lib/travel'
-import { X, Copy, Check, RefreshCw, AlertTriangle, Users, Filter } from 'lucide-react'
+import { googleCalendars, clearTripFromGoogle, getSyncLink, setSyncLink, syncTripToGoogle } from '../lib/googleSync'
+import { X, Copy, CalendarPlus, Check, RefreshCw, AlertTriangle, Users, Filter } from 'lucide-react'
 
 const PLATFORMS = [
   {
@@ -104,7 +105,7 @@ function FeedRow({ label, emoji, description, url, accentColor }) {
 }
 
 export default function CalendarSubscribeSheet({
-  trip, members = [], travelDetails = [], sharedLegs = [], sharedAccoms = [], onClose,
+  trip, members = [], travelDetails = [], sharedLegs = [], sharedAccoms = [], isObserver = false, onClose,
 }) {
   const { user } = useAuth()
   const [feeds, setFeeds]                   = useState(null)
@@ -210,6 +211,15 @@ export default function CalendarSubscribeSheet({
             </div>
           ) : feeds ? (
             <>
+              {!isObserver && (
+                <GoogleSync
+                  trip={trip}
+                  legs={allLegs}
+                  accoms={allAccoms}
+                  filter={filter}
+                />
+              )}
+
               {/* Filter panel */}
               <FilterPanel
                 filter={filter}
@@ -330,6 +340,119 @@ export default function CalendarSubscribeSheet({
             </p>
           )}
         </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Write the trip into Google Calendar (through Hive) ─────────────────────
+
+function GoogleSync({ trip, legs, accoms, filter }) {
+  const [accounts, setAccounts] = useState(null)   // null = loading
+  const [problem, setProblem]   = useState('')
+  const [link, setLink]         = useState(() => getSyncLink(trip.id))
+  const [pick, setPick]         = useState('')
+  const [includeTripName, setIncludeTripName] = useState(() => getSyncLink(trip.id)?.includeTripName !== false)
+  const [busy, setBusy]         = useState(false)
+  const [done, setDone]         = useState('')
+
+  useEffect(() => {
+    googleCalendars()
+      .then(a => {
+        setAccounts(a)
+        const first = a[0]?.calendars.find(c => c.primary) || a[0]?.calendars[0]
+        if (first && !getSyncLink(trip.id)) setPick(`${a[0].id}|${first.id}`)
+        if (link) setPick(`${link.accountId}|${link.calendarId}`)
+      })
+      .catch(e => { setAccounts([]); setProblem(e.message) })
+  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function run(nextLink) {
+    setBusy(true); setDone(''); setProblem('')
+    try {
+      const ids = filter.traveler_ids
+      const mine = x => ids == null || (x.traveler_ids || []).some(i => ids.includes(i))
+      const res = await syncTripToGoogle({
+        trip, legs: legs.filter(mine), accoms: accoms.filter(mine), link: nextLink,
+      })
+      setSyncLink(trip.id, nextLink)
+      setLink(nextLink)
+      setDone(`On your calendar: ${res.added} added, ${res.updated} updated, ${res.removed} removed.`)
+    } catch (e) {
+      setProblem(e.message)
+    }
+    setBusy(false)
+  }
+
+  function start() {
+    const [accountId, calendarId] = pick.split('|')
+    run({
+      accountId, calendarId, includeTripName,
+      includeTransport: filter.include_transport_events !== false,
+      travelerIds: filter.traveler_ids ?? null,
+    })
+  }
+
+  async function stop() {
+    setBusy(true); setProblem(''); setDone('')
+    try {
+      await clearTripFromGoogle({ trip, link })
+      setSyncLink(trip.id, null); setLink(null)
+      setDone('Removed this trip from your calendar.')
+    } catch (e) { setProblem(e.message) }
+    setBusy(false)
+  }
+
+  if (accounts === null) return null
+  const hasAccounts = accounts.length > 0
+
+  return (
+    <div className="rounded-xl overflow-hidden"
+      style={{ background: 'rgba(138,171,142,0.07)', border: '1px solid rgba(138,171,142,0.3)' }}>
+      <div className="px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+        <p className="text-sm font-medium flex items-center gap-1.5" style={{ color: '#d4cfc8' }}>
+          <CalendarPlus size={14} style={{ color: '#8aab8e' }} />Add to my Google Calendar
+        </p>
+        <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>
+          Uses the Google account you linked in Hive. No URLs to paste, and it updates whenever you open the trip.
+        </p>
+      </div>
+      <div className="px-4 py-4 space-y-3">
+        {!hasAccounts ? (
+          <p className="text-xs leading-relaxed" style={{ color: '#b5aea4' }}>
+            {problem || 'No Google account is linked yet. Link one in Hive under Settings, then come back here. The feed URLs below work in the meantime.'}
+          </p>
+        ) : (
+          <>
+            <select value={pick} onChange={e => setPick(e.target.value)}
+              className="w-full rounded-xl px-3 py-2.5 text-sm"
+              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#d4cfc8' }}>
+              {accounts.map(a => (
+                <optgroup key={a.id} label={a.email}>
+                  {a.calendars.map(c => <option key={c.id} value={`${a.id}|${c.id}`}>{c.name}{c.primary ? ' (main)' : ''}</option>)}
+                </optgroup>
+              ))}
+            </select>
+            <ToggleRow
+              label="Add the trip name as an all-day event"
+              description="The banner across every day of the trip. Turn off to add only the plans, flights and stays."
+              checked={includeTripName}
+              onChange={setIncludeTripName}
+            />
+            <button onClick={start} disabled={busy || !pick}
+              className="w-full py-2.5 rounded-xl text-sm font-medium transition-all active:scale-95"
+              style={{ background: busy ? '#3d3830' : 'linear-gradient(135deg, #8aab8e 0%, #6c9070 100%)', color: busy ? '#5a5248' : '#0a0908' }}>
+              {busy ? 'Working…' : link ? 'Update my calendar now' : 'Add to my calendar'}
+            </button>
+            {link && (
+              <button onClick={stop} disabled={busy} className="text-xs" style={{ color: '#5a5248' }}>
+                Remove this trip from my calendar
+              </button>
+            )}
+          </>
+        )}
+        {done && <p className="text-xs" style={{ color: '#8aab8e' }}>{done}</p>}
+        {hasAccounts && problem && <p className="text-xs" style={{ color: '#c47c5a' }}>{problem}</p>}
       </div>
     </div>
   )

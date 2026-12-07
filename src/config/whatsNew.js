@@ -12,6 +12,14 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.07.1',
+    date: 'December 2026',
+    items: [
+      '🧳 Starting a trip is quicker: just a destination is enough, the name fills itself in, the end date follows the start date, and emoji and timezone tuck away under Customize.',
+      '✈️ Adding a flight pre-fills the arrival with the departure time so you only adjust what changed.',
+    ],
+  },
+  {
     version: '2026.12.07',
     date: 'December 2026',
     items: [

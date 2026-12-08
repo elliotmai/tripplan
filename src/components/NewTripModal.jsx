@@ -37,11 +37,12 @@ export default function NewTripModal({ onClose, onCreated }) {
   const customRef = useRef(null)
 
   async function handleCreate() {
-    if (!form.name.trim() || !form.destination.trim()) { setError('Name and destination are required.'); return }
+    if (!form.destination.trim()) { setError('Add a destination to start the trip.'); return }
+    const name = form.name.trim() || `Trip to ${form.destination.trim()}`
     setSaving(true); setError('')
     const geo = await geocodeCity(form.destination)
     const tripRef = await addDoc(collection(db, 'trips'), {
-      name:         form.name,
+      name,
       destination:  form.destination,
       start_date:   form.start_date  || null,
       end_date:     form.end_date    || null,
@@ -87,6 +88,40 @@ export default function NewTripModal({ onClose, onCreated }) {
             </div>
           )}
 
+          {/* Form fields */}
+          <div className="space-y-4">
+            <Field label="Trip name (optional)">
+              <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
+                placeholder="Left blank, we use Trip to your destination"
+                className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8' }} />
+            </Field>
+            <Field label="Destination *">
+              <input autoFocus value={form.destination} onChange={e => setForm({ ...form, destination: e.target.value })}
+                placeholder="City or country"
+                className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8' }} />
+            </Field>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Start Date">
+                <input type="date" value={form.start_date} onChange={e => { const v = e.target.value; setForm(f => ({ ...f, start_date: v, end_date: !f.end_date || f.end_date < v ? v : f.end_date })) }}
+                  className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8', background: 'transparent' }} />
+              </Field>
+              <Field label="End Date">
+                <input type="date" value={form.end_date} min={form.start_date || undefined} onChange={e => setForm({ ...form, end_date: e.target.value })}
+                  className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8', background: 'transparent' }} />
+              </Field>
+            </div>
+          </div>
+          <details className="mt-4 rounded-2xl px-4 py-3" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+            <summary className="text-sm cursor-pointer" style={{ color: '#d4cfc8', minHeight: 44, display: 'flex', alignItems: 'center' }}>Customize: emoji {form.cover_emoji} and timezone</summary>
+            <div className="pt-3 space-y-4">
+                        <Field label="Destination Timezone">
+                          <TimezonePicker
+                            value={form.timezone}
+                            onChange={v => setForm({ ...form, timezone: v })}
+                          />
+                        </Field>
+            </div>
+            <div className="pt-4">
           {/* Cover emoji */}
           <div className="mb-5">
             <p className="text-xs tracking-widest uppercase mb-3" style={{ color: '#5a5248' }}>Cover Emoji</p>
@@ -155,35 +190,8 @@ export default function NewTripModal({ onClose, onCreated }) {
             )}
           </div>
 
-          {/* Form fields */}
-          <div className="space-y-4">
-            <Field label="Trip Name *">
-              <input autoFocus value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                placeholder="e.g. Summer in Japan"
-                className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8' }} />
-            </Field>
-            <Field label="Destination *">
-              <input value={form.destination} onChange={e => setForm({ ...form, destination: e.target.value })}
-                placeholder="City or country"
-                className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8' }} />
-            </Field>
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Start Date">
-                <input type="date" value={form.start_date} onChange={e => setForm({ ...form, start_date: e.target.value })}
-                  className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8', background: 'transparent' }} />
-              </Field>
-              <Field label="End Date">
-                <input type="date" value={form.end_date} onChange={e => setForm({ ...form, end_date: e.target.value })}
-                  className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8', background: 'transparent' }} />
-              </Field>
             </div>
-            <Field label="Destination Timezone">
-              <TimezonePicker
-                value={form.timezone}
-                onChange={v => setForm({ ...form, timezone: v })}
-              />
-            </Field>
-          </div>
+          </details>
 
           <button onClick={handleCreate} disabled={saving}
             className="w-full mt-6 py-4 rounded-2xl font-medium tracking-wider transition-all active:scale-95"

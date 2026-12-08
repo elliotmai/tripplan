@@ -224,7 +224,10 @@ function LegModal({ initial, members, onSave, onClose, saving, mode }) {
             <div className="space-y-2">
               <InlineField label="Departs">
                 <input type="datetime-local" value={form.depart_at}
-                  onChange={e => update('depart_at', e.target.value)}
+                  onChange={e => {
+                    const v = e.target.value
+                    setForm(prev => ({ ...prev, depart_at: v, arrive_at: prev.arrive_at || v }))
+                  }}
                   className="w-full bg-transparent text-xs outline-none"
                   style={{ color: '#d4cfc8', background: 'transparent' }} />
               </InlineField>

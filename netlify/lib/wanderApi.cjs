@@ -698,12 +698,26 @@ exports.trackFlight = functions.https.onRequest(async (req, res) => {
   }
 
   const token = (process.env.FR24_API_KEY || '').trim()
+  const raw = (req.query.flight || '').toString().toUpperCase().replace(/\s+/g, '')
+
   if (!token) {
+    // No token on this site: fall back to the original Firebase trackFlight,
+    // which still holds the Flightradar24 key. Only when its base URL is set.
+    const legacy = (process.env.VITE_FUNCTIONS_BASE_URL || '').replace(/\/+$/, '')
+    if (legacy && raw) {
+      try {
+        const r = await fetch(`${legacy}/trackFlight?flight=${encodeURIComponent(raw)}`)
+        res.set('Cache-Control', 'no-store')
+        return res.status(r.status).json(await r.json().catch(() => ({ error: 'upstream' })))
+      } catch (err) {
+        console.error('legacy trackFlight failed', err)
+        return res.status(502).json({ error: 'upstream' })
+      }
+    }
     // Distinct code so the UI can show a "not configured" state rather than an error.
     return res.status(503).json({ error: 'not_configured' })
   }
 
-  const raw = (req.query.flight || '').toString().toUpperCase().replace(/\s+/g, '')
   if (!raw) return res.status(400).json({ error: 'missing_flight' })
 
   // Serve a fresh cached result if we have one — no upstream call, no credit spend.

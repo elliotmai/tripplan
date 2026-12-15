@@ -331,20 +331,20 @@ function EventFormFields({ form, setForm, members }) {
 
       {/* Time + type row */}
       <div className="grid grid-cols-3 gap-3">
-        <div>
-          <p className="text-xs mb-1" style={{ color: '#5a5248' }}>Start time</p>
+        <label className="block">
+          <span className="block text-xs mb-1" style={{ color: '#5a5248' }}>Start time</span>
           <input type="time" value={form.time}
             onChange={e => setForm({ ...form, time: e.target.value })}
             className="w-full bg-transparent text-xs outline-none"
             style={{ color: '#b5aea4', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '6px' }} />
-        </div>
-        <div>
-          <p className="text-xs mb-1" style={{ color: '#5a5248' }}>End time</p>
+        </label>
+        <label className="block">
+          <span className="block text-xs mb-1" style={{ color: '#5a5248' }}>End time</span>
           <input type="time" value={form.end_time}
             onChange={e => setForm({ ...form, end_time: e.target.value })}
             className="w-full bg-transparent text-xs outline-none"
             style={{ color: '#b5aea4', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '6px' }} />
-        </div>
+        </label>
         <div>
           <p className="text-xs mb-1" style={{ color: '#5a5248' }}>Type</p>
           <select value={form.type}

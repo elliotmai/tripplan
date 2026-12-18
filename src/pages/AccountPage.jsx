@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import BottomNav from '../components/BottomNav'
 import ConnectedApps from '../components/ConnectedApps'
+import AutoCalendarSync from '../components/AutoCalendarSync'
 import BringTripsOver from '../components/BringTripsOver'
 
 // ─── stat card ────────────────────────────────────────────────────────────────
@@ -472,6 +473,10 @@ export default function AccountPage() {
             options={[{ value: '12', label: '12-hour' }, { value: '24', label: '24-hour' }]}
             onChange={v => updatePreferences({ time_format: v })}
           />
+        </Section>
+
+        <Section title="Calendar">
+          <AutoCalendarSync />
         </Section>
 
         {/* Account actions */}

@@ -4,7 +4,7 @@ import {
   getOrCreateFeedTokens, revokeFeedTokens, updateFeedFilter, DEFAULT_FEED_FILTER,
 } from '../lib/calendarTokens'
 import { membersWithTravel, normalizeLegs, normalizeAccommodations } from '../lib/travel'
-import { googleCalendars, clearTripFromGoogle, getSyncLink, setSyncLink, syncTripToGoogle } from '../lib/googleSync'
+import { googleCalendars, clearTripFromGoogle, getAutoSync, getSyncLink, setSyncLink, syncTripToGoogle } from '../lib/googleSync'
 import { X, Copy, CalendarPlus, Check, RefreshCw, AlertTriangle, Users, Filter } from 'lucide-react'
 
 const PLATFORMS = [
@@ -397,7 +397,7 @@ function GoogleSync({ trip, legs, accoms, filter }) {
     setBusy(true); setProblem(''); setDone('')
     try {
       await clearTripFromGoogle({ trip, link })
-      setSyncLink(trip.id, null); setLink(null)
+      setSyncLink(trip.id, getAutoSync() ? { off: true } : null); setLink(null)
       setDone('Removed this trip from your calendar.')
     } catch (e) { setProblem(e.message) }
     setBusy(false)

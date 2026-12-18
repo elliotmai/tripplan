@@ -4,7 +4,7 @@ import {
   getOrCreateFeedTokens, revokeFeedTokens, updateFeedFilter, DEFAULT_FEED_FILTER,
 } from '../lib/calendarTokens'
 import { membersWithTravel, normalizeLegs, normalizeAccommodations } from '../lib/travel'
-import { googleCalendars, clearTripFromGoogle, getAutoSync, getSyncLink, setSyncLink, syncTripToGoogle } from '../lib/googleSync'
+import { googleCalendars, clearTripFromGoogle, getAutoSync, isSyncOff, getSyncLink, setSyncLink, syncTripToGoogle } from '../lib/googleSync'
 import { X, Copy, CalendarPlus, Check, RefreshCw, AlertTriangle, Users, Filter } from 'lucide-react'
 
 const PLATFORMS = [
@@ -362,7 +362,8 @@ function GoogleSync({ trip, legs, accoms, filter }) {
         setAccounts(a)
         const first = a[0]?.calendars.find(c => c.primary) || a[0]?.calendars[0]
         if (first && !getSyncLink(trip.id)) setPick(`${a[0].id}|${first.id}`)
-        if (link) setPick(`${link.accountId}|${link.calendarId}`)
+        const cur = link || (getAutoSync() && !isSyncOff(trip.id) ? getAutoSync() : null)
+        if (cur) setPick(`${cur.accountId}|${cur.calendarId}`)
       })
       .catch(e => { setAccounts([]); setProblem(e.message) })
   }, [])  // eslint-disable-line react-hooks/exhaustive-deps
@@ -372,12 +373,16 @@ function GoogleSync({ trip, legs, accoms, filter }) {
     try {
       const ids = filter.traveler_ids
       const mine = x => ids == null || (x.traveler_ids || []).some(i => ids.includes(i))
+      // Choosing another calendar moves the trip: take it off the old one first, so it is never in two places.
+      const old = getSyncLink(trip.id) || (getAutoSync() && !isSyncOff(trip.id) ? getAutoSync() : null)
+      const moved = old && (old.accountId !== nextLink.accountId || old.calendarId !== nextLink.calendarId)
+      if (moved) await clearTripFromGoogle({ trip, link: old })
       const res = await syncTripToGoogle({
         trip, legs: legs.filter(mine), accoms: accoms.filter(mine), link: nextLink,
       })
       setSyncLink(trip.id, nextLink)
       setLink(nextLink)
-      setDone(`On your calendar: ${res.added} added, ${res.updated} updated, ${res.removed} removed.`)
+      setDone(moved ? 'Moved to the new calendar.' : `On your calendar: ${res.added} added, ${res.updated} updated, ${res.removed} removed.`)
     } catch (e) {
       setProblem(e.message)
     }
@@ -405,6 +410,11 @@ function GoogleSync({ trip, legs, accoms, filter }) {
 
   if (accounts === null) return null
   const hasAccounts = accounts.length > 0
+  const autoOn = !!getAutoSync() && !isSyncOff(trip.id)
+  const current = link || (autoOn ? getAutoSync() : null)
+  const currentName = current && accounts.flatMap(a => a.calendars.map(c => ({ ...c, key: `${a.id}|${c.id}`, email: a.email })))
+    .find(c => c.key === `${current.accountId}|${current.calendarId}`)
+  const isCurrent = !!current && pick === `${current.accountId}|${current.calendarId}`
 
   return (
     <div className="rounded-xl overflow-hidden"
@@ -424,6 +434,14 @@ function GoogleSync({ trip, legs, accoms, filter }) {
           </p>
         ) : (
           <>
+            {current && (
+              <p className="text-xs leading-relaxed rounded-lg px-3 py-2"
+                style={{ background: 'rgba(138,171,142,0.12)', color: '#b5cdb8' }}>
+                ✓ Already on {currentName ? `“${currentName.name}” (${currentName.email})` : 'your calendar'}
+                {autoOn && (!link || link.auto) ? ', kept up to date by automatic sync' : ''}. Nothing more to add.
+                Pick a different calendar below only if you want to move it.
+              </p>
+            )}
             <select value={pick} onChange={e => setPick(e.target.value)}
               className="w-full rounded-xl px-3 py-2.5 text-sm"
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#d4cfc8' }}>
@@ -442,7 +460,7 @@ function GoogleSync({ trip, legs, accoms, filter }) {
             <button onClick={start} disabled={busy || !pick}
               className="w-full py-2.5 rounded-xl text-sm font-medium transition-all active:scale-95"
               style={{ background: busy ? '#3d3830' : 'linear-gradient(135deg, #8aab8e 0%, #6c9070 100%)', color: busy ? '#5a5248' : '#0a0908' }}>
-              {busy ? 'Working…' : link ? 'Update my calendar now' : 'Add to my calendar'}
+              {busy ? 'Working…' : current ? (isCurrent ? 'Update my calendar now' : 'Move to this calendar') : 'Add to my calendar'}
             </button>
             {link && (
               <button onClick={stop} disabled={busy} className="text-xs" style={{ color: '#5a5248' }}>

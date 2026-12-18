@@ -158,18 +158,43 @@ export async function syncTripToGoogle({ trip, legs, accoms, link }) {
 export async function resyncIfLinked({ trip, legs, accoms, userId }) {
   const auto = getAutoSync()
   let link = getSyncLink(trip.id)
+  if (link?.auto && !auto) return null   // automatic mode was turned off: stop touching this trip
   if (!link && auto && userId && !isSyncOff(trip.id)) link = autoLink(auto, userId)
   if (!link) return null
+  // Automatic mode moved to another calendar: take the trip off the old one first, so it is never in two places.
+  if (link.auto && auto && (link.accountId !== auto.accountId || link.calendarId !== auto.calendarId)) {
+    await clearTripFromGoogle({ trip, link }).catch(() => { })
+    link = autoLink(auto, userId)
+  }
   const ids = link.travelerIds
   const mine = (x) => ids == null || (x.traveler_ids || []).some(i => ids.includes(i))
-  try {
-    const res = await syncTripToGoogle({ trip, legs: legs.filter(mine), accoms: accoms.filter(mine), link })
-    if (!getSyncLink(trip.id)) setSyncLink(trip.id, link)
-    return res
-  } catch (e) {
-    console.warn('[wander google sync]', e.message)
-    return null
-  }
+  const myLegs = legs.filter(mine), myAccoms = accoms.filter(mine)
+  // Same trip, same calendar, nothing changed in the last hour: nothing to send.
+  const stamp = JSON.stringify([link.accountId, link.calendarId, link.includeTripName, trip, myLegs, myAccoms])
+  const fp = hashOf(stamp)
+  if (link.fp === fp && Date.now() - (link.at || 0) < FRESH_MS) return null
+  // One run per trip at a time (opening a trip while the list syncs must not double up).
+  if (running.has(trip.id)) return running.get(trip.id)
+  const job = (async () => {
+    try {
+      const res = await syncTripToGoogle({ trip, legs: myLegs, accoms: myAccoms, link })
+      setSyncLink(trip.id, { ...link, fp, at: Date.now() })
+      return res
+    } catch (e) {
+      console.warn('[wander google sync]', e.message)
+      return null
+    } finally { running.delete(trip.id) }
+  })()
+  running.set(trip.id, job)
+  return job
+}
+
+const FRESH_MS = 60 * 60 * 1000
+const running = new Map()
+function hashOf(str) {
+  let h = 5381
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0
+  return String(h)
 }
 
 /** Takes everything this trip put on the calendar back off. */

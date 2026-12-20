@@ -131,8 +131,8 @@ export default function TripDetailPage() {
     syncedRef.current = trip.id
     const legs = normalizeLegs({ legacyDetails: travelDetails, sharedLegs, members })
     const accoms = normalizeAccommodations({ legacyDetails: travelDetails, sharedAccoms, members })
-    resyncIfLinked({ trip, legs, accoms })
-  }, [loading, trip, isObserver, travelDetails, sharedLegs, sharedAccoms, members])
+    resyncIfLinked({ trip, legs, accoms, userId: user?.id })
+  }, [loading, trip, isObserver, travelDetails, sharedLegs, sharedAccoms, members, user?.id])
 
   const [refreshPollUnreadVersion, refreshPollUnread] = useReducer(v => v + 1, 0)
 

@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.18',
+    date: 'December 2026',
+    items: [
+      '📅 New automatic calendar sync: turn it on once in Account and every trip, with its plans, flights and stays, lands on your Google Calendar and stays up to date. No more adding trips one by one.',
+    ],
+  },
+  {
     version: '2026.12.07.2',
     date: 'December 2026',
     items: [

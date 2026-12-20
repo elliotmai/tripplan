@@ -8,6 +8,7 @@ import { Plus, Sparkles, MapPin, Calendar, ChevronRight, ChevronDown, Eye } from
 import NewTripModal from '../components/NewTripModal'
 import ChatSheet from '../components/ChatSheet'
 import BottomNav from '../components/BottomNav'
+import { autoSyncAllTrips } from '../lib/googleSync'
 
 export default function TripsPage() {
   const { user } = useAuth()
@@ -54,6 +55,8 @@ export default function TripsPage() {
 
       setTrips(tripDocs)
       setLoading(false)
+      // With automatic calendar sync on, every trip lands on the calendar without tapping each one.
+      autoSyncAllTrips({ trips: tripDocs, userId: user.id }).catch(() => { })
     })()
   }, [user?.id, reloadTripsVersion])
 

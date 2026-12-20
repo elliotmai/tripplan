@@ -1,4 +1,5 @@
-import { collection, getDocs, query, where } from './store'
+import { collection, doc, getDoc, getDocs, query, where } from './store'
+import { normalizeLegs, normalizeAccommodations } from './travel'
 import { db } from './firebase'
 import { supabase, HIVE_ORIGIN } from './supabase'
 
@@ -13,12 +14,41 @@ const HIVE = onBranchDeploy ? HIVE_DEV : HIVE_ORIGIN
 const linkKey = tripId => `wander.googleSync.${tripId}`
 
 export function getSyncLink(tripId) {
-  try { return JSON.parse(localStorage.getItem(linkKey(tripId)) || 'null') } catch { return null }
+  try {
+    const link = JSON.parse(localStorage.getItem(linkKey(tripId)) || 'null')
+    return link && !link.off ? link : null
+  } catch { return null }
+}
+/** True when you removed this trip from your calendar on purpose, so auto-sync leaves it alone. */
+export function isSyncOff(tripId) {
+  try { return !!JSON.parse(localStorage.getItem(linkKey(tripId)) || 'null')?.off } catch { return false }
 }
 export function setSyncLink(tripId, link) {
   if (link) localStorage.setItem(linkKey(tripId), JSON.stringify(link))
   else localStorage.removeItem(linkKey(tripId))
 }
+
+// ─── Automatic mode: every trip, no tapping per trip ────────────────────────
+
+const AUTO_KEY = 'wander.googleAutoSync'
+const AUTO_RAN = 'wander.googleAutoSync.ranAt'
+const AUTO_EVERY_MS = 10 * 60 * 1000
+const KEEP_PAST_DAYS = 30
+
+/** { accountId, calendarId, includeTripName } when automatic mode is on, else null. */
+export function getAutoSync() {
+  try { return JSON.parse(localStorage.getItem(AUTO_KEY) || 'null') } catch { return null }
+}
+export function setAutoSync(cfg) {
+  if (cfg) localStorage.setItem(AUTO_KEY, JSON.stringify(cfg))
+  else localStorage.removeItem(AUTO_KEY)
+  localStorage.removeItem(AUTO_RAN)
+}
+const autoLink = (cfg, userId) => ({
+  accountId: cfg.accountId, calendarId: cfg.calendarId,
+  includeTripName: cfg.includeTripName !== false, includeTransport: true,
+  travelerIds: [userId], auto: true,
+})
 
 async function hive(path, init = {}) {
   const { data } = await supabase.auth.getSession()
@@ -125,17 +155,46 @@ export async function syncTripToGoogle({ trip, legs, accoms, link }) {
 }
 
 /** Quietly re-syncs a trip you've already put on your calendar (called when the trip opens). */
-export async function resyncIfLinked({ trip, legs, accoms }) {
-  const link = getSyncLink(trip.id)
+export async function resyncIfLinked({ trip, legs, accoms, userId }) {
+  const auto = getAutoSync()
+  let link = getSyncLink(trip.id)
+  if (link?.auto && !auto) return null   // automatic mode was turned off: stop touching this trip
+  if (!link && auto && userId && !isSyncOff(trip.id)) link = autoLink(auto, userId)
   if (!link) return null
+  // Automatic mode moved to another calendar: take the trip off the old one first, so it is never in two places.
+  if (link.auto && auto && (link.accountId !== auto.accountId || link.calendarId !== auto.calendarId)) {
+    await clearTripFromGoogle({ trip, link }).catch(() => { })
+    link = autoLink(auto, userId)
+  }
   const ids = link.travelerIds
   const mine = (x) => ids == null || (x.traveler_ids || []).some(i => ids.includes(i))
-  try {
-    return await syncTripToGoogle({ trip, legs: legs.filter(mine), accoms: accoms.filter(mine), link })
-  } catch (e) {
-    console.warn('[wander google sync]', e.message)
-    return null
-  }
+  const myLegs = legs.filter(mine), myAccoms = accoms.filter(mine)
+  // Same trip, same calendar, nothing changed in the last hour: nothing to send.
+  const stamp = JSON.stringify([link.accountId, link.calendarId, link.includeTripName, trip, myLegs, myAccoms])
+  const fp = hashOf(stamp)
+  if (link.fp === fp && Date.now() - (link.at || 0) < FRESH_MS) return null
+  // One run per trip at a time (opening a trip while the list syncs must not double up).
+  if (running.has(trip.id)) return running.get(trip.id)
+  const job = (async () => {
+    try {
+      const res = await syncTripToGoogle({ trip, legs: myLegs, accoms: myAccoms, link })
+      setSyncLink(trip.id, { ...link, fp, at: Date.now() })
+      return res
+    } catch (e) {
+      console.warn('[wander google sync]', e.message)
+      return null
+    } finally { running.delete(trip.id) }
+  })()
+  running.set(trip.id, job)
+  return job
+}
+
+const FRESH_MS = 60 * 60 * 1000
+const running = new Map()
+function hashOf(str) {
+  let h = 5381
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0
+  return String(h)
 }
 
 /** Takes everything this trip put on the calendar back off. */
@@ -144,4 +203,48 @@ export async function clearTripFromGoogle({ trip, link }) {
     method: 'POST',
     body: JSON.stringify({ accountId: link.accountId, calendarId: link.calendarId, source: `wander:${trip.id}`.toLowerCase(), events: [] }),
   })
+}
+
+/**
+ * Automatic mode: puts every trip you travel on (upcoming, under way, or ended
+ * in the last month) on your calendar, and keeps them in step. Trips you
+ * removed by hand stay off. Runs at most every ten minutes per device.
+ */
+export async function autoSyncAllTrips({ trips, userId, force = false }) {
+  const cfg = getAutoSync()
+  if (!cfg || !userId) return null
+  const last = Number(localStorage.getItem(AUTO_RAN) || 0)
+  if (!force && Date.now() - last < AUTO_EVERY_MS) return null
+  localStorage.setItem(AUTO_RAN, String(Date.now()))
+
+  const cutoff = new Date(Date.now() - KEEP_PAST_DAYS * 864e5).toISOString().slice(0, 10)
+  const mine = trips.filter(t => !t.observing && t.start_date && t.end_date && t.end_date >= cutoff && !isSyncOff(t.id))
+  const total = { trips: 0, added: 0, updated: 0, removed: 0, failed: 0 }
+  for (const trip of mine) {
+    try {
+      const [memSnap, detailSnap, legsSnap, accomsSnap] = await Promise.all([
+        getDocs(query(collection(db, 'trip_members'), where('trip_id', '==', trip.id))),
+        getDocs(query(collection(db, 'travel_details'), where('trip_id', '==', trip.id))),
+        getDocs(query(collection(db, 'trip_legs'), where('trip_id', '==', trip.id))),
+        getDocs(query(collection(db, 'trip_accommodations'), where('trip_id', '==', trip.id))),
+      ])
+      const members = await Promise.all(memSnap.docs.map(async d => {
+        const m = d.data()
+        const p = await getDoc(doc(db, 'profiles', m.user_id))
+        return p.exists() ? { ...p.data(), id: m.user_id } : { id: m.user_id, full_name: 'Unknown' }
+      }))
+      const legs = normalizeLegs({
+        legacyDetails: detailSnap.docs.map(d => ({ _docId: d.id, id: d.id, ...d.data() })),
+        sharedLegs: legsSnap.docs.map(d => ({ id: d.id, ...d.data() })), members,
+      })
+      const accoms = normalizeAccommodations({
+        legacyDetails: detailSnap.docs.map(d => ({ _docId: d.id, id: d.id, ...d.data() })),
+        sharedAccoms: accomsSnap.docs.map(d => ({ id: d.id, ...d.data() })), members,
+      })
+      const res = await resyncIfLinked({ trip, legs, accoms, userId })
+      if (res) { total.trips++; total.added += res.added || 0; total.updated += res.updated || 0; total.removed += res.removed || 0 }
+      else total.failed++
+    } catch { total.failed++ }
+  }
+  return total
 }

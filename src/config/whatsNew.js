@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.20',
+    date: 'December 2026',
+    items: [
+      '📅 Automatic calendar sync is now live: while Wander is open, any change to a trip (yours or a trip-mate\u2019s) reaches your Google Calendar within seconds, and Account shows when it last synced.',
+    ],
+  },
+  {
     version: '2026.12.18',
     date: 'December 2026',
     items: [

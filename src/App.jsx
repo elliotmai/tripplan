@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { useAuth } from './contexts/useAuth'
+import AutoSyncWatcher from './components/AutoSyncWatcher'
 import AuthPage from './pages/AuthPage'
 import TripsPage from './pages/TripsPage'
 import TripDetailPage from './pages/TripDetailPage'
@@ -28,6 +29,7 @@ function AppRoutes() {
   return (
     <>
     <WelcomeTour />
+    <AutoSyncWatcher />
     <SideRail />
     <div className="wander-main">
     <Routes>

@@ -32,6 +32,12 @@ export function setSyncLink(tripId, link) {
 
 const AUTO_KEY = 'wander.googleAutoSync'
 const AUTO_RAN = 'wander.googleAutoSync.ranAt'
+const AUTO_ERR = 'wander.googleAutoSync.error'
+const AUTO_OK = 'wander.googleAutoSync.okAt'
+/** What the last automatic sync did: { problem, okAt }. */
+export function autoSyncStatus() {
+  return { problem: localStorage.getItem(AUTO_ERR) || '', okAt: Number(localStorage.getItem(AUTO_OK) || 0) }
+}
 const AUTO_EVERY_MS = 10 * 60 * 1000
 const KEEP_PAST_DAYS = 30
 
@@ -179,9 +185,11 @@ export async function resyncIfLinked({ trip, legs, accoms, userId }) {
     try {
       const res = await syncTripToGoogle({ trip, legs: myLegs, accoms: myAccoms, link })
       setSyncLink(trip.id, { ...link, fp, at: Date.now() })
+      try { localStorage.removeItem(AUTO_ERR); localStorage.setItem(AUTO_OK, String(Date.now())) } catch { /* ignore */ }
       return res
     } catch (e) {
       console.warn('[wander google sync]', e.message)
+      try { localStorage.setItem(AUTO_ERR, e.message) } catch { /* ignore */ }
       return null
     } finally { running.delete(trip.id) }
   })()
@@ -247,4 +255,11 @@ export async function autoSyncAllTrips({ trips, userId, force = false }) {
     } catch { total.failed++ }
   }
   return total
+}
+
+/** Every trip you travel on (the plain trip docs), for automatic sync. */
+export async function loadMyTrips(userId) {
+  const mem = await getDocs(query(collection(db, 'trip_members'), where('user_id', '==', userId)))
+  const snaps = await Promise.all(mem.docs.map(d => getDoc(doc(db, 'trips', d.data().trip_id))))
+  return snaps.filter(s => s.exists()).map(s => ({ id: s.id, ...s.data() }))
 }

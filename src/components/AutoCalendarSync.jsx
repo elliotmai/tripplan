@@ -1,9 +1,7 @@
 import { useState, useEffect } from 'react'
 import { CalendarPlus } from 'lucide-react'
 import { useAuth } from '../contexts/useAuth'
-import { googleCalendars, getAutoSync, setAutoSync, autoSyncAllTrips } from '../lib/googleSync'
-import { collection, query, where, getDocs, doc, getDoc } from '../lib/store'
-import { db } from '../lib/firebase'
+import { googleCalendars, getAutoSync, setAutoSync, autoSyncAllTrips, loadMyTrips, autoSyncStatus } from '../lib/googleSync'
 
 /**
  * Account → Calendar: one switch that puts every trip (plans, flights, stays)
@@ -34,19 +32,13 @@ export default function AutoCalendarSync() {
       .catch(e => { setAccounts([]); setProblem(e.message) })
   }, [])
 
-  async function myTrips() {
-    const mem = await getDocs(query(collection(db, 'trip_members'), where('user_id', '==', user.id)))
-    const snaps = await Promise.all(mem.docs.map(d => getDoc(doc(db, 'trips', d.data().trip_id))))
-    return snaps.filter(s => s.exists()).map(s => ({ id: s.id, ...s.data() }))
-  }
-
   async function turnOn() {
     const [accountId, calendarId] = pick.split('|')
     const next = { accountId, calendarId, includeTripName }
     setBusy(true); setMsg(''); setProblem('')
     try {
       setAutoSync(next); setCfg(next)
-      const res = await autoSyncAllTrips({ trips: await myTrips(), userId: user.id, force: true })
+      const res = await autoSyncAllTrips({ trips: await loadMyTrips(user.id), userId: user.id, force: true })
       setMsg(`On. ${res?.trips ?? 0} trip${res?.trips === 1 ? '' : 's'} on your calendar${res?.failed ? `, ${res.failed} couldn’t be added` : ''}. New trips and changes follow on their own.`)
     } catch (e) { setProblem(e.message) }
     setBusy(false)
@@ -103,6 +95,12 @@ export default function AutoCalendarSync() {
           )}
         </>
       )}
+      {cfg && (() => {
+        const st = autoSyncStatus()
+        return st.problem
+          ? <p className="text-xs" style={{ color: '#c47c5a' }}>Last sync problem: {st.problem}</p>
+          : st.okAt ? <p className="text-xs" style={{ color: '#5a5248' }}>Last synced {new Date(st.okAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p> : null
+      })()}
       {msg && <p className="text-xs" style={{ color: '#8aab8e' }}>{msg}</p>}
       {!none && problem && <p className="text-xs" style={{ color: '#c47c5a' }}>{problem}</p>}
     </div>

@@ -243,26 +243,22 @@ export default function TripDetailPage() {
       {activeTab === 'plan' && (
         <PlanTab
           tripId={id} trip={trip} members={members} user={user} observer={isObserver}
-          legs={legs} accoms={accoms} eventFilter={eventFilter} refreshKey={reloadTripVersion} addSignal={addSignal}
-          onGoTab={setActiveTab} onOpenMore={setMore}
+          legs={legs} accoms={accoms} travelDetails={travelDetails} onTravelChanged={reloadTrip} eventFilter={eventFilter} refreshKey={reloadTripVersion} addSignal={addSignal}
+          onOpenMore={setMore}
         />
       )}
       {activeTab === 'people' && (
-        <div className="hx-legacyTab">
-          <TravelersTab
-            tripId={id} trip={trip} members={members}
-            travelDetails={travelDetails} sharedLegs={sharedLegs} sharedAccoms={sharedAccoms}
-            currentUser={user} onUpdate={reloadTrip} readOnly={isObserver}
-          />
-        </div>
+        <TravelersTab
+          tripId={id} trip={trip} members={members}
+          travelDetails={travelDetails} sharedLegs={sharedLegs} sharedAccoms={sharedAccoms}
+          currentUser={user} onUpdate={reloadTrip} readOnly={isObserver}
+        />
       )}
       {activeTab === 'ideas' && !isObserver && (
-        <div className="hx-legacyTab">
-          <IdeasTab tripId={id} trip={trip} days={days} members={members} currentUser={user} readOnly={isObserver} onPollsChanged={refreshPollUnread} />
-        </div>
+        <IdeasTab tripId={id} trip={trip} days={days} members={members} currentUser={user} readOnly={isObserver} onPollsChanged={refreshPollUnread} />
       )}
       {activeTab === 'photos' && !isObserver && (
-        <div className="hx-legacyTab"><PhotosTab tripId={id} readOnly={isObserver} /></div>
+        <PhotosTab tripId={id} readOnly={isObserver} />
       )}
 
       {/* ── More ── */}
@@ -279,16 +275,12 @@ export default function TripDetailPage() {
       )}
       {more === 'dates' && !isObserver && (
         <Sheet title="Pick the dates" onClose={closeMore} wide>
-          <div className="hx-legacyTab hx-inSheet">
-            <DatesTab tripId={id} trip={trip} members={members} currentUser={user} onTripUpdated={reloadTrip} readOnly={isObserver} />
-          </div>
+          <DatesTab tripId={id} trip={trip} members={members} currentUser={user} onTripUpdated={reloadTrip} readOnly={isObserver} />
         </Sheet>
       )}
       {more === 'history' && !isObserver && (
         <Sheet title="Changes" onClose={closeMore} wide>
-          <div className="hx-legacyTab hx-inSheet">
-            <HistoryTab tripId={id} currentUser={user} readOnly={isObserver} onChanged={reloadTrip} />
-          </div>
+          <HistoryTab tripId={id} currentUser={user} readOnly={isObserver} onChanged={reloadTrip} />
         </Sheet>
       )}
       {more === 'edit' && (

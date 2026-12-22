@@ -40,57 +40,7 @@ img, svg, video, canvas { max-width: 100%; height: auto; }
 @layer utilities {
   .font-display { font-family: 'Cormorant Garamond', Georgia, serif; }
   .font-body { font-family: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif; }
-  .text-lagoon { color: #D9B65A; }
   .text-stone { color: #b5aea4; }
-  .border-lagoon { border-color: #D9B65A; }
-  .bg-ink-950 { background-color: #0a0908; }
-  .bg-ink-900 { background-color: #12100e; }
-  .bg-ink-800 { background-color: #1c1916; }
-  .bg-ink-700 { background-color: #2a2621; }
-  .bg-ink-600 { background-color: #3d3830; }
-  .lagoon-gradient { background: linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%); }
-}
-
-.glass {
-  background: rgba(28, 25, 22, 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(217,182,90, 0.12);
-}
-
-.glass-light {
-  background: rgba(42, 38, 33, 0.6);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(217,182,90, 0.08);
-}
-
-.shimmer {
-  background: linear-gradient(90deg, transparent 0%, rgba(217,182,90,0.08) 50%, transparent 100%);
-  background-size: 200% 100%;
-  animation: shimmer 2s infinite;
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-.fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.slide-up {
-  animation: slideUp 0.3s ease-out forwards;
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Custom scrollbar */

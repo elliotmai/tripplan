@@ -2,31 +2,34 @@ import { useState, useEffect, useMemo } from 'react'
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { X, Plane, RefreshCw, Crosshair, Users } from 'lucide-react'
+import {
+  AirplaneTilt, AirplaneLanding, ArrowsClockwise, Crosshair, UsersThree, X,
+  Broadcast, Wrench, Hourglass, WarningCircle,
+} from '@phosphor-icons/react'
 import { fetchFlightPosition, normalizeFlightNumber } from '../lib/flightTracking'
 
 const POLL_MS = 45_000
 const BACKOFF_MS = 180_000  // back off to 3 min after a rate-limit
 
-// Lucide's `plane` icon (https://lucide.dev/icons/plane), the same set as the
-// rest of Wander. Leaflet needs the marker as an HTML string, so it is inlined.
-const LUCIDE_PLANE = 'M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'
+// Phosphor's AirplaneTilt (fill weight), the same icon set as the rest of Wander.
+// Leaflet needs the marker as an HTML string, so the path is inlined here.
+const PH_PLANE = 'M215.52,197.26a8,8,0,0,1-1.86,8.39l-24,24A8,8,0,0,1,184,232a7.09,7.09,0,0,1-.79,0,8,8,0,0,1-5.87-3.52l-44.07-66.12L112,183.59V208a8,8,0,0,1-2.34,5.65s-14,14.06-15.88,15.88A7.91,7.91,0,0,1,91,231.41a8,8,0,0,1-10.41-4.35l-.06-.15-14.7-36.76L29,175.42a8,8,0,0,1-2.69-13.08l16-16A8,8,0,0,1,48,144H72.4l21.27-21.27L27.56,78.65a8,8,0,0,1-1.22-12.32l24-24a8,8,0,0,1,8.39-1.86l85.94,31.25L176.2,40.19a28,28,0,0,1,39.6,39.6l-31.53,31.53Z'
 
 function planeIcon(track, dim) {
-  const color = dim ? '#7a9ab5' : '#D9B65A'
-  const glow = dim ? 'none' : 'drop-shadow(0 0 5px rgba(217,182,90,.7))'
-  const size = dim ? 22 : 28
-  // Lucide's plane points up-right, so turn it back 45° to put the nose north
-  // at 0°; rotating by the flight's heading then points it the right way.
+  const color = dim ? '#B9AE95' : '#F3E2AE'
+  const glow = dim ? 'none' : 'drop-shadow(0 0 6px rgba(217,182,90,.8))'
+  const size = dim ? 26 : 34
+  // The icon points up-right, so turn it back 45° to put the nose north at 0°;
+  // rotating by the flight's heading then points it the right way.
   return L.divIcon({
     className: '',
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
     html: `<div style="transform: rotate(${(track ?? 0) - 45}deg); transition: transform .5s linear;
-             width:34px;height:34px;display:flex;align-items:center;justify-content:center;filter:${glow};
-             opacity:${dim ? 0.8 : 1};">
-             <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-               <path d="${LUCIDE_PLANE}"/>
+             width:40px;height:40px;display:flex;align-items:center;justify-content:center;filter:${glow};
+             opacity:${dim ? 0.85 : 1};">
+             <svg width="${size}" height="${size}" viewBox="0 0 256 256" fill="${color}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+               <path d="${PH_PLANE}"/>
              </svg>
            </div>`,
   })
@@ -38,6 +41,15 @@ function Follow({ position, enabled }) {
     if (enabled && position) map.setView([position.lat, position.lon], map.getZoom(), { animate: true })
   }, [position, enabled, map])
   return null
+}
+
+const STATE_COPY = {
+  loading: { Icon: Broadcast, title: 'Locating flights…', body: 'Checking the live flight network.' },
+  none_airborne: { Icon: AirplaneLanding, title: 'No flights airborne right now', body: 'None of these flights are sharing a live position yet. They show up here by themselves once they are in the air.' },
+  none_trackable: { Icon: AirplaneTilt, title: 'No trackable flights', body: 'Add a flight number to a flight on your trip to track it live.' },
+  not_configured: { Icon: Wrench, title: 'Tracking not set up', body: 'Live flight tracking has not been turned on for this app yet.' },
+  rate_limited: { Icon: Hourglass, title: 'Tracking paused', body: 'Too many lookups at once. Wander slows down and tries again in a few minutes.' },
+  error: { Icon: WarningCircle, title: 'Couldn’t reach tracking', body: 'Something went wrong getting positions. Try again in a moment.' },
 }
 
 // `flights`: enriched objects from toTrackableFlights (number, from, to,
@@ -108,6 +120,11 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
       setStatus('rate_limited')
       return BACKOFF_MS
     }
+    // Every lookup failed for some other reason: say so instead of "nothing airborne".
+    if (!anyOk) {
+      setStatus('error')
+      return POLL_MS
+    }
 
     setPositions(nextPos)
     setTrails(prev => {
@@ -135,7 +152,7 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
     let stopped = false
     let handle
     async function loop() {
-      const delay = await poll().catch(() => POLL_MS)
+      const delay = await poll().catch(() => { setStatus('error'); return POLL_MS })
       if (!stopped) handle = setTimeout(loop, delay || POLL_MS)
     }
     loop()
@@ -146,44 +163,33 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
   const airborne = Object.entries(positions).filter(([, p]) => p).map(([num, p]) => ({ num, ...p }))
   const sel = selected ? positions[selected] : null
   const selMeta = selected ? metaFor(selected) : null
-
-  const containerCls = embedded ? 'flex flex-col h-full' : 'fixed inset-0 z-50 flex flex-col'
+  const copy = STATE_COPY[status]
 
   return (
-    <div className={containerCls} style={{ background: '#0a0908' }}>
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid rgba(217,182,90,0.1)' }}>
-        <div className="flex items-center gap-2 min-w-0">
-          <Plane size={16} style={{ color: '#D9B65A' }} />
-          <div className="min-w-0">
-            <p className="font-medium text-sm" style={{ color: '#f2ede6' }}>
-              {status === 'ok' ? `${airborne.length} flight${airborne.length !== 1 ? 's' : ''} in the air` : 'Live flight tracking'}
-            </p>
-            {selMeta && (
-              <p className="text-xs truncate" style={{ color: '#5a5248' }}>
-                {selected}{[selMeta.from, selMeta.to].filter(Boolean).length ? ' · ' + [selMeta.from, selMeta.to].filter(Boolean).join(' → ') : ''}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={poll} className="p-2 rounded-lg" style={{ color: '#7a9ab5', background: 'rgba(122,154,181,0.08)' }} title="Refresh">
-            <RefreshCw size={14} />
-          </button>
-          {!embedded && onClose && (
-            <button onClick={onClose} className="p-2 rounded-lg" style={{ color: '#5a5248', background: 'rgba(255,255,255,0.04)' }}>
-              <X size={16} />
-            </button>
+    <div className={`hx-fm ${embedded ? 'hx-emb' : 'hx-over'}`} {...(!embedded ? { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Live flight tracking' } : {})}>
+      <div className="hx-fmHead">
+        <AirplaneTilt className="hx-ic" weight="fill" style={{ color: 'var(--gold)' }} />
+        <div className="hx-fmTitle">
+          <b>{status === 'ok' ? `${airborne.length} flight${airborne.length !== 1 ? 's' : ''} in the air` : 'Live flight tracking'}</b>
+          {selMeta && (
+            <span>{selected}{[selMeta.from, selMeta.to].filter(Boolean).length ? ' · ' + [selMeta.from, selMeta.to].filter(Boolean).join(' → ') : ''}</span>
           )}
         </div>
+        <button type="button" className="hx-btn hx-sec hx-sm" onClick={() => poll().catch(() => setStatus('error'))}>
+          <ArrowsClockwise className="hx-ic hx-s" weight="bold" />Refresh
+        </button>
+        {!embedded && onClose && (
+          <button type="button" className="hx-btn hx-sec hx-sm hx-icon" onClick={onClose} aria-label="Close live tracking" data-autofocus>
+            <X className="hx-ic" weight="bold" />
+          </button>
+        )}
       </div>
 
-      {/* Map / states */}
-      <div className="relative flex-1">
+      <div className="hx-fmBody">
         {status === 'ok' && (
           <>
             <MapContainer center={sel ? [sel.lat, sel.lon] : [airborne[0].lat, airborne[0].lon]} zoom={5} zoomControl={false}
-              style={{ height: '100%', width: '100%', background: '#0a0908' }}>
+              style={{ height: '100%', width: '100%', background: '#0B0A08' }}>
               <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
                 attribution='&copy; OpenStreetMap contributors &copy; CARTO' />
               {airborne.map(ac => {
@@ -193,7 +199,7 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
                   <div key={ac.num}>
                     {trail.length > 1 && (
                       <Polyline positions={trail}
-                        pathOptions={{ color: isSel ? '#D9B65A' : '#7a9ab5', weight: 2, opacity: isSel ? 0.5 : 0.25 }} />
+                        pathOptions={{ color: isSel ? '#D9B65A' : '#8C826B', weight: 2.5, opacity: isSel ? 0.65 : 0.3 }} />
                     )}
                     <Marker position={[ac.lat, ac.lon]} icon={planeIcon(ac.track, !isSel)}
                       eventHandlers={{ click: () => setSelected(ac.num) }} />
@@ -203,42 +209,29 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
               <Follow position={sel} enabled={follow} />
             </MapContainer>
 
-            <button onClick={() => setFollow(f => !f)}
-              className="absolute z-[1000] bottom-4 right-4 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs"
-              style={{
-                background: follow ? 'rgba(217,182,90,0.9)' : 'rgba(10,9,8,0.85)', color: follow ? '#0a0908' : '#D9B65A',
-                border: '1px solid rgba(217,182,90,0.3)', backdropFilter: 'blur(8px)'
-              }}>
-              <Crosshair size={12} />{follow ? 'Following' : 'Follow'}
+            <button type="button" className="hx-fmFollow" aria-pressed={follow} onClick={() => setFollow(f => !f)}>
+              <Crosshair className="hx-ic hx-s" weight="bold" />{follow ? 'Following' : 'Follow'}
             </button>
 
-            {/* Telemetry for the selected flight — incl. trip + who's aboard */}
             {sel && selMeta && (
-              <div className="absolute z-[1000] top-4 left-4 right-4 px-4 py-3 rounded-xl"
-                style={{ background: 'rgba(10,9,8,0.85)', border: '1px solid rgba(217,182,90,0.15)', backdropFilter: 'blur(8px)' }}>
-                <div className="flex flex-wrap gap-x-5 gap-y-1">
-                  <Stat label="Flight" value={selected} />
-                  <Stat label="Route" value={[sel.orig_iata, sel.dest_iata].filter(Boolean).join(' → ') || '—'} />
-                  <Stat label="Altitude" value={sel.alt != null ? `${sel.alt.toLocaleString()} ft` : '—'} />
-                  <Stat label="Speed" value={sel.gspeed != null ? `${sel.gspeed} kt` : '—'} />
-                  {sel.type && <Stat label="Aircraft" value={sel.type} />}
+              <div className="hx-fmPanel">
+                <div className="hx-flightGrid">
+                  <div><span>Flight</span><b>{selected}</b></div>
+                  <div><span>Route</span><b>{[sel.orig_iata, sel.dest_iata].filter(Boolean).join(' → ') || '—'}</b></div>
+                  <div><span>Altitude</span><b>{sel.alt != null ? `${sel.alt.toLocaleString()} ft` : '—'}</b></div>
+                  <div><span>Speed</span><b>{sel.gspeed != null ? `${sel.gspeed} kt` : '—'}</b></div>
+                  {sel.type && <div><span>Aircraft</span><b>{sel.type}</b></div>}
                 </div>
                 <FlightContext meta={selMeta} />
               </div>
             )}
 
             {airborne.length > 1 && (
-              <div className="absolute z-[1000] bottom-4 left-4 flex gap-1.5 flex-wrap max-w-[70%]">
+              <div className="hx-fmChips">
                 {airborne.map(ac => {
                   const m = metaFor(ac.num)
                   return (
-                    <button key={ac.num} onClick={() => setSelected(ac.num)}
-                      className="px-2.5 py-1 rounded-full text-xs transition-all"
-                      style={{
-                        background: ac.num === selected ? 'rgba(217,182,90,0.9)' : 'rgba(10,9,8,0.85)',
-                        color: ac.num === selected ? '#0a0908' : '#D9B65A',
-                        border: '1px solid rgba(217,182,90,0.3)', backdropFilter: 'blur(8px)',
-                      }}>
+                    <button key={ac.num} type="button" aria-pressed={ac.num === selected} onClick={() => setSelected(ac.num)}>
                       {m?.trips[0]?.emoji || '✈️'} {ac.num}
                     </button>
                   )
@@ -249,69 +242,44 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
         )}
 
         {status !== 'ok' && (
-          <div className="h-full flex flex-col items-center justify-center px-8 text-center overflow-y-auto py-10">
-            <div className="text-5xl mb-4">
-              {status === 'loading' ? '📡' : status === 'none_airborne' ? '🛬'
-                : status === 'none_trackable' ? '✈️' : status === 'not_configured' ? '🔧'
-                  : status === 'rate_limited' ? '⏳' : '⚠️'}
-            </div>
-            <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>
-              {status === 'loading' && 'Locating flights…'}
-              {status === 'none_airborne' && 'No flights airborne right now'}
-              {status === 'none_trackable' && 'No trackable flights'}
-              {status === 'not_configured' && 'Tracking not set up'}
-              {status === 'rate_limited' && 'Tracking paused'}
-              {status === 'error' && 'Couldn’t reach tracking'}
-            </p>
-            <p className="text-sm mt-2 max-w-xs" style={{ color: '#5a5248' }}>
-              {status === 'loading' && 'Checking the live ADS-B network.'}
-              {status === 'none_airborne' && 'None of these flights are broadcasting a live position right now. They’ll appear here automatically once in the air.'}
-              {status === 'none_trackable' && 'Add a flight number to a travel leg to track it live.'}
-              {status === 'not_configured' && 'Live flight tracking hasn’t been enabled for this app yet.'}
-              {status === 'rate_limited' && 'Hit the flight-data rate limit. Slowing down and retrying automatically in a few minutes.'}
-              {status === 'error' && 'Something went wrong fetching positions. Try again in a moment.'}
-            </p>
+          <div className="hx-fmState" role="status">
+            <copy.Icon className="hx-fmBig" weight="duotone" />
+            <h2>{copy.title}</h2>
+            <p>{copy.body}</p>
 
             {/* Even when nothing's airborne, list every flight with its trip + crew */}
             {grouped.length > 0 && status !== 'not_configured' && (
-              <div className="w-full max-w-sm mt-6 space-y-2">
+              <ul className="hx-fmList">
                 {grouped.map(g => (
-                  <div key={g.number} className="flex items-center gap-3 px-4 py-3 rounded-xl text-left"
-                    style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                    <span className="text-lg flex-shrink-0">{g.trips[0]?.emoji || '✈️'}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-mono" style={{ color: '#D9B65A' }}>{g.number}</p>
-                      <div className="text-xs" style={{ color: '#5a5248' }}>
+                  <li key={g.number} className="hx-card">
+                    <span className="hx-fmEm" aria-hidden="true">{g.trips[0]?.emoji || '✈️'}</span>
+                    <div>
+                      <b className="hx-fmNum">{g.number}</b>
+                      <span>
                         {g.trips.map(t => t.name).join(', ') || 'Trip'}
                         {[g.from, g.to].filter(Boolean).length ? ` · ${[g.from, g.to].filter(Boolean).join(' → ')}` : ''}
-                      </div>
+                      </span>
                       {g.travelers.length > 0 && (
-                        <div className="flex items-center gap-1 text-xs mt-0.5" style={{ color: '#7a9ab5' }}>
-                          <Users size={9} />{g.travelers.join(', ')}
-                        </div>
+                        <span className="hx-fmWho"><UsersThree className="hx-ic hx-s" weight="bold" />{g.travelers.join(', ')}</span>
                       )}
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
 
             {grouped.length > 0 && (status === 'none_airborne' || status === 'error') && (
-              <button onClick={poll} className="mt-5 px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"
-                style={{ background: 'rgba(217,182,90,0.1)', border: '1px solid rgba(217,182,90,0.25)', color: '#D9B65A' }}>
-                <RefreshCw size={12} />Check again
+              <button type="button" className="hx-btn hx-pri" style={{ marginTop: 18 }} onClick={() => poll().catch(() => setStatus('error'))}>
+                <ArrowsClockwise className="hx-ic" weight="bold" />Check again
               </button>
             )}
           </div>
         )}
       </div>
 
-      {/* Footer / freshness */}
-      <div className="px-5 py-2 text-center" style={{ borderTop: '1px solid rgba(217,182,90,0.08)' }}>
-        <p className="text-xs" style={{ color: '#3d3830' }}>
-          {updatedAt ? `Updated ${Math.round((Date.now() - updatedAt) / 1000)}s ago · refreshes every ${POLL_MS / 1000}s` : 'Live data via Flightradar24'}
-        </p>
-      </div>
+      <p className="hx-fmFoot">
+        {updatedAt ? `Updated ${Math.round((Date.now() - updatedAt) / 1000)}s ago · refreshes every ${POLL_MS / 1000}s` : 'Live data via Flightradar24'}
+      </p>
     </div>
   )
 }
@@ -320,22 +288,11 @@ function FlightContext({ meta }) {
   if (!meta) return null
   const tripLabel = meta.trips.map(t => `${t.emoji} ${t.name}`).join(' · ')
   return (
-    <div className="flex flex-col gap-1 mt-2 pt-2" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-      {tripLabel && <p className="text-xs" style={{ color: '#8a7f70' }}>{tripLabel}</p>}
+    <div className="hx-fmCtx">
+      {tripLabel && <p>{tripLabel}</p>}
       {meta.travelers.length > 0 && (
-        <p className="flex items-center gap-1 text-xs" style={{ color: '#7a9ab5' }}>
-          <Users size={10} />{meta.travelers.join(', ')}
-        </p>
+        <p className="hx-fmWho"><UsersThree className="hx-ic hx-s" weight="bold" />{meta.travelers.join(', ')}</p>
       )}
-    </div>
-  )
-}
-
-function Stat({ label, value }) {
-  return (
-    <div>
-      <p className="text-[10px] uppercase tracking-widest" style={{ color: '#5a5248' }}>{label}</p>
-      <p className="text-sm" style={{ color: '#d4cfc8' }}>{value}</p>
     </div>
   )
 }

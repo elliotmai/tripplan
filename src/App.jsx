@@ -18,10 +18,9 @@ function AppRoutes() {
   const { user, loading } = useAuth()
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#0a0908' }}>
-      <div style={{ color: '#D9B65A', fontFamily: 'Cormorant Garamond, serif', fontSize: '2.5rem', fontStyle: 'italic', fontWeight: 500 }}>
-        wander
-      </div>
+    <div className="hx-loading" role="status" aria-live="polite">
+      <div className="hx-brandBig">Wander</div>
+      <p>Getting your trips ready…</p>
     </div>
   )
 

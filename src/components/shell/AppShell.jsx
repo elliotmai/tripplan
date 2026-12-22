@@ -17,8 +17,6 @@ function NavIcon({ icon, ...rest }) {
 const activeOf = p => (p.startsWith('/flights') ? 'flights' : p.startsWith('/friends') ? 'friends' : p.startsWith('/account') ? 'account' : 'trips')
 const isTop = p => p === '/' || p.startsWith('/flights') || p.startsWith('/friends') || p.startsWith('/account')
 const isTrip = p => /^\/trips\/[^/]+/.test(p) && !p.startsWith('/trips/upcoming')
-// Pages that have not been redesigned yet keep their own padding.
-const isNew = p => p === '/' || isTrip(p)
 
 export default function AppShell({ children }) {
   const { user } = useAuth()
@@ -54,7 +52,7 @@ export default function AppShell({ children }) {
         </button>
       </header>
 
-      <main className={`hx-app ${isNew(pathname) ? '' : 'hx-legacy'}`}>
+      <main className="hx-app">
         {children}
         <p className="hx-foot">
           Something not right? <a href="https://ticketbooth.netlify.app/" target="_blank" rel="noopener noreferrer">Report a bug or request a feature</a>

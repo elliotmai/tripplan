@@ -452,8 +452,9 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;width:100%}
 .hx-top [data-hive-slot]:not([hidden]){display:inline-flex}
 @media (min-width:1000px){.hx-app.hx-legacy{padding-bottom:60px}}
 /* Screens not redesigned yet sit edge to edge inside the new page gutters */
-.hx-legacyTab{margin:0 -18px}
-.hx-legacyTab.hx-inSheet{margin:8px -20px 0}
 .hx-tripCard,.hx-next,.hx-ev,.hx-quietLine,.hx-freeRow,.hx-menuItem,.hx-pastRow,.hx-noticeCard,.hx-sw,.hx-pastToggle,.hx-cell{text-align:left}
 .hx-cell,.hx-tabs button,.hx-seg button{text-align:center}
 .hx-trip .hx-tripHead{margin-top:14px}
+.hx-spin{animation:hxspin 1s linear infinite}
+@keyframes hxspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.hx-spin{animation:none}}

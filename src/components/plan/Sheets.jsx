@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   CalendarBlank, Clock, MapPin, Users, CheckCircle, WarningCircle, NotePencil, PencilSimple, Trash, MapTrifold,
-  CalendarPlus, AirplaneTilt, Bed, Lightbulb, CaretRight, Ticket, Warning, Export, Check,
+  CalendarPlus, AirplaneTilt, Bed, Lightbulb, CaretRight, Ticket, Warning, Export, Check, Crosshair,
 } from '@phosphor-icons/react'
 import Sheet from '../../ui/Sheet'
 import { mapsUrl } from '../../lib/maps'
@@ -70,8 +70,8 @@ export function EventView({ item, trip, members, hour12, canEdit, onEdit, onDele
   )
 }
 
-// Flights, trains and stays are edited on the People tab for now.
-export function TravelView({ item, members, hour12, canEdit, onGoPeople, onClose }) {
+// Flights, trains and stays: tap to see, Edit opens the same form used to add them.
+export function TravelView({ item, members, hour12, canEdit, onEdit, onTrack, onClose }) {
   const r = item.ref
   const isStay = item.k === 'in' || item.k === 'out'
   return (
@@ -85,7 +85,8 @@ export function TravelView({ item, members, hour12, canEdit, onGoPeople, onClose
         {r.notes && <Kv icon={NotePencil}>{r.notes}</Kv>}
       </div>
       <div className="hx-acts">
-        {canEdit && <button type="button" className="hx-btn hx-pri" onClick={onGoPeople} data-focus><PencilSimple className="hx-ic" weight="bold" />Edit on the People tab</button>}
+        {onTrack && <button type="button" className="hx-btn hx-sec" onClick={onTrack}><Crosshair className="hx-ic" weight="bold" />Track this flight live</button>}
+        {canEdit && <button type="button" className="hx-btn hx-pri" onClick={onEdit} data-focus><PencilSimple className="hx-ic" weight="bold" />Edit</button>}
         <button type="button" className="hx-btn hx-sec" onClick={onClose}>Close</button>
       </div>
     </Sheet>

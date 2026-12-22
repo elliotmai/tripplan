@@ -5,14 +5,17 @@ import {
 } from '../lib/store'
 import { db } from '../lib/firebase'
 import { useAuth } from '../contexts/useAuth'
-import { Plus, ExternalLink, Trash2, Pencil, X, Check } from 'lucide-react'
+import { Plus, ArrowSquareOut, Trash, PencilSimple, Check, Images, GoogleLogo, Cloud, Package, Camera, FolderSimple } from '@phosphor-icons/react'
+import Sheet from '../ui/Sheet'
+import { TextField } from '../ui/Fields'
+import { useToast } from '../ui/useToast'
 
 const ALBUM_SERVICES = [
-  { label: 'Google Photos', emoji: '📸', detect: u => u.includes('photos.google') || u.includes('goo.gl') },
-  { label: 'iCloud',        emoji: '☁️',  detect: u => u.includes('icloud.com') },
-  { label: 'Dropbox',       emoji: '📦', detect: u => u.includes('dropbox.com') },
-  { label: 'Flickr',        emoji: '🌅', detect: u => u.includes('flickr.com') },
-  { label: 'Album',         emoji: '🗂️', detect: () => false },
+  { label: 'Google Photos', Icon: GoogleLogo, detect: u => u.includes('photos.google') || u.includes('goo.gl') },
+  { label: 'iCloud',        Icon: Cloud,      detect: u => u.includes('icloud.com') },
+  { label: 'Dropbox',       Icon: Package,    detect: u => u.includes('dropbox.com') },
+  { label: 'Flickr',        Icon: Camera,     detect: u => u.includes('flickr.com') },
+  { label: 'Album',         Icon: FolderSimple, detect: () => false },
 ]
 const detectService = url => ALBUM_SERVICES.find(s => s.detect(url)) || ALBUM_SERVICES[ALBUM_SERVICES.length - 1]
 
@@ -20,187 +23,135 @@ const BLANK_FORM = { title: '', url: '', description: '' }
 
 export default function PhotosTab({ tripId }) {
   const { user } = useAuth()
-  const [albums, setAlbums]     = useState([])
-  const [showForm, setShowForm] = useState(false)
-  const [form, setForm]         = useState(BLANK_FORM)
-  const [editingId, setEditingId] = useState(null)
-  const [editForm, setEditForm]   = useState(BLANK_FORM)
-  const [saving, setSaving]     = useState(false)
-
-  const [reloadAlbumsVersion, reloadAlbums] = useReducer(v => v + 1, 0)
+  const toast = useToast()
+  const [albums, setAlbums] = useState(null)       // null = loading, 'error' on failure
+  const [sheet, setSheet] = useState(null)         // null | { id?: string }
+  const [form, setForm] = useState(BLANK_FORM)
+  const [saving, setSaving] = useState(false)
+  const [version, reloadAlbums] = useReducer(v => v + 1, 0)
 
   useEffect(() => {
-    ;(async () => {
-      const snap = await getDocs(query(collection(db, 'photo_albums'), where('trip_id', '==', tripId)))
+    let off = false
+    getDocs(query(collection(db, 'photo_albums'), where('trip_id', '==', tripId))).then(snap => {
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      list.sort((a,b) => (b.created_at?.seconds||0)-(a.created_at?.seconds||0))
-      setAlbums(list)
-    })()
-  }, [tripId, reloadAlbumsVersion])
+      list.sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0))
+      if (!off) setAlbums(list)
+    }).catch(() => { if (!off) setAlbums('error') })
+    return () => { off = true }
+  }, [tripId, version])
 
+  function openNew() { setForm(BLANK_FORM); setSheet({}) }
+  function openEdit(a) { setForm({ title: a.title || '', url: a.url || '', description: a.description || '' }); setSheet({ id: a.id }) }
 
-  async function addAlbum() {
-    if (!form.url.trim()) return
+  const urlErr = form.url && !/^https?:\/\/\S+\.\S+/i.test(form.url.trim()) ? 'Paste the full link, starting with https://' : ''
+  const why = !form.url.trim() ? 'Paste the album link to save it.' : urlErr
+
+  async function save(e) {
+    e.preventDefault()
+    if (why || saving) return
     setSaving(true)
-    await addDoc(collection(db, 'photo_albums'), {
-      trip_id: tripId, title: form.title || 'Untitled Album',
-      url: form.url, description: form.description, added_by: user.id, created_at: serverTimestamp(),
-    })
-    setForm(BLANK_FORM); setShowForm(false); setSaving(false); reloadAlbums()
+    try {
+      if (sheet.id) {
+        await updateDoc(doc(db, 'photo_albums', sheet.id), {
+          title: form.title || 'Untitled album', url: form.url.trim(), description: form.description, updated_at: serverTimestamp(),
+        })
+        toast('Album saved')
+      } else {
+        await addDoc(collection(db, 'photo_albums'), {
+          trip_id: tripId, title: form.title || 'Untitled album',
+          url: form.url.trim(), description: form.description, added_by: user.id, created_at: serverTimestamp(),
+        })
+        toast('Album added')
+      }
+      setSheet(null); reloadAlbums()
+    } catch (err) {
+      console.error(err)
+      toast('That did not save. Check your connection and try again.')
+    }
+    setSaving(false)
   }
 
-  async function saveEdit(id) {
-    if (!editForm.url.trim()) return
-    setSaving(true)
-    await updateDoc(doc(db, 'photo_albums', id), {
-      title: editForm.title || 'Untitled Album',
-      url: editForm.url,
-      description: editForm.description,
-      updated_at: serverTimestamp(),
-    })
-    setEditingId(null); setEditForm(BLANK_FORM); setSaving(false); reloadAlbums()
+  async function deleteAlbum(a) {
+    try {
+      await deleteDoc(doc(db, 'photo_albums', a.id))
+      reloadAlbums()
+      const { id: _id, ...data } = a
+      toast(`${a.title || 'Album'} removed`, {
+        undo: async () => { await addDoc(collection(db, 'photo_albums'), data); reloadAlbums(); toast('Brought back') },
+      })
+    } catch { toast('That did not delete. Try again.') }
   }
 
-  async function deleteAlbum(id) {
-    await deleteDoc(doc(db, 'photo_albums', id)); reloadAlbums()
-  }
-
-  function startEdit(album) {
-    setEditForm({
-      title: album.title || '',
-      url: album.url || '',
-      description: album.description || '',
-    })
-    setEditingId(album.id)
-    setShowForm(false)
-  }
+  const detected = form.url ? detectService(form.url) : null
 
   return (
-    <div className="px-6 pt-4 space-y-4">
-      <button onClick={() => { setShowForm(!showForm); setEditingId(null) }}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl text-sm"
-        style={{background:'rgba(217,182,90,0.08)',border:'1px dashed rgba(217,182,90,0.25)',color:'#D9B65A'}}>
-        <Plus size={14} />Add Photo Album
-      </button>
+    <div>
+      <div className="hx-sectHead">
+        <h2>Albums</h2>
+        <button type="button" className="hx-btn hx-pri hx-sm" onClick={openNew}><Plus className="hx-ic hx-s" weight="bold" />Add album link</button>
+      </div>
+      <p className="hx-honest" style={{ marginTop: 6 }}>Wander links to your shared albums. Photos stay where they are.</p>
 
-      {showForm && (
-        <AlbumForm
-          form={form} setForm={setForm}
-          saving={saving}
-          onSave={addAlbum}
-          onCancel={() => { setShowForm(false); setForm(BLANK_FORM) }}
-          submitLabel="Add Album"
-        />
-      )}
-
-      {albums.length === 0 && !showForm && (
-        <div className="text-center py-16 fade-in">
-          <div className="text-5xl mb-4">📷</div>
-          <p className="font-display text-xl font-light" style={{color:'#f2ede6'}}>No albums yet</p>
-          <p className="text-sm mt-2" style={{color:'#5a5248'}}>Link Google Photos, iCloud, or any shared album</p>
+      {albums === null && <div className="hx-skel" style={{ height: 96, marginTop: 14 }} />}
+      {albums === 'error' && (
+        <div className="hx-empty" style={{ padding: '28px 8px' }}>
+          <h2>We couldn't load the albums</h2>
+          <p>Check your connection and try again.</p>
+          <button type="button" className="hx-btn hx-pri" onClick={() => { setAlbums(null); reloadAlbums() }}>Try again</button>
         </div>
       )}
+      {Array.isArray(albums) && albums.length === 0 && (
+        <div className="hx-empty" style={{ padding: '36px 8px' }}>
+          <Images className="hx-ic" weight="bold" style={{ width: 44, height: 44, margin: '0 auto 12px', color: 'var(--gold)' }} />
+          <h2>No albums yet</h2>
+          <p>Link Google Photos, iCloud, or any shared album so everyone finds the pictures in one place.</p>
+          <button type="button" className="hx-btn hx-pri" onClick={openNew}><Plus className="hx-ic" weight="bold" />Add album link</button>
+        </div>
+      )}
+      {Array.isArray(albums) && albums.map(album => {
+        const service = detectService(album.url || '')
+        const mine = album.added_by === user.id
+        return (
+          <div key={album.id} className="hx-album">
+            <a href={album.url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', gap: 14, alignItems: 'center', flex: 1, minWidth: 0 }}
+              aria-label={`Open ${album.title || 'album'} in ${service.label}`}>
+              <span className="hx-thumb"><service.Icon className="hx-ic" weight="bold" /></span>
+              <span style={{ minWidth: 0, flex: 1 }}>
+                <b>{album.title}</b>
+                <span>{service.label}{album.description ? ` · ${album.description}` : ''}</span>
+              </span>
+              <ArrowSquareOut className="hx-ic hx-s" weight="bold" style={{ color: 'var(--gold)' }} />
+            </a>
+            {mine && (
+              <span style={{ display: 'flex', gap: 2 }}>
+                <button type="button" className="hx-nb" onClick={() => openEdit(album)} aria-label={`Edit ${album.title}`}><PencilSimple className="hx-ic hx-s" weight="bold" /></button>
+                <button type="button" className="hx-nb" onClick={() => deleteAlbum(album)} aria-label={`Delete ${album.title}`} style={{ color: 'var(--ember)' }}><Trash className="hx-ic hx-s" weight="bold" /></button>
+              </span>
+            )}
+          </div>
+        )
+      })}
 
-      <div className="grid gap-3">
-        {albums.map(album => {
-          const service = detectService(album.url)
-          const canEdit = album.added_by === user.id
-
-          if (editingId === album.id) {
-            return (
-              <AlbumForm
-                key={album.id}
-                form={editForm} setForm={setEditForm}
-                saving={saving}
-                accent="#7a9ab5"
-                heading="Edit album"
-                onSave={() => saveEdit(album.id)}
-                onCancel={() => { setEditingId(null); setEditForm(BLANK_FORM) }}
-                submitLabel="Save changes"
-              />
-            )
-          }
-
-          return (
-            <div key={album.id} className="glass rounded-2xl fade-in group">
-              <a href={album.url} target="_blank" rel="noopener noreferrer"
-                className="p-5 flex items-start gap-4 active:scale-98 transition-all">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
-                  style={{background:'rgba(217,182,90,0.1)'}}>{service.emoji}</div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm" style={{color:'#d4cfc8'}}>{album.title}</p>
-                      <p className="text-xs mt-0.5" style={{color:'#5a5248'}}>{service.label}</p>
-                      {album.description && <p className="text-xs mt-1.5" style={{color:'#5a5248'}}>{album.description}</p>}
-                    </div>
-                    <div className="flex items-center gap-1 flex-shrink-0">
-                      <ExternalLink size={12} style={{color:'#5a5248',flexShrink:0}} />
-                      {canEdit && (
-                        <>
-                          <button onClick={e => { e.preventDefault(); startEdit(album) }}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity ml-1"
-                            style={{color:'#7a9ab5'}} title="Edit">
-                            <Pencil size={12} />
-                          </button>
-                          <button onClick={e => { e.preventDefault(); deleteAlbum(album.id) }}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity"
-                            style={{color:'#c47c5a'}} title="Delete">
-                            <Trash2 size={12} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-xs mt-2 truncate" style={{color:'#3d3830'}}>{album.url}</p>
-                </div>
-              </a>
+      {sheet && (
+        <Sheet title={sheet.id ? 'Edit album' : 'Add an album link'} onClose={() => setSheet(null)}>
+          <form onSubmit={save} noValidate>
+            <TextField label="Album link" type="url" value={form.url} onChange={e => setForm({ ...form, url: e.target.value })}
+              placeholder="https://photos.google.com/share/…" data-focus autoComplete="off" error={urlErr} />
+            {detected && !urlErr && (
+              <p className="hx-okmsg"><detected.Icon className="hx-ic hx-s" weight="bold" style={{ display: 'inline', verticalAlign: '-4px', marginRight: 6 }} />Detected: {detected.label}</p>
+            )}
+            <TextField label="Title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Day 1: Arrival" autoComplete="off" />
+            <TextField label="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Optional note" autoComplete="off" />
+            <div className="hx-acts">
+              <button type="submit" className="hx-btn hx-pri" disabled={!!why || saving}>
+                <Check className="hx-ic" weight="bold" />{saving ? 'Saving…' : sheet.id ? 'Save changes' : 'Add album'}
+              </button>
+              <button type="button" className="hx-btn hx-sec" onClick={() => setSheet(null)}>Cancel</button>
             </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-function AlbumForm({ form, setForm, saving, onSave, onCancel, submitLabel, heading, accent }) {
-  const accentColor = accent || '#D9B65A'
-  return (
-    <div className="glass rounded-2xl p-5 space-y-4 slide-up"
-      style={accent ? { border: `1px solid ${accent}40`, background: `${accent}08` } : undefined}>
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-lg font-light" style={{color: accent ? accentColor : '#f2ede6'}}>
-          {heading || 'Link an Album'}
-        </h3>
-        <button onClick={onCancel} style={{color:'#5a5248'}}><X size={14} /></button>
-      </div>
-      {[
-        ['Album URL *', 'url', 'https://photos.google.com/share/…', 'url'],
-        ['Title', 'title', 'e.g. Day 1 – Arrival', 'text'],
-        ['Description', 'description', 'Optional note', 'text'],
-      ].map(([label, key, ph, type]) => (
-        <div key={key}>
-          <p className="text-xs tracking-widest uppercase mb-2" style={{color:'#5a5248'}}>{label}</p>
-          <input type={type} value={form[key]} onChange={e => setForm({...form,[key]:e.target.value})} placeholder={ph}
-            className="w-full bg-transparent text-sm outline-none"
-            style={{color:'#d4cfc8', borderBottom:'1px solid rgba(255,255,255,0.08)', paddingBottom:'8px'}} />
-        </div>
-      ))}
-      {form.url && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl" style={{background:'rgba(255,255,255,0.04)'}}>
-          <span>{detectService(form.url).emoji}</span>
-          <span className="text-xs" style={{color:'#5a5248'}}>Detected: {detectService(form.url).label}</span>
-        </div>
+            {why && <p className="hx-why" role="status">{why}</p>}
+          </form>
+        </Sheet>
       )}
-      <div className="flex gap-2">
-        <button onClick={onSave} disabled={saving || !form.url}
-          className="flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
-          style={{background:'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color:'#0a0908'}}>
-          {saving ? 'Saving…' : <><Check size={12} />{submitLabel}</>}
-        </button>
-        <button onClick={onCancel} className="px-4 py-2 rounded-xl text-xs"
-          style={{color:'#5a5248', background:'rgba(255,255,255,0.04)'}}>Cancel</button>
-      </div>
     </div>
   )
 }

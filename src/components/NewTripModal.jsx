@@ -7,16 +7,9 @@ import { Plus } from '@phosphor-icons/react'
 import Sheet from '../ui/Sheet'
 import TzSelect from '../ui/TzSelect'
 import { TextField } from '../ui/Fields'
+import EmojiPicker from '../ui/EmojiPicker'
 import { nearestTimezone, localTimezone } from '../lib/timezones'
 
-const EMOJI_CATEGORIES = [
-  { label: 'Travel', emojis: ['✈️', '🚂', '🚢', '🚁', '🛸', '🚡', '🛺', '🚤', '⛵', '🛥️', '🚀', '🛩️', '🚃', '🚌', '🚎', '🏎️', '🚓', '🚑', '🚒', '🚐', '🛻', '🚚', '🚛', '🚜', '🏍️', '🛵', '🚲', '🛴', '🛹', '🛼'] },
-  { label: 'Places', emojis: ['🏝️', '🗻', '🌆', '🏔️', '🏖️', '🌍', '🗼', '🎡', '🏕️', '🌋', '🏜️', '🏛️', '🗽', '🗿', '🏯', '🏰', '🎠', '🎢', '🎪', '⛩️', '🕌', '🛕', '⛪', '🕍', '🏟️', '🏗️', '🌃', '🌉', '🌁', '🌄'] },
-  { label: 'Nature', emojis: ['🌸', '🌺', '🌻', '🌹', '🌷', '🍀', '🌿', '🍃', '🌴', '🌵', '🌾', '🍄', '🌊', '🌈', '⛄', '🌙', '☀️', '⭐', '🌤️', '⛅', '🌦️', '🌧️', '⛈️', '🌩️', '❄️', '🌬️', '🌀', '🌪️', '🔥', '💧'] },
-  { label: 'Food', emojis: ['🍜', '🍣', '🥂', '🍕', '🍔', '🌮', '🍱', '🍛', '🥘', '🍲', '🫕', '🥗', '🍤', '🦞', '🦀', '🥩', '🍗', '🥓', '🥚', '🧀', '🥞', '🧇', '🥯', '🍞', '🥐', '🥖', '🧆', '🥙', '🌯', '🫔'] },
-  { label: 'Activities', emojis: ['🎿', '🤿', '🧗', '🛶', '🏄', '🚵', '🪂', '🏊', '🧘', '🤸', '🏋️', '⛷️', '🛷', '🏇', '🚣', '🧜', '🏌️', '🤾', '🏸', '🎾', '⛳', '🎣', '🤺', '🥊', '🥋', '🎽', '🛹', '🤼', '🤽', '🏆'] },
-  { label: 'Objects', emojis: ['📸', '🎭', '🎨', '🎪', '🎬', '🎤', '🎧', '🎼', '🎹', '🥁', '🎸', '🎺', '🎻', '🪕', '📷', '🔭', '🔬', '💎', '👑', '🗺️', '🧭', '⌚', '💼', '🎒', '👜', '🧳', '☂️', '🌂', '🎁', '🏮'] },
-]
 
 export default function NewTripModal({ onClose, onCreated }) {
   const { user } = useAuth()
@@ -27,8 +20,6 @@ export default function NewTripModal({ onClose, onCreated }) {
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [cat, setCat] = useState(0)
-  const [custom, setCustom] = useState('')
   const set = patch => setForm(f => ({ ...f, ...patch }))
 
   const dest = form.destination.trim()
@@ -69,12 +60,6 @@ export default function NewTripModal({ onClose, onCreated }) {
     }
   }
 
-  function handleCustom(val) {
-    setCustom(val)
-    const match = val.match(/\p{Emoji_Presentation}|\p{Extended_Pictographic}/u)
-    if (match) { set({ cover_emoji: match[0] }); setCustom(match[0]) }
-  }
-
   return (
     <Sheet title="New trip" onClose={onClose}>
       <form onSubmit={handleCreate} noValidate>
@@ -90,21 +75,7 @@ export default function NewTripModal({ onClose, onCreated }) {
         <details className="hx-help">
           <summary>Customize: timezone and cover</summary>
           <TzSelect value={form.timezone} onChange={v => set({ timezone: v })} hint="Times you add are read in this zone unless an event says otherwise." />
-          <div className="hx-fld">
-            <label>Cover emoji</label>
-            <div className="hx-chips" role="tablist" aria-label="Emoji groups">
-              {EMOJI_CATEGORIES.map((c, i) => (
-                <button type="button" key={c.label} role="tab" aria-selected={cat === i} aria-pressed={cat === i} onClick={() => setCat(i)}>{c.label}</button>
-              ))}
-            </div>
-            <div className="hx-chips" style={{ gap: 6 }}>
-              {EMOJI_CATEGORIES[cat].emojis.map(em => (
-                <button type="button" key={em} aria-pressed={form.cover_emoji === em} aria-label={`Use ${em}`} onClick={() => set({ cover_emoji: em })}
-                  style={{ minWidth: 48, padding: 0, justifyContent: 'center', fontSize: 24 }}>{em}</button>
-              ))}
-            </div>
-            <input value={custom} onChange={e => handleCustom(e.target.value)} placeholder="Or paste any emoji" aria-label="Custom emoji" style={{ marginTop: 10 }} />
-          </div>
+          <EmojiPicker value={form.cover_emoji} onChange={v => set({ cover_emoji: v })} />
         </details>
         {error && <p className="hx-err" role="alert">{error}</p>}
         <div className="hx-acts">

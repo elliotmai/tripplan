@@ -7,24 +7,13 @@ import {
 import { db } from '../lib/firebase'
 import { logActivity, fieldDiff } from '../lib/activity'
 import { geocodeCity } from '../lib/weather'
-import { X, Smile, Trash2, AlertTriangle } from 'lucide-react'
-import TimezonePicker from './TimezonePicker'
+import { Check, Trash, Warning } from '@phosphor-icons/react'
+import Sheet from '../ui/Sheet'
+import TzSelect from '../ui/TzSelect'
+import EmojiPicker from '../ui/EmojiPicker'
+import { TextField } from '../ui/Fields'
+import { useToast } from '../ui/useToast'
 import { nearestTimezone } from '../lib/timezones'
-
-const PRESET_EMOJIS = [
-  '✈️','🏝️','🗻','🌆','🏔️','🏖️','🌍','🗼','🎡','🚂',
-  '⛵','🏕️','🌸','🎭','🍜','🏯','🌋','🏜️','🛸','🚁',
-  '🌊','🏛️','🎪','🍣','🥂','🎿','🤿','🧗','🛶','🌺',
-]
-
-const EMOJI_CATEGORIES = [
-  { label: 'Travel',     emojis: ['✈️','🚂','🚢','🚁','🛸','🚡','🛺','🚤','⛵','🛥️','🚀','🛩️','🚃','🚌','🏎️','🚓','🛻','🚜','🏍️','🛵','🚲','🛴','🛹','🛼','🚀','🛶','🚣','🏇','🚵','🤿'] },
-  { label: 'Places',     emojis: ['🏝️','🗻','🌆','🏔️','🏖️','🌍','🗼','🎡','🏕️','🌋','🏜️','🏛️','🗽','🗿','🏯','🏰','🎠','🎢','🎪','⛩️','🕌','🛕','⛪','🕍','🏟️','🌃','🌉','🌁','🌄','🌅'] },
-  { label: 'Nature',     emojis: ['🌸','🌺','🌻','🌹','🌷','🍀','🌿','🍃','🌴','🌵','🌾','🍄','🌊','🌈','⛄','🌙','☀️','⭐','🌤️','⛅','🌦️','🌧️','⛈️','❄️','🌬️','🌀','🌪️','🔥','💧','🌏'] },
-  { label: 'Food',       emojis: ['🍜','🍣','🥂','🍕','🍔','🌮','🍱','🍛','🥘','🍲','🥗','🍤','🦞','🦀','🥩','🍗','🧀','🥞','🧇','🥐','🥖','🧆','🥙','🌯','🍦','🍰','🎂','🍩','🍫','🥃'] },
-  { label: 'Activities', emojis: ['🎿','🤿','🧗','🛶','🏄','🚵','🪂','🏊','🧘','🤸','🏋️','⛷️','🛷','🏇','🚣','🏌️','🎾','⛳','🎣','🤺','🥊','🥋','🎽','🛹','🏆','🎖️','🥇','🎯','🎱','🎮'] },
-  { label: 'Objects',    emojis: ['📸','🎭','🎨','🎬','🎤','🎧','🎼','📷','🔭','🔬','💎','👑','🗺️','🧭','⌚','💼','🎒','👜','🧳','☂️','🌂','🎁','🏮','🪔','🕯️','💡','🔦','📚','📖','✏️'] },
-]
 
 const TRIP_FIELDS = [
   { key: 'name',        label: 'Name' },
@@ -37,6 +26,7 @@ const TRIP_FIELDS = [
 
 export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
   const navigate = useNavigate()
+  const toast = useToast()
   const [form, setForm] = useState({
     name:         trip.name        || '',
     destination:  trip.destination || '',
@@ -45,57 +35,56 @@ export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
     cover_emoji:  trip.cover_emoji || '✈️',
     timezone:     trip.timezone    || nearestTimezone(null),
   })
-  const [saving, setSaving]           = useState(false)
-  const [error, setError]             = useState('')
-  const [showPicker, setShowPicker]   = useState(false)
-  const [pickerCat, setPickerCat]     = useState(0)
-  const [customInput, setCustomInput] = useState('')
-  const [showDelete, setShowDelete]   = useState(false)
-  const [deleting, setDeleting]       = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [showDelete, setShowDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const set = patch => setForm(f => ({ ...f, ...patch }))
 
-  function handleCustomInput(val) {
-    setCustomInput(val)
-    const match = val.match(/\p{Emoji_Presentation}|\p{Extended_Pictographic}/u)
-    if (match) { setForm({ ...form, cover_emoji: match[0] }); setCustomInput(match[0]) }
-  }
+  const nameErr = !form.name.trim() ? 'Give the trip a name.' : ''
+  const destErr = !form.destination.trim() ? 'Add a destination.' : ''
+  const endErr = form.start_date && form.end_date && form.end_date < form.start_date
+    ? 'The trip cannot end before it starts. Move the end date later.' : ''
+  const why = nameErr || destErr || endErr
 
-  async function handleSave() {
-    if (!form.name.trim() || !form.destination.trim()) { setError('Name and destination are required.'); return }
+  async function handleSave(e) {
+    e.preventDefault()
+    setTouched(true)
+    if (why || saving) return
     setSaving(true); setError('')
-
-    let lat = trip.lat, lon = trip.lon
-    if (form.destination.trim() !== trip.destination.trim()) {
-      const geo = await geocodeCity(form.destination)
-      if (geo) { lat = geo.lat; lon = geo.lon }
+    try {
+      let lat = trip.lat, lon = trip.lon
+      if (form.destination.trim() !== (trip.destination || '').trim()) {
+        const geo = await geocodeCity(form.destination)
+        if (geo) { lat = geo.lat; lon = geo.lon }
+      }
+      const after = {
+        name:        form.name,
+        destination: form.destination,
+        start_date:  form.start_date  || null,
+        end_date:    form.end_date    || null,
+        cover_emoji: form.cover_emoji,
+        timezone:    form.timezone    || null,
+      }
+      await updateDoc(doc(db, 'trips', trip.id), { ...after, lat, lon, updated_at: serverTimestamp() })
+      const { lines, prev } = fieldDiff(trip, after, TRIP_FIELDS)
+      if (lines.length) {
+        await logActivity(trip.id, currentUser, {
+          action: 'update', entity: 'trip',
+          summary: 'Updated trip details',
+          details: lines,
+          undo: { ops: [{ op: 'update', collection: 'trips', docId: trip.id, data: prev }] },
+        })
+      }
+      toast('Trip saved')
+      onSaved()
+      onClose()
+    } catch (err) {
+      console.error(err)
+      setError('The changes did not save. Check your connection and try again.')
+      setSaving(false)
     }
-
-    const after = {
-      name:        form.name,
-      destination: form.destination,
-      start_date:  form.start_date  || null,
-      end_date:    form.end_date    || null,
-      cover_emoji: form.cover_emoji,
-      timezone:    form.timezone    || null,
-    }
-    await updateDoc(doc(db, 'trips', trip.id), {
-      ...after,
-      lat, lon,
-      updated_at:  serverTimestamp(),
-    })
-
-    const { lines, prev } = fieldDiff(trip, after, TRIP_FIELDS)
-    if (lines.length) {
-      await logActivity(trip.id, currentUser, {
-        action: 'update', entity: 'trip',
-        summary: 'Updated trip details',
-        details: lines,
-        undo: { ops: [{ op: 'update', collection: 'trips', docId: trip.id, data: prev }] },
-      })
-    }
-
-    setSaving(false)
-    onSaved()
-    onClose()
   }
 
   // Cascade-delete the trip plus the bits whose rules let us reach across users:
@@ -120,235 +109,65 @@ export default function EditTripSheet({ trip, currentUser, onClose, onSaved }) {
     } catch (e) {
       setError(e.message?.replace('Firebase: ', '') || 'Could not delete trip.')
       setDeleting(false)
+      setShowDelete(false)
     }
   }
 
+  if (showDelete) {
+    return <DeleteTripSheet tripName={trip.name} deleting={deleting} onCancel={() => setShowDelete(false)} onConfirm={handleDelete} />
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center"
-      style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-lg rounded-t-3xl slide-up overflow-hidden"
-        style={{ background: '#1c1916', border: '1px solid rgba(217,182,90,0.14)', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
-
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 flex-shrink-0">
-          <h2 className="font-display text-2xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>Edit Trip</h2>
-          <button onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center"
-            style={{ background: 'rgba(255,255,255,0.06)' }}>
-            <X size={14} style={{ color: '#5a5248' }} />
-          </button>
+    <Sheet title="Edit trip" onClose={onClose}>
+      <form onSubmit={handleSave} noValidate>
+        <TextField label="Trip name" value={form.name} onChange={e => set({ name: e.target.value })}
+          placeholder="e.g. Summer in Japan" data-focus autoComplete="off" error={touched ? nameErr : ''} />
+        <TextField label="Destination" value={form.destination} onChange={e => set({ destination: e.target.value })}
+          placeholder="City or country" autoComplete="off" error={touched ? destErr : ''}
+          hint="Changing it updates the weather and the map link." />
+        <div className="hx-two">
+          <TextField label="Starts" type="date" value={form.start_date} onChange={e => set({ start_date: e.target.value })} />
+          <TextField label="Ends" type="date" value={form.end_date} min={form.start_date || undefined} onChange={e => set({ end_date: e.target.value })} error={endErr} />
         </div>
-
-        <div className="overflow-y-auto flex-1 px-6 pb-8 space-y-5">
-          {error && (
-            <div className="px-4 py-3 rounded-xl text-sm"
-              style={{ background: 'rgba(196,124,90,0.15)', border: '1px solid rgba(196,124,90,0.3)', color: '#c47c5a' }}>
-              {error}
-            </div>
-          )}
-
-          {/* Emoji */}
-          <div>
-            <p className="text-xs tracking-widest uppercase mb-3" style={{ color: '#5a5248' }}>Cover Emoji</p>
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-4xl flex-shrink-0"
-                style={{ background: 'rgba(217,182,90,0.12)', border: '2px solid rgba(217,182,90,0.3)' }}>
-                {form.cover_emoji}
-              </div>
-              <div className="flex-1 space-y-2">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl"
-                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.15)' }}>
-                  <span className="text-xs" style={{ color: '#5a5248' }}>Type:</span>
-                  <input value={customInput} onChange={e => handleCustomInput(e.target.value)}
-                    placeholder="Paste or type any emoji…"
-                    className="flex-1 bg-transparent text-sm outline-none" style={{ color: '#d4cfc8' }} />
-                </div>
-                <button onClick={() => setShowPicker(!showPicker)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs w-full transition-all"
-                  style={{
-                    background: showPicker ? 'rgba(217,182,90,0.15)' : 'rgba(255,255,255,0.04)',
-                    border: showPicker ? '1px solid rgba(217,182,90,0.3)' : '1px solid rgba(217,182,90,0.12)',
-                    color: showPicker ? '#D9B65A' : '#5a5248',
-                  }}>
-                  <Smile size={12} />{showPicker ? 'Hide picker' : 'Browse emoji'}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {PRESET_EMOJIS.map(e => (
-                <button key={e} onClick={() => { setForm({ ...form, cover_emoji: e }); setCustomInput('') }}
-                  className="w-9 h-9 rounded-xl text-lg flex items-center justify-center transition-all active:scale-90"
-                  style={{
-                    background: form.cover_emoji === e ? 'rgba(217,182,90,0.2)' : 'rgba(255,255,255,0.04)',
-                    border: form.cover_emoji === e ? '1px solid rgba(217,182,90,0.4)' : '1px solid transparent',
-                    transform: form.cover_emoji === e ? 'scale(1.15)' : 'scale(1)',
-                  }}>{e}</button>
-              ))}
-            </div>
-
-            {showPicker && (
-              <div className="rounded-2xl overflow-hidden slide-up"
-                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(217,182,90,0.1)' }}>
-                <div className="flex overflow-x-auto gap-1 p-2" style={{ scrollbarWidth: 'none' }}>
-                  {EMOJI_CATEGORIES.map((cat, i) => (
-                    <button key={i} onClick={() => setPickerCat(i)}
-                      className="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs transition-all"
-                      style={{
-                        background: pickerCat === i ? 'rgba(217,182,90,0.2)' : 'transparent',
-                        color: pickerCat === i ? '#D9B65A' : '#5a5248',
-                        border: pickerCat === i ? '1px solid rgba(217,182,90,0.25)' : '1px solid transparent',
-                      }}>{cat.label}</button>
-                  ))}
-                </div>
-                <div className="grid p-3 gap-1" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(2.5rem, 1fr))' }}>
-                  {EMOJI_CATEGORIES[pickerCat].emojis.map(e => (
-                    <button key={e} onClick={() => { setForm({ ...form, cover_emoji: e }); setCustomInput(''); setShowPicker(false) }}
-                      className="w-10 h-10 rounded-lg text-xl flex items-center justify-center transition-all active:scale-90 hover:scale-110"
-                      style={{
-                        background: form.cover_emoji === e ? 'rgba(217,182,90,0.2)' : 'transparent',
-                        border: form.cover_emoji === e ? '1px solid rgba(217,182,90,0.35)' : '1px solid transparent',
-                      }}>{e}</button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Text fields */}
-          <div className="space-y-4">
-            <Field label="Trip Name *">
-              <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                placeholder="e.g. Summer in Japan"
-                className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8' }} />
-            </Field>
-            <Field label="Destination *">
-              <input value={form.destination} onChange={e => setForm({ ...form, destination: e.target.value })}
-                placeholder="City or country"
-                className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8' }} />
-            </Field>
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Start Date">
-                <input type="date" value={form.start_date} onChange={e => setForm({ ...form, start_date: e.target.value })}
-                  className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8', background: 'transparent' }} />
-              </Field>
-              <Field label="End Date">
-                <input type="date" value={form.end_date} onChange={e => setForm({ ...form, end_date: e.target.value })}
-                  className="w-full bg-transparent text-sm outline-none" style={{ color: '#d4cfc8', background: 'transparent' }} />
-              </Field>
-            </div>
-            <Field label="Destination Timezone">
-              <TimezonePicker
-                value={form.timezone}
-                onChange={v => setForm({ ...form, timezone: v })}
-              />
-            </Field>
-          </div>
-
-          <button onClick={handleSave} disabled={saving}
-            className="w-full py-4 rounded-2xl font-medium tracking-wider transition-all active:scale-95"
-            style={{ background: saving ? '#3d3830' : 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
-            {saving ? 'Saving…' : 'Save Changes'}
+        <TzSelect label="Destination timezone" value={form.timezone} onChange={v => set({ timezone: v })}
+          hint="Times you add are read in this zone unless an event says otherwise." />
+        <EmojiPicker value={form.cover_emoji} onChange={v => set({ cover_emoji: v })} />
+        {error && <p className="hx-err" role="alert">{error}</p>}
+        <div className="hx-acts">
+          <button type="submit" className="hx-btn hx-pri" disabled={saving || (touched && !!why)}>
+            <Check className="hx-ic" weight="bold" />{saving ? 'Saving…' : 'Save changes'}
           </button>
-
-          {/* Danger zone — any traveler on the trip can delete it */}
-          <div className="pt-4 mt-2" style={{ borderTop: '1px solid rgba(196,124,90,0.15)' }}>
-            <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>
-              Danger Zone
-            </p>
-            <button onClick={() => setShowDelete(true)}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm transition-all active:scale-95"
-              style={{
-                background: 'rgba(196,124,90,0.08)',
-                border: '1px solid rgba(196,124,90,0.25)',
-                color: '#c47c5a',
-              }}>
-              <Trash2 size={13} /> Delete this trip
-            </button>
-          </div>
+          <button type="button" className="hx-btn hx-sec" onClick={onClose}>Cancel</button>
         </div>
+        {touched && why && <p className="hx-why" role="status">{why}</p>}
 
-        {showDelete && (
-          <DeleteTripModal
-            tripName={trip.name}
-            deleting={deleting}
-            onCancel={() => setShowDelete(false)}
-            onConfirm={handleDelete}
-          />
-        )}
-      </div>
-    </div>
+        {/* Any traveler on the trip can delete it. */}
+        <div className="hx-hr" />
+        <h3 className="hx-sh hx-sm" style={{ color: 'var(--ember)' }}>Danger zone</h3>
+        <p className="hx-muted" style={{ marginTop: 4 }}>Deleting removes the trip for everyone.</p>
+        <button type="button" className="hx-danger" style={{ marginTop: 6 }} onClick={() => setShowDelete(true)}>
+          <Trash className="hx-ic hx-s" weight="bold" style={{ display: 'inline', verticalAlign: '-4px', marginRight: 6 }} />Delete this trip
+        </button>
+      </form>
+    </Sheet>
   )
 }
 
-function DeleteTripModal({ tripName, deleting, onCancel, onConfirm }) {
+function DeleteTripSheet({ tripName, deleting, onCancel, onConfirm }) {
   const [confirmText, setConfirmText] = useState('')
   const armed = confirmText.trim().toLowerCase() === (tripName || '').trim().toLowerCase()
-
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center"
-      style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-t-3xl p-6 pb-10 slide-up"
-        style={{ background: '#1c1916', border: '1px solid rgba(196,124,90,0.25)' }}>
-        <div className="flex items-start justify-between mb-5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: 'rgba(196,124,90,0.15)' }}>
-              <AlertTriangle size={18} style={{ color: '#c47c5a' }} />
-            </div>
-            <div>
-              <p className="font-medium text-sm" style={{ color: '#f2ede6' }}>Delete trip</p>
-              <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>This cannot be undone</p>
-            </div>
-          </div>
-          <button onClick={onCancel} style={{ color: '#5a5248' }}><X size={16} /></button>
-        </div>
-
-        <p className="text-sm mb-5" style={{ color: '#b5aea4' }}>
-          The trip, all members, and date polls will be deleted permanently.
-          Everyone in this trip will lose access immediately.
-        </p>
-
-        <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>
-          Type <span style={{ color: '#c47c5a' }}>{tripName}</span> to confirm
-        </p>
-        <input
-          autoFocus
-          value={confirmText}
-          onChange={e => setConfirmText(e.target.value)}
-          placeholder={tripName}
-          className="w-full px-4 py-3 rounded-xl text-sm outline-none mb-4"
-          style={{
-            background: 'rgba(255,255,255,0.04)',
-            border: '1px solid rgba(196,124,90,0.3)',
-            color: '#d4cfc8',
-          }}
-        />
-
-        <div className="flex gap-3">
-          <button onClick={onCancel}
-            className="flex-1 py-3 rounded-xl text-sm"
-            style={{ background: 'rgba(255,255,255,0.05)', color: '#5a5248' }}>
-            Cancel
-          </button>
-          <button onClick={onConfirm} disabled={!armed || deleting}
-            className="flex-1 py-3 rounded-xl text-sm font-medium transition-all active:scale-95"
-            style={{
-              background: !armed || deleting ? '#3d3830' : 'rgba(196,124,90,0.85)',
-              color: !armed || deleting ? '#5a5248' : '#fff',
-            }}>
-            {deleting ? 'Deleting…' : 'Delete trip'}
-          </button>
-        </div>
+    <Sheet title="Delete trip" subtitle="This cannot be undone." onClose={onCancel}>
+      <p className="hx-warnTxt" style={{ marginTop: 14 }}><Warning className="hx-ic hx-s" weight="bold" /> The trip, all members, and date polls will be deleted permanently. Everyone in this trip will lose access immediately.</p>
+      <TextField label={`Type “${tripName}” to confirm`} value={confirmText} onChange={e => setConfirmText(e.target.value)}
+        placeholder={tripName} data-focus autoComplete="off"
+        hint={armed ? '' : 'The delete button stays off until the name matches.'} />
+      <div className="hx-acts">
+        <button type="button" className="hx-btn hx-pri" style={{ background: armed && !deleting ? 'var(--ember)' : undefined }} disabled={!armed || deleting} onClick={onConfirm}>
+          <Trash className="hx-ic" weight="bold" />{deleting ? 'Deleting…' : 'Delete trip'}
+        </button>
+        <button type="button" className="hx-btn hx-sec" onClick={onCancel}>Keep it</button>
       </div>
-    </div>
-  )
-}
-
-function Field({ label, children }) {
-  return (
-    <div style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '10px' }}>
-      <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>{label}</p>
-      {children}
-    </div>
+    </Sheet>
   )
 }

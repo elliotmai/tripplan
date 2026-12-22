@@ -4,32 +4,25 @@ import { db } from '../lib/firebase'
 import { undoActivity } from '../lib/activity'
 import { formatDistanceToNow, format } from 'date-fns'
 import {
-  ChevronDown, ChevronUp, Undo2, CalendarDays, Lightbulb, Vote, Plane, History,
-} from 'lucide-react'
+  CaretDown, CaretUp, ArrowUUpLeft, CalendarBlank, Lightbulb, ChartBar, Suitcase, ClockCounterClockwise,
+} from '@phosphor-icons/react'
 
 // Read-only change log for a trip. Each entry shows a one-line summary, who made
 // the change and when; expanding reveals the field-level detail. Reversible
 // changes carry an Undo button.
 
 const ENTITY_META = {
-  event: { icon: CalendarDays, label: 'Itinerary' },
-  idea:  { icon: Lightbulb,    label: 'Idea' },
-  poll:  { icon: Vote,         label: 'Poll' },
-  trip:  { icon: Plane,        label: 'Trip' },
+  event: { icon: CalendarBlank },
+  idea:  { icon: Lightbulb },
+  poll:  { icon: ChartBar },
+  trip:  { icon: Suitcase },
 }
-
-const ACTION_COLOR = {
-  create: '#8aab8e',
-  update: '#7a9ab5',
-  delete: '#c47c5a',
-}
-
-const ACTION_VERB = { create: 'added', update: 'edited', delete: 'removed' }
 
 export default function HistoryTab({ tripId, readOnly = false, onChanged }) {
-  const [entries, setEntries] = useState(null)   // null = still loading
+  const [entries, setEntries] = useState(null)   // null = still loading, 'error' on failure
   const [expanded, setExpanded] = useState(null)
   const [undoing, setUndoing] = useState(null)
+  const [undoError, setUndoError] = useState('')
 
   const [version, reload] = useReducer(v => v + 1, 0)
 
@@ -39,91 +32,87 @@ export default function HistoryTab({ tripId, readOnly = false, onChanged }) {
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
       list.sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0))
       if (!cancelled) setEntries(list)
-    })
+    }).catch(() => { if (!cancelled) setEntries('error') })
     return () => { cancelled = true }
   }, [tripId, version])
 
   async function handleUndo(entry) {
-    setUndoing(entry.id)
+    setUndoing(entry.id); setUndoError('')
     try {
       await undoActivity(entry)
       reload()
       onChanged?.()
     } catch (e) {
       console.warn('undo failed', e)
+      setUndoError('That change could not be undone. Try again in a moment.')
     }
     setUndoing(null)
   }
 
   if (entries === null) return (
-    <div className="px-6 pt-10 text-center">
-      <div className="text-3xl" style={{ animation: 'pulse 2s infinite' }}>🕰️</div>
+    <div role="status" aria-label="Loading changes">
+      <div className="hx-skel" style={{ height: 64, marginTop: 14 }} />
+      <div className="hx-skel" style={{ height: 64, marginTop: 10 }} />
+      <div className="hx-skel" style={{ height: 64, marginTop: 10 }} />
+    </div>
+  )
+
+  if (entries === 'error') return (
+    <div className="hx-empty" style={{ padding: '28px 8px' }}>
+      <h2>We couldn't load the changes</h2>
+      <p>Check your connection and try again.</p>
+      <button type="button" className="hx-btn hx-pri" onClick={() => { setEntries(null); reload() }}>Try again</button>
     </div>
   )
 
   if (entries.length === 0) return (
-    <div className="text-center py-16 fade-in px-6">
-      <div className="text-5xl mb-4">🕰️</div>
-      <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>No history yet</p>
-      <p className="text-sm mt-2" style={{ color: '#5a5248' }}>
-        Changes to the itinerary, ideas, polls and trip details will show up here.
-      </p>
+    <div className="hx-empty" style={{ padding: '28px 8px' }}>
+      <ClockCounterClockwise className="hx-ic" weight="bold" style={{ width: 40, height: 40, margin: '0 auto 12px', color: 'var(--gold)' }} />
+      <h2>No changes yet</h2>
+      <p>Edits to events, ideas, polls and trip details will show up here, and you can undo them.</p>
     </div>
   )
 
   return (
-    <div className="px-6 pt-4 space-y-2">
+    <div>
+      {undoError && <p className="hx-err" role="alert" style={{ marginTop: 10 }}>{undoError}</p>}
       {entries.map(entry => {
-        const meta = ENTITY_META[entry.entity] || { icon: History, label: entry.entity }
-        const Icon = meta.icon
-        const color = ACTION_COLOR[entry.action] || '#5a5248'
+        const Icon = (ENTITY_META[entry.entity] || { icon: ClockCounterClockwise }).icon
         const isOpen = expanded === entry.id
         const when = entry.created_at?.toDate?.()
         const canUndo = !readOnly && entry.undo?.ops?.length && !entry.undone
-
+        const hasDetails = entry.details?.length > 0
         return (
-          <div key={entry.id} className="glass rounded-2xl overflow-hidden fade-in">
-            <div className="w-full px-4 py-3 flex items-start gap-3">
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5"
-                style={{ background: `${color}18`, border: `1px solid ${color}30` }}>
-                <Icon size={14} style={{ color }} />
-              </div>
-
-              <button onClick={() => setExpanded(isOpen ? null : entry.id)}
-                className="flex-1 min-w-0 text-left">
-                <p className="text-sm" style={{ color: entry.undone ? '#5a5248' : '#d4cfc8', textDecoration: entry.undone ? 'line-through' : 'none' }}>
-                  {entry.summary}
-                </p>
-                <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>
-                  {entry.actor_name} · {when ? formatDistanceToNow(when, { addSuffix: true }) : 'just now'}
-                  {entry.undone && ' · undone'}
-                  {entry.details?.length > 0 && (isOpen
-                    ? <ChevronUp size={11} className="inline ml-1 align-middle" />
-                    : <ChevronDown size={11} className="inline ml-1 align-middle" />)}
-                </p>
-              </button>
-
-              {canUndo && (
-                <button onClick={() => handleUndo(entry)} disabled={undoing === entry.id}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs flex-shrink-0 transition-all active:scale-95"
-                  style={{ background: 'rgba(122,154,181,0.1)', border: '1px solid rgba(122,154,181,0.25)', color: '#7a9ab5' }}
-                  title="Undo this change">
-                  <Undo2 size={11} />{undoing === entry.id ? '…' : 'Undo'}
+          <div key={entry.id} className={`hx-hist ${entry.undone ? 'hx-undone' : ''}`}>
+            <Icon className="hx-ic" weight="bold" style={{ color: 'var(--gold)', marginTop: 2 }} />
+            <div className="hx-m">
+              {hasDetails ? (
+                <button type="button" onClick={() => setExpanded(isOpen ? null : entry.id)} aria-expanded={isOpen}
+                  style={{ textAlign: 'left', width: '100%', minHeight: 44 }}>
+                  <b>{entry.summary}</b>
+                  <span>
+                    {entry.actor_name} · {when ? formatDistanceToNow(when, { addSuffix: true }) : 'just now'}{entry.undone ? ' · undone' : ''}
+                    {isOpen ? <CaretUp className="hx-ic hx-s" style={{ display: 'inline', verticalAlign: '-4px', marginLeft: 4 }} /> : <CaretDown className="hx-ic hx-s" style={{ display: 'inline', verticalAlign: '-4px', marginLeft: 4 }} />}
+                  </span>
                 </button>
+              ) : (
+                <div style={{ minHeight: 44 }}>
+                  <b>{entry.summary}</b>
+                  <span>{entry.actor_name} · {when ? formatDistanceToNow(when, { addSuffix: true }) : 'just now'}{entry.undone ? ' · undone' : ''}</span>
+                </div>
+              )}
+              {isOpen && hasDetails && (
+                <ul>
+                  {entry.details.map((line, i) => <li key={i}>{line}</li>)}
+                  {when && <li className="hx-tiny" style={{ listStyle: 'none', marginLeft: -18 }}>{format(when, "EEE, MMM d 'at' h:mm a")}</li>}
+                </ul>
               )}
             </div>
-
-            {isOpen && entry.details?.length > 0 && (
-              <div className="px-4 pb-3 pt-0 ml-11 space-y-1 slide-up">
-                {entry.details.map((line, i) => (
-                  <p key={i} className="text-xs" style={{ color: '#8a7f70' }}>· {line}</p>
-                ))}
-                {when && (
-                  <p className="text-xs pt-1" style={{ color: '#3d3830' }}>
-                    {format(when, "EEE, MMM d 'at' h:mm a")}
-                  </p>
-                )}
-              </div>
+            {canUndo && (
+              <button type="button" className="hx-btn hx-sec hx-sm" onClick={() => handleUndo(entry)} disabled={undoing === entry.id}
+                aria-label={`Undo: ${entry.summary}`}>
+                <ArrowUUpLeft className="hx-ic hx-s" weight="bold" />{undoing === entry.id ? 'Undoing…' : 'Undo'}
+              </button>
             )}
           </div>
         )

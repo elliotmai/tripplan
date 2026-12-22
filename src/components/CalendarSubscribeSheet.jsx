@@ -5,101 +5,73 @@ import {
 } from '../lib/calendarTokens'
 import { membersWithTravel, normalizeLegs, normalizeAccommodations } from '../lib/travel'
 import { googleCalendars, clearTripFromGoogle, getAutoSync, isSyncOff, getSyncLink, setSyncLink, syncTripToGoogle } from '../lib/googleSync'
-import { X, Copy, CalendarPlus, Check, RefreshCw, AlertTriangle, Users, Filter } from 'lucide-react'
+import { Copy, CalendarPlus, Check, ArrowsClockwise, Warning, AppleLogo, GoogleLogo, MicrosoftOutlookLogo } from '@phosphor-icons/react'
+import Sheet from '../ui/Sheet'
+import { Switch, Chips, Seg } from '../ui/Fields'
 
 const PLATFORMS = [
   {
-    id: 'apple',
-    label: 'Apple Calendar',
-    icon: '🍎',
+    id: 'apple', label: 'Apple', icon: AppleLogo,
     steps: [
       'Open Calendar on iPhone or Mac',
-      'Mac: File → New Calendar Subscription  |  iPhone: Calendars → Add Calendar → Other Calendar…',
+      'Mac: File, then New Calendar Subscription. iPhone: Calendars, Add Calendar, Other Calendar',
       'Paste any URL below and tap Subscribe',
       'Set Auto-refresh to Every Hour',
       'Repeat for each feed you want separately, or just use the Combined URL',
     ],
   },
   {
-    id: 'google',
-    label: 'Google Calendar',
-    icon: '📅',
+    id: 'google', label: 'Google', icon: GoogleLogo,
     steps: [
       'Open Google Calendar on desktop (calendar.google.com)',
-      'Click the + next to "Other calendars" in the left sidebar',
-      'Choose "From URL" and paste any URL below',
-      'Click "Add calendar"',
+      'Click the + next to Other calendars in the left sidebar',
+      'Choose From URL and paste any URL below',
+      'Click Add calendar',
       'Repeat for each feed, or just use the Combined URL for everything',
-      'Note: Google refreshes every 24 hours — this is a hard Google limitation',
+      'Google refreshes every 24 hours. That is a Google limit.',
     ],
   },
   {
-    id: 'outlook',
-    label: 'Outlook',
-    icon: '📨',
+    id: 'outlook', label: 'Outlook', icon: MicrosoftOutlookLogo,
     steps: [
       'Open Outlook and switch to Calendar view',
-      'Click "Add calendar" → "Subscribe from web"',
+      'Click Add calendar, then Subscribe from web',
       'Paste any URL below and click Import',
       'Repeat for each feed, or just use the Combined URL',
     ],
   },
 ]
 
-function CopyButton({ text }) {
+function CopyButton({ text, label }) {
   const [copied, setCopied] = useState(false)
-
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
+    try { await navigator.clipboard.writeText(text) } catch {
       const el = document.createElement('textarea')
-      el.value = text
-      document.body.appendChild(el)
-      el.select()
-      document.execCommand('copy')
-      document.body.removeChild(el)
+      el.value = text; document.body.appendChild(el); el.select()
+      document.execCommand('copy'); document.body.removeChild(el)
     }
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
-
   return (
-    <button
-      onClick={handleCopy}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all flex-shrink-0"
-      style={{
-        background: copied ? 'rgba(138,171,142,0.2)' : 'rgba(217,182,90,0.12)',
-        border: copied ? '1px solid rgba(138,171,142,0.3)' : '1px solid rgba(217,182,90,0.25)',
-        color: copied ? '#8aab8e' : '#D9B65A',
-      }}>
-      {copied ? <Check size={11} /> : <Copy size={11} />}
-      {copied ? 'Copied!' : 'Copy'}
+    <button type="button" className="hx-btn hx-sm hx-sec" onClick={handleCopy} aria-label={`Copy ${label} link`}>
+      {copied ? <Check className="hx-ic hx-s" weight="bold" /> : <Copy className="hx-ic hx-s" weight="bold" />}
+      <span aria-live="polite">{copied ? 'Copied!' : 'Copy'}</span>
     </button>
   )
 }
 
-function FeedRow({ label, emoji, description, url, accentColor }) {
+function FeedRow({ label, description, url }) {
   return (
-    <div className="rounded-xl overflow-hidden"
-      style={{ background: `${accentColor}08`, border: `1px solid ${accentColor}30` }}>
-      <div className="flex items-center justify-between px-4 py-3"
-        style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-        <div>
-          <p className="text-xs font-medium flex items-center gap-1.5" style={{ color: '#d4cfc8' }}>
-            <span>{emoji}</span>{label}
-          </p>
-          {description && (
-            <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>{description}</p>
-          )}
+    <div className="hx-codeBox">
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <b style={{ display: 'block' }}>{label}</b>
+          {description && <span className="hx-tiny">{description}</span>}
         </div>
-        <CopyButton text={url} />
+        <CopyButton text={url} label={label} />
       </div>
-      <div className="px-4 py-2.5">
-        <p className="text-xs font-mono break-all select-all leading-relaxed" style={{ color: '#5a5248' }}>
-          {url}
-        </p>
-      </div>
+      <code style={{ display: 'block', marginTop: 8, wordBreak: 'break-all', fontSize: 13, color: 'var(--ink3)', userSelect: 'all' }}>{url}</code>
     </div>
   )
 }
@@ -175,173 +147,53 @@ export default function CalendarSubscribeSheet({
   const platform = PLATFORMS.find(p => p.id === activePlatform)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center"
-      style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-lg rounded-t-3xl slide-up overflow-hidden"
-        style={{
-          background: '#1c1916',
-          border: '1px solid rgba(217,182,90,0.14)',
-          maxHeight: '92vh',
-          display: 'flex',
-          flexDirection: 'column',
-        }}>
+    <Sheet title="Add to your calendar" subtitle="Live feeds. They update by themselves when the trip changes." onClose={onClose} wide>
+      {loading ? (
+        <div role="status" aria-label="Loading"><div className="hx-skel" style={{ height: 120, marginTop: 14 }} /><div className="hx-skel" style={{ height: 160, marginTop: 12 }} /></div>
+      ) : feeds ? (
+        <>
+          {!isObserver && <GoogleSync trip={trip} legs={allLegs} accoms={allAccoms} filter={filter} />}
 
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 flex-shrink-0">
-          <div>
-            <h2 className="font-display text-2xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>
-              Subscribe to Calendar
-            </h2>
-            <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>
-              Live feeds — update automatically when the trip changes
-            </p>
+          <FilterPanel filter={filter} travelers={travelersWithTravel} dirty={filterDirty} saving={savingFilter} onChange={updateFilter} onSave={saveFilter} />
+
+          <h3 className="hx-sh hx-sm">Your feed links</h3>
+          <FeedRow label="Combined" description="Plans and travel in one calendar. Best for most people." url={feeds.combined.url} />
+          <FeedRow label="Plans only" description="Day by day events" url={feeds.itinerary.url} />
+          <FeedRow label="Travel only" description="Flights, trains and stays" url={feeds.travel.url} />
+
+          <p className="hx-honest" style={{ marginTop: 12 }}>
+            <ArrowsClockwise className="hx-ic hx-s" weight="bold" style={{ verticalAlign: '-3px', marginRight: 6 }} />
+            Apple Calendar refreshes every hour. Google Calendar refreshes every 24 hours. That is a Google limit.
+          </p>
+
+          <h3 className="hx-sh hx-sm">How to subscribe</h3>
+          <Seg label="Calendar app" value={activePlatform} onChange={setActivePlatform}
+            options={PLATFORMS.map(p => ({ value: p.id, label: p.label, icon: <p.icon className="hx-ic hx-s" weight="bold" /> }))} />
+          <ol className="hx-steps" style={{ marginTop: 12, paddingLeft: 20, display: 'grid', gap: 8, color: 'var(--ink2)' }}>
+            {platform.steps.map((step, i) => <li key={i}>{step}</li>)}
+          </ol>
+
+          <div style={{ marginTop: 20 }}>
+            {!showRevoke ? (
+              <button type="button" className="hx-link" onClick={() => setShowRevoke(true)}>
+                <ArrowsClockwise className="hx-ic hx-s" weight="bold" />Reset feed links
+              </button>
+            ) : (
+              <div className="hx-banner hx-warn" role="alertdialog" aria-label="Reset feed links" style={{ flexDirection: 'column', alignItems: 'stretch', borderRadius: 14 }}>
+                <p style={{ display: 'flex', gap: 8 }}><Warning className="hx-ic" weight="bold" style={{ flex: 'none' }} />
+                  New URLs will be generated. Anyone subscribed with the old URLs will stop receiving updates and need to re-subscribe.</p>
+                <div className="hx-acts">
+                  <button type="button" className="hx-btn hx-pri" style={{ background: 'var(--ember)' }} onClick={handleRevoke} disabled={revoking} data-focus>{revoking ? 'Resetting…' : 'Reset URLs'}</button>
+                  <button type="button" className="hx-btn hx-sec" onClick={() => setShowRevoke(false)}>Cancel</button>
+                </div>
+              </div>
+            )}
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center"
-            style={{ background: 'rgba(255,255,255,0.06)' }}>
-            <X size={14} style={{ color: '#5a5248' }} />
-          </button>
-        </div>
-
-        <div className="overflow-y-auto flex-1 px-6 pb-8 space-y-6">
-
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="w-6 h-6 rounded-full border-2 animate-spin"
-                style={{ borderColor: 'rgba(217,182,90,0.2)', borderTopColor: '#D9B65A' }} />
-            </div>
-          ) : feeds ? (
-            <>
-              {!isObserver && (
-                <GoogleSync
-                  trip={trip}
-                  legs={allLegs}
-                  accoms={allAccoms}
-                  filter={filter}
-                />
-              )}
-
-              {/* Filter panel */}
-              <FilterPanel
-                filter={filter}
-                travelers={travelersWithTravel}
-                dirty={filterDirty}
-                saving={savingFilter}
-                onChange={updateFilter}
-                onSave={saveFilter}
-              />
-
-              {/* Feed URLs */}
-              <div className="space-y-3">
-                <p className="text-xs tracking-widest uppercase" style={{ color: '#5a5248' }}>Your Feed URLs</p>
-
-                <FeedRow
-                  label="Combined — everything"
-                  emoji="🗺️"
-                  description="Itinerary + travel in one calendar (recommended)"
-                  url={feeds.combined.url}
-                  accentColor="#8aab8e"
-                />
-                <FeedRow
-                  label="Itinerary only"
-                  emoji="📅"
-                  description="Day-by-day events"
-                  url={feeds.itinerary.url}
-                  accentColor="#D9B65A"
-                />
-                <FeedRow
-                  label="Travel details only"
-                  emoji="✈️"
-                  description="Journey legs & accommodation"
-                  url={feeds.travel.url}
-                  accentColor="#7a9ab5"
-                />
-              </div>
-
-              {/* Refresh note */}
-              <div className="flex items-start gap-3 px-4 py-3 rounded-xl"
-                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                <RefreshCw size={13} style={{ color: '#5a5248', flexShrink: 0, marginTop: 1 }} />
-                <p className="text-xs leading-relaxed" style={{ color: '#5a5248' }}>
-                  Apple Calendar refreshes every hour. Google Calendar refreshes every 24 hours — this is a hard Google limitation.
-                </p>
-              </div>
-
-              {/* Platform instructions */}
-              <div>
-                <p className="text-xs tracking-widest uppercase mb-3" style={{ color: '#5a5248' }}>
-                  How to subscribe
-                </p>
-                <div className="flex gap-2 mb-4">
-                  {PLATFORMS.map(p => (
-                    <button key={p.id} onClick={() => setActivePlatform(p.id)}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all flex-1 justify-center"
-                      style={{
-                        background: activePlatform === p.id ? 'rgba(217,182,90,0.15)' : 'rgba(255,255,255,0.03)',
-                        border: activePlatform === p.id ? '1px solid rgba(217,182,90,0.3)' : '1px solid rgba(255,255,255,0.06)',
-                        color: activePlatform === p.id ? '#D9B65A' : '#5a5248',
-                      }}>
-                      <span>{p.icon}</span>
-                      <span>{p.label.split(' ')[0]}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="rounded-xl px-4 py-4"
-                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                  <ol className="space-y-2.5">
-                    {platform.steps.map((step, i) => (
-                      <li key={i} className="flex items-start gap-3">
-                        <span className="text-xs flex-shrink-0 w-4 text-right mt-0.5"
-                          style={{ color: '#3d3830' }}>{i + 1}.</span>
-                        <span className="text-xs leading-relaxed" style={{ color: '#b5aea4' }}>{step}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              </div>
-
-              {/* Reset */}
-              <div>
-                {!showRevoke ? (
-                  <button onClick={() => setShowRevoke(true)}
-                    className="text-xs flex items-center gap-1.5"
-                    style={{ color: '#3d3830' }}>
-                    <RefreshCw size={10} />
-                    Reset feed URLs (revokes existing subscriptions)
-                  </button>
-                ) : (
-                  <div className="rounded-xl p-4 space-y-3"
-                    style={{ background: 'rgba(196,124,90,0.08)', border: '1px solid rgba(196,124,90,0.2)' }}>
-                    <div className="flex items-start gap-2">
-                      <AlertTriangle size={13} style={{ color: '#c47c5a', flexShrink: 0, marginTop: 1 }} />
-                      <p className="text-xs leading-relaxed" style={{ color: '#c47c5a' }}>
-                        New URLs will be generated. Anyone subscribed with old URLs will stop receiving updates and need to re-subscribe.
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <button onClick={handleRevoke} disabled={revoking}
-                        className="flex-1 py-2 rounded-xl text-xs font-medium"
-                        style={{ background: 'rgba(196,124,90,0.8)', color: '#fff' }}>
-                        {revoking ? 'Resetting…' : 'Reset URLs'}
-                      </button>
-                      <button onClick={() => setShowRevoke(false)}
-                        className="px-4 py-2 rounded-xl text-xs"
-                        style={{ color: '#5a5248', background: 'rgba(255,255,255,0.04)' }}>
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-center py-8" style={{ color: '#c47c5a' }}>
-              Failed to generate feed URLs. Check your connection and try again.
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
+        </>
+      ) : (
+        <p className="hx-err" role="alert" style={{ marginTop: 16 }}>Could not make feed links. Check your connection and try again.</p>
+      )}
+    </Sheet>
   )
 }
 
@@ -417,87 +269,50 @@ function GoogleSync({ trip, legs, accoms, filter }) {
   const isCurrent = !!current && pick === `${current.accountId}|${current.calendarId}`
 
   return (
-    <div className="rounded-xl overflow-hidden"
-      style={{ background: 'rgba(138,171,142,0.07)', border: '1px solid rgba(138,171,142,0.3)' }}>
-      <div className="px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-        <p className="text-sm font-medium flex items-center gap-1.5" style={{ color: '#d4cfc8' }}>
-          <CalendarPlus size={14} style={{ color: '#8aab8e' }} />Add to my Google Calendar
+    <section className="hx-card" style={{ marginTop: 14 }} aria-labelledby="gsync-h">
+      <h3 id="gsync-h" className="hx-sh hx-sm" style={{ marginTop: 0, display: 'flex', gap: 8, alignItems: 'center' }}>
+        <CalendarPlus className="hx-ic" weight="bold" style={{ color: 'var(--gold)' }} />Add to my Google Calendar
+      </h3>
+      <p className="hx-muted" style={{ marginTop: 4 }}>Uses the Google account you linked in Hive. No links to paste, and it updates whenever you open the trip.</p>
+      {!hasAccounts ? (
+        <p className="hx-muted" style={{ marginTop: 12 }}>
+          {problem || 'No Google account is linked yet. Link one in Hive under Settings, then come back here. The feed links below work in the meantime.'}
         </p>
-        <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>
-          Uses the Google account you linked in Hive. No URLs to paste, and it updates whenever you open the trip.
-        </p>
-      </div>
-      <div className="px-4 py-4 space-y-3">
-        {!hasAccounts ? (
-          <p className="text-xs leading-relaxed" style={{ color: '#b5aea4' }}>
-            {problem || 'No Google account is linked yet. Link one in Hive under Settings, then come back here. The feed URLs below work in the meantime.'}
-          </p>
-        ) : (
-          <>
-            {current && (
-              <p className="text-xs leading-relaxed rounded-lg px-3 py-2"
-                style={{ background: 'rgba(138,171,142,0.12)', color: '#b5cdb8' }}>
-                ✓ Already on {currentName ? `“${currentName.name}” (${currentName.email})` : 'your calendar'}
-                {autoOn && (!link || link.auto) ? ', kept up to date by automatic sync' : ''}. Nothing more to add.
-                Pick a different calendar below only if you want to move it.
-              </p>
-            )}
-            <select value={pick} onChange={e => setPick(e.target.value)}
-              className="w-full rounded-xl px-3 py-2.5 text-sm"
-              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#d4cfc8' }}>
+      ) : (
+        <>
+          {current && (
+            <p className="hx-okmsg" style={{ marginTop: 12 }}>
+              <Check className="hx-ic hx-s" weight="bold" />
+              <span>Already on {currentName ? `“${currentName.name}” (${currentName.email})` : 'your calendar'}
+                {autoOn && (!link || link.auto) ? ', kept up to date by automatic sync' : ''}. Nothing more to add. Pick a different calendar below only if you want to move it.</span>
+            </p>
+          )}
+          <div className="hx-fld">
+            <label htmlFor="gcal-pick">Calendar</label>
+            <select id="gcal-pick" value={pick} onChange={e => setPick(e.target.value)}>
               {accounts.map(a => (
                 <optgroup key={a.id} label={a.email}>
                   {a.calendars.map(c => <option key={c.id} value={`${a.id}|${c.id}`}>{c.name}{c.primary ? ' (main)' : ''}</option>)}
                 </optgroup>
               ))}
             </select>
-            <ToggleRow
-              label="Add the trip name as an all-day event"
-              description="The banner across every day of the trip. Turn off to add only the plans, flights and stays."
-              checked={includeTripName}
-              onChange={setIncludeTripName}
-            />
-            <button onClick={start} disabled={busy || !pick}
-              className="w-full py-2.5 rounded-xl text-sm font-medium transition-all active:scale-95"
-              style={{ background: busy ? '#3d3830' : 'linear-gradient(135deg, #8aab8e 0%, #6c9070 100%)', color: busy ? '#5a5248' : '#0a0908' }}>
-              {busy ? 'Working…' : current ? (isCurrent ? 'Update my calendar now' : 'Move to this calendar') : 'Add to my calendar'}
-            </button>
-            {link && (
-              <button onClick={stop} disabled={busy} className="text-xs" style={{ color: '#5a5248' }}>
-                Remove this trip from my calendar
-              </button>
-            )}
-          </>
-        )}
-        {done && <p className="text-xs" style={{ color: '#8aab8e' }}>{done}</p>}
-        {hasAccounts && problem && <p className="text-xs" style={{ color: '#c47c5a' }}>{problem}</p>}
-      </div>
-    </div>
+          </div>
+          <Switch checked={includeTripName} onChange={setIncludeTripName}
+            label="Add the trip name as an all-day event"
+            desc="The banner across every day of the trip. Turn off to add only the plans, flights and stays." />
+          <button type="button" className="hx-btn hx-pri hx-big" style={{ marginTop: 12 }} onClick={start} disabled={busy || !pick}>
+            {busy ? 'Working…' : current ? (isCurrent ? 'Update my calendar now' : 'Move to this calendar') : 'Add to my calendar'}
+          </button>
+          {link && <button type="button" className="hx-link hx-danger" onClick={stop} disabled={busy}>Remove this trip from my calendar</button>}
+        </>
+      )}
+      {done && <p className="hx-okmsg" role="status" style={{ marginTop: 10 }}>{done}</p>}
+      {hasAccounts && problem && <p className="hx-err" role="alert">{problem}</p>}
+    </section>
   )
 }
 
 // ─── Filter panel ─────────────────────────────────────────────────────────────
-
-function ToggleRow({ label, description, checked, onChange }) {
-  return (
-    <button onClick={() => onChange(!checked)}
-      className="w-full flex items-start gap-3 px-4 py-3 rounded-xl text-left transition-all"
-      style={{
-        background: checked ? 'rgba(217,182,90,0.08)' : 'rgba(255,255,255,0.03)',
-        border: checked ? '1px solid rgba(217,182,90,0.2)' : '1px solid rgba(255,255,255,0.06)',
-      }}>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm" style={{ color: checked ? '#d4cfc8' : '#b5aea4' }}>{label}</p>
-        {description && <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>{description}</p>}
-      </div>
-      <div className="w-9 h-5 rounded-full flex-shrink-0 mt-0.5 relative transition-all"
-        style={{ background: checked ? '#D9B65A' : 'rgba(255,255,255,0.1)' }}>
-        <div className="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all"
-          style={{ left: checked ? 'calc(100% - 18px)' : '2px' }} />
-      </div>
-    </button>
-  )
-}
 
 function FilterPanel({ filter, travelers, dirty, saving, onChange, onSave }) {
   const allIds = travelers.map(m => m.id)
@@ -505,99 +320,37 @@ function FilterPanel({ filter, travelers, dirty, saving, onChange, onSave }) {
   const isAll = filter.traveler_ids == null
   const selected = isAll ? new Set(allIds) : new Set(filter.traveler_ids || [])
 
-  function toggleTraveler(id) {
-    let next
-    if (isAll) {
-      next = allIds.filter(i => i !== id)
-    } else {
-      next = selected.has(id) ? [...selected].filter(i => i !== id) : [...selected, id]
-    }
-    // If user re-selects everyone, store null (means "all current and future").
-    if (next.length === allIds.length) {
-      onChange({ traveler_ids: null })
-    } else {
-      onChange({ traveler_ids: next })
-    }
-  }
-
   function selectAll() { onChange({ traveler_ids: null }) }
   function selectNone() { onChange({ traveler_ids: [] }) }
 
   return (
-    <div className="rounded-xl overflow-hidden"
-      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-      <div className="px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-        <p className="text-xs flex items-center gap-1.5" style={{ color: '#D9B65A' }}>
-          <Filter size={11} />Customize what's in your feed
-        </p>
-        <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>
-          Applies to all three feed URLs above.
-        </p>
-      </div>
-
-      <div className="px-4 py-4 space-y-3">
-
-        <ToggleRow
-          label="Include transport in itinerary"
-          description="Events tagged Transport (e.g. transfers planned in the day-to-day)."
-          checked={filter.include_transport_events !== false}
-          onChange={v => onChange({ include_transport_events: v })}
-        />
-
-        <ToggleRow
-          label="Only events that include me"
-          description="Hide itinerary events I'm not assigned to."
-          checked={!!filter.only_my_events}
-          onChange={v => onChange({ only_my_events: v })}
-        />
-
-        {travelers.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-2 mt-1">
-              <p className="text-xs flex items-center gap-1.5" style={{ color: '#5a5248' }}>
-                <Users size={10} />Whose travel details to include
-              </p>
-              <div className="flex gap-3">
-                <button onClick={selectAll} className="text-xs" style={{ color: '#D9B65A' }}>All</button>
-                <button onClick={selectNone} className="text-xs" style={{ color: '#5a5248' }}>None</button>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {travelers.map(m => {
-                const sel = selected.has(m.id)
-                return (
-                  <button key={m.id} onClick={() => toggleTraveler(m.id)}
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs transition-all"
-                    style={{
-                      background: sel ? 'rgba(217,182,90,0.15)' : 'rgba(255,255,255,0.04)',
-                      border: sel ? '1px solid rgba(217,182,90,0.35)' : '1px solid rgba(255,255,255,0.08)',
-                      color: sel ? '#D9B65A' : '#5a5248',
-                    }}>
-                    {m.full_name?.split(' ')[0]}
-                    {sel && <Check size={9} />}
-                  </button>
-                )
-              })}
-            </div>
-            {isAll && (
-              <p className="text-xs mt-2" style={{ color: '#3d3830' }}>
-                Includes any travelers added later.
-              </p>
-            )}
+    <section className="hx-card" style={{ marginTop: 14 }} aria-labelledby="filter-h">
+      <h3 id="filter-h" className="hx-sh hx-sm" style={{ marginTop: 0 }}>What is in your feed</h3>
+      <p className="hx-muted" style={{ marginTop: 4 }}>Applies to all three feed links below.</p>
+      <Switch checked={filter.include_transport_events !== false} onChange={v => onChange({ include_transport_events: v })}
+        label="Include transport" desc="Events tagged Transport, such as transfers planned in the day to day." />
+      <Switch checked={!!filter.only_my_events} onChange={v => onChange({ only_my_events: v })}
+        label="Only events that include me" desc="Hide events I am not assigned to." />
+      {travelers.length > 0 && (
+        <div>
+          <Chips multi label="Whose travel to include" value={[...selected]}
+            hint={isAll ? 'Includes any travelers added later.' : undefined}
+            onChange={ids => {
+              const next = ids
+              onChange({ traveler_ids: next.length === allIds.length ? null : next })
+            }}
+            options={travelers.map(m => ({ value: m.id, label: m.full_name?.split(' ')[0] || 'Traveler' }))} />
+          <div style={{ display: 'flex', gap: 16 }}>
+            <button type="button" className="hx-link" onClick={selectAll}>All</button>
+            <button type="button" className="hx-link" onClick={selectNone}>None</button>
           </div>
-        )}
-
-        {dirty && (
-          <button onClick={onSave} disabled={saving}
-            className="w-full py-2.5 rounded-xl text-xs font-medium mt-2 transition-all active:scale-95"
-            style={{
-              background: saving ? '#3d3830' : 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)',
-              color: saving ? '#5a5248' : '#0a0908',
-            }}>
-            {saving ? 'Saving…' : 'Apply to feed URLs'}
-          </button>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+      {dirty && (
+        <button type="button" className="hx-btn hx-pri hx-big" style={{ marginTop: 12 }} onClick={onSave} disabled={saving}>
+          {saving ? 'Saving…' : 'Apply to feed links'}
+        </button>
+      )}
+    </section>
   )
 }

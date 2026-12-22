@@ -16,6 +16,11 @@ import DayList from './DayList'
 import MonthView from './MonthView'
 import WxIcon from './WxIcon'
 import EventForm, { ConfirmDelete } from './EventForm'
+import { LegSheet, StaySheet } from './TravelSheets'
+import IdeaSheet from '../IdeaSheet'
+import FlightMap from '../FlightMap'
+import { isTrackable, toTrackableFlights } from '../../lib/flightTracking'
+import { canEditTravel } from '../../lib/travelWrite'
 import { EventView, TravelView, AddPicker, SortSheet, FreeSheet, ExportSheet } from './Sheets'
 
 const ASSIGNED_LABEL = (raw, members) => {
@@ -45,7 +50,7 @@ function useNow(ms = 30000) {
   return now
 }
 
-export default function PlanTab({ tripId, trip, members, user, observer, legs, accoms, eventFilter, refreshKey = 0, addSignal = 0, onGoTab, onOpenMore }) {
+export default function PlanTab({ tripId, trip, members, user, observer, legs, accoms, travelDetails = [], eventFilter, refreshKey = 0, addSignal = 0, onOpenMore, onTravelChanged }) {
   const toast = useToast()
   const now = useNow()
   const today = isoDay(new Date(now))
@@ -61,6 +66,16 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
   const [picked, setSel] = useState(null)
   const [sheet, setSheet] = useState(null)        // { type, ... }
   const [busy, setBusy] = useState(false)
+  const [datePoll, setDatePoll] = useState(null)   // an open date poll, if there is one
+
+  useEffect(() => {
+    if (observer) return
+    let off = false
+    getDocs(query(collection(db, 'date_polls'), where('trip_id', '==', tripId)))
+      .then(s => { if (!off) setDatePoll(s.docs.length ? { id: s.docs[0].id, ...s.docs[0].data() } : null) })
+      .catch(() => {})
+    return () => { off = true }
+  }, [tripId, observer, refreshKey])
 
   const load = useCallback(async () => {
     try {
@@ -285,7 +300,20 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
       onEdit={() => setSheet({ type: 'form', id: ev.id })} onDelete={() => setSheet({ type: 'delete', id: ev.id })} />
   } else if (sheet?.type === 'travel') {
     const it = sheetItem(sheet.id)
-    if (it) sheetEl = <TravelView item={it} members={members} hour12={hour12} canEdit={canEdit} onClose={close} onGoPeople={() => { close(); onGoTab('people') }} />
+    if (it) {
+      const isLeg = it.k === 'leg' || it.k === 'arr'
+      sheetEl = <TravelView item={it} members={members} hour12={hour12} canEdit={canEdit && canEditTravel(it.ref, user, observer)} onClose={close}
+        onEdit={() => setSheet({ type: isLeg ? 'leg' : 'stay', ref: it.ref })}
+        onTrack={isLeg && isTrackable(it.ref) ? () => setSheet({ type: 'track', ref: it.ref }) : undefined} />
+    }
+  } else if (sheet?.type === 'leg') {
+    sheetEl = <LegSheet tripId={tripId} trip={trip} user={user} members={members} leg={sheet.ref || null} travelDetails={travelDetails} onClose={close} onSaved={onTravelChanged} />
+  } else if (sheet?.type === 'stay') {
+    sheetEl = <StaySheet tripId={tripId} trip={trip} user={user} members={members} accom={sheet.ref || null} preDate={sel} onClose={close} onSaved={onTravelChanged} />
+  } else if (sheet?.type === 'idea') {
+    sheetEl = <IdeaSheet tripId={tripId} trip={trip} currentUser={user} onClose={close} onSaved={() => { toast('Idea added. See it on the Ideas tab.') }} />
+  } else if (sheet?.type === 'track') {
+    sheetEl = <FlightMap flights={toTrackableFlights([sheet.ref], { tripId, tripName: trip?.name, tripEmoji: trip?.cover_emoji })} focusFlight={sheet.ref.number} onClose={close} />
   } else if (sheet?.type === 'form') {
     const ev = sheet.id ? evById(sheet.id) : null
     sheetEl = <EventForm trip={trip} members={members} initial={ev} pre={sheet.pre} saving={busy} onCancel={close} onSave={d => saveEvent(d, ev)} />
@@ -296,11 +324,11 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
   } else if (sheet?.type === 'add') {
     sheetEl = <AddPicker pre={sheet.pre} selDay={sel} hour12={hour12} onClose={close}
       onEvent={() => setSheet({ type: 'form', id: null, pre: { date: sel, ...(sheet.pre || {}) } })}
-      onTravel={() => { close(); onGoTab('people') }} onStay={() => { close(); onGoTab('people') }}
-      onIdea={() => { close(); onGoTab('ideas') }} onAsk={() => { close(); onOpenMore('ask') }} />
+      onTravel={() => setSheet({ type: 'leg' })} onStay={() => setSheet({ type: 'stay' })}
+      onIdea={() => setSheet({ type: 'idea' })} onAsk={() => { close(); onOpenMore('ask') }} />
   } else if (sheet?.type === 'sort') {
     sheetEl = <SortSheet list={sorts} onClose={close} onPick={x => {
-      if (x.kind === 'stay') { setSel(x.date); close(); onGoTab('people') }
+      if (x.kind === 'stay') { setSel(x.date); setSheet({ type: 'stay' }) }
       else if (x.kind === 'book') { setSel(x.item.date); setSheet({ type: 'event', id: x.item.evId }) }
       else { setSel(x.a.date); setSheet({ type: 'form', id: x.a.evId }) }
     }} />
@@ -313,6 +341,13 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
 
   return (
     <>
+      {datePoll && canEdit && (
+        <button type="button" className="hx-noticeCard" onClick={() => onOpenMore('dates')}>
+          <span className="hx-ico"><CalendarCheck className="hx-ic" weight="bold" /></span>
+          <span><b>Date poll is open</b>Tap the days you are free so the group can pick dates.</span>
+          <CaretRight className="hx-ic hx-s" weight="bold" style={{ marginLeft: 'auto' }} />
+        </button>
+      )}
       {modeRow}
       {mode === 'month'
         ? <MonthView trip={trip} items={items} weather={weather} sel={sel} today={today} tempUnit={tempUnit} mineFn={mineFn}

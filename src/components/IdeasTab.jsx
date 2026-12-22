@@ -4,193 +4,87 @@ import {
   serverTimestamp, arrayUnion, arrayRemove,
 } from '../lib/store'
 import { db } from '../lib/firebase'
-import { logActivity, fieldDiff, fieldSummaryLines } from '../lib/activity'
+import { logActivity, fieldSummaryLines, undoActivity } from '../lib/activity'
 import { format } from 'date-fns'
 import {
-  Plus, ThumbsUp, MessageCircle, Trash2, X, Check, Send, ExternalLink,
-  Pencil, CalendarPlus, ChevronDown, ChevronUp, Archive, ArchiveRestore,
-} from 'lucide-react'
+  Plus, ArrowFatUp, ChatCircle, Trash, X, Check, PaperPlaneRight, ArrowSquareOut,
+  PencilSimple, CalendarPlus, Archive, ArrowCounterClockwise, Lightbulb, ChartBar,
+} from '@phosphor-icons/react'
+import Sheet from '../ui/Sheet'
+import { TextField } from '../ui/Fields'
+import { useToast } from '../ui/useToast'
+import IdeaSheet from './IdeaSheet'
+import { CATEGORIES, catOf, isCategory, IDEA_FIELDS, ideaLinks, linkLabel, formatWhen } from '../lib/ideas'
 
-// Ideas + Polls, unified. The idea board is the low-friction scratchpad where
-// anyone floats a place/activity and the group upvotes the best. When it's time
-// to actually decide, you bundle a few ideas into a poll ("A, B or C on
-// Saturday?") and everyone votes. Both live on one tab because they're two steps
-// of the same flow: dream it up, then decide.
-
-const CATEGORIES = [
-  { id: 'activity',      label: 'Activity',     emoji: '🎯' },
-  { id: 'food',          label: 'Food & Drink', emoji: '🍽️' },
-  { id: 'transport',     label: 'Transport',    emoji: '🚌' },
-  { id: 'accommodation', label: 'Stay',         emoji: '🏨' },
-  { id: 'note',          label: 'Note',         emoji: '📝' },
-]
-const catOf = id => CATEGORIES.find(c => c.id === id) || CATEGORIES[0]
-const isCategory = id => CATEGORIES.some(c => c.id === id)
-
-const BLANK = { title: '', note: '', links: [''], category: 'activity', date: '', time: '' }
-
-// Fields tracked in the change log for an idea.
-const IDEA_FIELDS = [
-  { key: 'title',    label: 'Title' },
-  { key: 'note',     label: 'Note' },
-  { key: 'category', label: 'Category', format: v => catOf(v).label },
-  { key: 'date',     label: 'Date' },
-  { key: 'time',     label: 'Time' },
-  { key: 'links',    label: 'Links', format: v => (Array.isArray(v) ? v.filter(Boolean).join(', ') : (v || '')) },
-]
-
-function ideaLinks(idea) {
-  if (Array.isArray(idea.links)) return idea.links.filter(Boolean)
-  if (idea.url) return [idea.url]
-  return []
-}
-
-function linkLabel(url) {
-  try { return new URL(url).hostname.replace(/^www\./, '') } catch { return 'Link' }
-}
+// Ideas + Polls on one tab: dream it up, then decide.
 
 export default function IdeasTab({
   tripId, trip = {}, days = [], members = [], currentUser,
   readOnly = false, onPollsChanged,
 }) {
-  // Ideas
-  const [ideas, setIdeas]         = useState([])
-  const [comments, setComments]   = useState({})   // ideaId -> [comment]
-  const [showForm, setShowForm]   = useState(false)
-  const [form, setForm]           = useState(BLANK)
-  const [saving, setSaving]       = useState(false)
+  const toast = useToast()
+  const [ideas, setIdeas] = useState([])
+  const [comments, setComments] = useState({})
+  const [loaded, setLoaded] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [ideaSheet, setIdeaSheet] = useState(null)       // null | 'new' | idea
   const [openThread, setOpenThread] = useState(null)
-  const [editingId, setEditingId] = useState(null)
-  const [editForm, setEditForm]   = useState(BLANK)
-  const [schedulingId, setSchedulingId] = useState(null)
-  const [addedId, setAddedId]     = useState(null)
+  const [scheduling, setScheduling] = useState(null)     // idea
+  const [saving, setSaving] = useState(false)
 
-  // Polls
-  const [polls, setPolls]         = useState([])
-  const [votes, setVotes]         = useState([])
-  const [expandedPoll, setExpandedPoll] = useState(null)
-  const [showPollForm, setShowPollForm] = useState(false)
-  const [editingPollId, setEditingPollId] = useState(null)
+  const [polls, setPolls] = useState([])
+  const [votes, setVotes] = useState([])
+  const [pollSheet, setPollSheet] = useState(null)       // null | 'new' | poll
+  const [confirmPoll, setConfirmPoll] = useState(null)
   const [showArchived, setShowArchived] = useState(false)
 
-  const activeIdeas   = ideas.filter(i => !i.archived)
+  const activeIdeas = ideas.filter(i => !i.archived)
   const archivedIdeas = ideas.filter(i => i.archived)
-
-  const nameOf = id =>
-    members.find(m => m.id === id)?.full_name?.split(' ')[0] || 'Someone'
+  const nameOf = id => members.find(m => m.id === id)?.full_name?.split(' ')[0] || 'Someone'
 
   const [reloadIdeasVersion, reloadIdeas] = useReducer(v => v + 1, 0)
-
   useEffect(() => {
     ;(async () => {
-      const [ideaSnap, commentSnap] = await Promise.all([
-        getDocs(query(collection(db, 'brainstorm_ideas'),    where('trip_id', '==', tripId))),
-        getDocs(query(collection(db, 'brainstorm_comments'), where('trip_id', '==', tripId))),
-      ])
-      const list = ideaSnap.docs.map(d => ({ id: d.id, ...d.data() }))
-      list.sort((a, b) =>
-        (b.liked_by?.length || 0) - (a.liked_by?.length || 0) ||
-        (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0)
-      )
-      const byIdea = {}
-      commentSnap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (a.created_at?.seconds || 0) - (b.created_at?.seconds || 0))
-        .forEach(c => { (byIdea[c.idea_id] ||= []).push(c) })
-      setIdeas(list)
-      setComments(byIdea)
+      try {
+        const [ideaSnap, commentSnap] = await Promise.all([
+          getDocs(query(collection(db, 'brainstorm_ideas'), where('trip_id', '==', tripId))),
+          getDocs(query(collection(db, 'brainstorm_comments'), where('trip_id', '==', tripId))),
+        ])
+        const list = ideaSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+        list.sort((a, b) =>
+          (b.liked_by?.length || 0) - (a.liked_by?.length || 0) ||
+          (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0))
+        const byIdea = {}
+        commentSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (a.created_at?.seconds || 0) - (b.created_at?.seconds || 0))
+          .forEach(c => { (byIdea[c.idea_id] ||= []).push(c) })
+        setIdeas(list); setComments(byIdea); setLoadError('')
+      } catch { setLoadError('Could not load ideas.') }
+      setLoaded(true)
     })()
   }, [tripId, reloadIdeasVersion])
 
   const [reloadPollsVersion, reloadPolls] = useReducer(v => v + 1, 0)
-
   useEffect(() => {
     ;(async () => {
-      const [pollSnap, voteSnap] = await Promise.all([
-        getDocs(query(collection(db, 'polls'), where('trip_id', '==', tripId))),
-        getDocs(query(collection(db, 'poll_votes'), where('trip_id', '==', tripId))),
-      ])
-      const pollList = pollSnap.docs.map(d => ({ id: d.id, ...d.data() }))
-      const withOptions = await Promise.all(pollList.map(async poll => {
-        const optSnap = await getDocs(query(collection(db, 'poll_options'), where('poll_id', '==', poll.id)))
-        return { ...poll, poll_options: optSnap.docs.map(d => ({ id: d.id, ...d.data() })) }
-      }))
-      withOptions.sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0))
-      setPolls(withOptions)
-      setVotes(voteSnap.docs.map(d => ({ id: d.id, ...d.data() })))
+      try {
+        const [pollSnap, voteSnap] = await Promise.all([
+          getDocs(query(collection(db, 'polls'), where('trip_id', '==', tripId))),
+          getDocs(query(collection(db, 'poll_votes'), where('trip_id', '==', tripId))),
+        ])
+        const pollList = pollSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+        const withOptions = await Promise.all(pollList.map(async poll => {
+          const optSnap = await getDocs(query(collection(db, 'poll_options'), where('poll_id', '==', poll.id)))
+          return { ...poll, poll_options: optSnap.docs.map(d => ({ id: d.id, ...d.data() })) }
+        }))
+        withOptions.sort((a, b) => (b.created_at?.seconds || 0) - (a.created_at?.seconds || 0))
+        setPolls(withOptions)
+        setVotes(voteSnap.docs.map(d => ({ id: d.id, ...d.data() })))
+      } catch { /* polls stay as they were */ }
     })()
   }, [tripId, reloadPollsVersion])
 
   // ── Ideas data ────────────────────────────────────────────────────────────
-
-  async function addIdea() {
-    if (!form.title.trim()) return
-    setSaving(true)
-    const payload = {
-      trip_id: tripId,
-      title: form.title.trim(),
-      note: form.note.trim(),
-      links: form.links.map(l => l.trim()).filter(Boolean),
-      url: '',
-      category: form.category,
-      date: form.date || '',
-      time: form.time || '',
-      created_by: currentUser.id,
-      liked_by: [currentUser.id],
-      created_at: serverTimestamp(),
-    }
-    const ref = await addDoc(collection(db, 'brainstorm_ideas'), payload)
-    await logActivity(tripId, currentUser, {
-      action: 'create', entity: 'idea',
-      summary: `Floated the idea “${payload.title}”`,
-      details: fieldSummaryLines(payload, IDEA_FIELDS),
-      undo: { ops: [{ op: 'delete', collection: 'brainstorm_ideas', docId: ref.id }] },
-    })
-    setForm(BLANK); setShowForm(false); setSaving(false); reloadIdeas()
-  }
-
-  function startEdit(idea) {
-    const links = ideaLinks(idea)
-    setEditForm({
-      title: idea.title || '',
-      note: idea.note || '',
-      links: links.length ? links : [''],
-      category: isCategory(idea.category) ? idea.category : 'activity',
-      date: idea.date || '',
-      time: idea.time || '',
-    })
-    setEditingId(idea.id)
-    setShowForm(false)
-    setOpenThread(null)
-    setSchedulingId(null)
-  }
-
-  async function saveEdit() {
-    if (!editForm.title.trim()) return
-    const before = ideas.find(i => i.id === editingId)
-    setSaving(true)
-    const after = {
-      title: editForm.title.trim(),
-      note: editForm.note.trim(),
-      links: editForm.links.map(l => l.trim()).filter(Boolean),
-      category: editForm.category,
-      date: editForm.date || '',
-      time: editForm.time || '',
-    }
-    await updateDoc(doc(db, 'brainstorm_ideas', editingId), {
-      ...after, url: '', updated_at: serverTimestamp(),
-    })
-    const { lines, prev } = fieldDiff(before, after, IDEA_FIELDS)
-    if (lines.length) {
-      await logActivity(tripId, currentUser, {
-        action: 'update', entity: 'idea',
-        summary: `Edited the idea “${after.title}”`,
-        details: lines,
-        undo: { ops: [{ op: 'update', collection: 'brainstorm_ideas', docId: editingId, data: prev }] },
-      })
-    }
-    setEditingId(null); setSaving(false); reloadIdeas()
-  }
 
   async function toggleLike(idea) {
     const mine = idea.liked_by?.includes(currentUser.id)
@@ -220,7 +114,7 @@ export default function IdeasTab({
       const { id: cid, ...cData } = c
       ops.push({ op: 'set', collection: 'brainstorm_comments', docId: cid, data: cData })
     })
-    await logActivity(tripId, currentUser, {
+    const logId = await logActivity(tripId, currentUser, {
       action: 'delete', entity: 'idea',
       summary: `Deleted the idea “${before?.title || 'idea'}”`,
       details: [
@@ -230,6 +124,7 @@ export default function IdeasTab({
       undo: ops.length ? { ops } : null,
     })
     reloadIdeas()
+    return { logId, ops }
   }
 
   // Archiving tucks an idea away without losing its votes or comments. Any
@@ -267,9 +162,9 @@ export default function IdeasTab({
       details: [`Day: ${date}`, ...(time ? [`Time: ${time}`] : []), 'From an idea'],
       undo: { ops: [{ op: 'delete', collection: 'itinerary_events', docId: ref.id }] },
     })
-    setSchedulingId(null)
-    setAddedId(idea.id)
-    setTimeout(() => setAddedId(prev => (prev === idea.id ? null : prev)), 2500)
+    setScheduling(null)
+    toast('Added to the plan')
+    onPollsChanged?.()
   }
 
   async function addComment(ideaId, text) {
@@ -318,7 +213,7 @@ export default function IdeasTab({
         ],
       },
     })
-    setShowPollForm(false); setSaving(false)
+    setPollSheet(null); setSaving(false)
     reloadPolls(); onPollsChanged?.()
   }
 
@@ -384,7 +279,7 @@ export default function IdeasTab({
         ] },
       })
     }
-    setEditingPollId(null); setSaving(false)
+    setPollSheet(null); setSaving(false)
     reloadPolls(); onPollsChanged?.()
   }
 
@@ -423,347 +318,234 @@ export default function IdeasTab({
   }
 
   return (
-    <div className="px-6 pt-4 space-y-4">
-      {/* ── Action buttons ── */}
-      {!readOnly && (
-        <div className="flex gap-2">
-          <button onClick={() => { setShowForm(v => !v); setEditingId(null); setShowPollForm(false) }}
-            className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm"
-            style={{ background: 'rgba(217,182,90,0.08)', border: '1px dashed rgba(217,182,90,0.25)', color: '#D9B65A' }}>
-            <Plus size={14} />Float an Idea
-          </button>
-          <button onClick={() => { setShowPollForm(v => !v); setShowForm(false); setEditingId(null) }}
-            className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm"
-            style={{ background: 'rgba(122,154,181,0.08)', border: '1px dashed rgba(122,154,181,0.3)', color: '#7a9ab5' }}>
-            <span>🗳️</span>Create a Poll
-          </button>
+    <div>
+      <div className="hx-sectHead">
+        <h2>Ideas</h2>
+        {!readOnly && (
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="hx-btn hx-sec hx-sm" onClick={() => setPollSheet('new')}>
+              <ChartBar className="hx-ic" weight="bold" />Poll
+            </button>
+            <button type="button" className="hx-btn hx-pri hx-sm" onClick={() => setIdeaSheet('new')}>
+              <Plus className="hx-ic" weight="bold" />Idea
+            </button>
+          </div>
+        )}
+      </div>
+
+      {!loaded && <div role="status" aria-label="Loading ideas"><div className="hx-skel" style={{ height: 120, marginTop: 14 }} /><div className="hx-skel" style={{ height: 120, marginTop: 12 }} /></div>}
+      {loadError && (
+        <div className="hx-banner hx-err2" role="alert" style={{ marginTop: 14 }}>
+          <span>{loadError}</span>
+          <button type="button" className="hx-btn hx-sec hx-sm" onClick={reloadIdeas}>Try again</button>
         </div>
       )}
 
-      {showForm && !readOnly && (
-        <IdeaForm
-          form={form} setForm={setForm} saving={saving} trip={trip} mode="add"
-          onSave={addIdea}
-          onCancel={() => { setShowForm(false); setForm(BLANK) }}
-        />
-      )}
-
-      {showPollForm && !readOnly && (
-        <PollForm
-          ideas={activeIdeas} trip={trip} days={days} saving={saving}
-          onSave={createPoll}
-          onCancel={() => setShowPollForm(false)}
-        />
-      )}
-
-      {/* ── Active polls ── */}
       {polls.length > 0 && (
-        <div className="space-y-3">
-          <p className="text-xs tracking-widest uppercase pt-1" style={{ color: '#5a5248' }}>Polls · Decide</p>
-          {polls.map(poll => editingPollId === poll.id && !readOnly ? (
-            <PollForm
-              key={poll.id} poll={poll} votes={votes}
-              ideas={ideas} trip={trip} days={days} saving={saving}
-              onSave={data => updatePoll(poll, data)}
-              onCancel={() => setEditingPollId(null)}
-            />
-          ) : (
-            <PollCard
-              key={poll.id} poll={poll} votes={votes} currentUser={currentUser}
-              expanded={expandedPoll === poll.id} readOnly={readOnly}
-              onToggle={() => setExpandedPoll(expandedPoll === poll.id ? null : poll.id)}
+        <>
+          <h3 className="hx-sh hx-sm">Polls</h3>
+          {polls.map(poll => (
+            <PollCard key={poll.id} poll={poll} votes={votes} currentUser={currentUser} readOnly={readOnly}
               onVote={optId => vote(poll.id, optId)}
-              onEdit={() => { setEditingPollId(poll.id); setShowPollForm(false); setShowForm(false); setEditingId(null) }}
-              onDelete={() => deletePoll(poll)}
-            />
+              onEdit={() => setPollSheet(poll)}
+              onDelete={() => setConfirmPoll(poll)} />
+          ))}
+        </>
+      )}
+
+      {loaded && (ideas.length > 0 || polls.length > 0) && <h3 className="hx-sh hx-sm">Brainstorm</h3>}
+
+      {loaded && activeIdeas.length === 0 && (
+        <div className="hx-empty">
+          <Lightbulb className="hx-ic" weight="bold" style={{ width: 44, height: 44, margin: '0 auto 12px', color: 'var(--gold)' }} />
+          <h2>{archivedIdeas.length ? 'No open ideas' : 'No ideas yet'}</h2>
+          <p>Toss out places, activities, or anything you are dreaming up. Upvote the best, then bundle them into a poll to decide.</p>
+          {!readOnly && <button type="button" className="hx-btn hx-pri" onClick={() => setIdeaSheet('new')}><Plus className="hx-ic" weight="bold" />Add an idea</button>}
+        </div>
+      )}
+
+      {activeIdeas.map(idea => {
+        const cat = catOf(idea.category)
+        const liked = idea.liked_by?.includes(currentUser.id)
+        const likes = idea.liked_by?.length || 0
+        const thread = comments[idea.id] || []
+        const canEdit = idea.created_by === currentUser.id && !readOnly
+        const open = openThread === idea.id
+        return (
+          <article key={idea.id} className="hx-idea">
+            <div className="hx-meta" style={{ marginTop: 0 }}>
+              <span>{cat.label}</span>
+              {idea.date && <span>· {formatWhen(idea.date, idea.time)}</span>}
+            </div>
+            <h3 style={{ marginTop: 4 }}>{idea.title}</h3>
+            {idea.note && <p style={{ marginTop: 6, color: 'var(--ink2)', whiteSpace: 'pre-wrap' }}>{idea.note}</p>}
+            {ideaLinks(idea).length > 0 && (
+              <div className="hx-links" style={{ display: 'flex', flexWrap: 'wrap', gap: '0 16px', marginTop: 6 }}>
+                {ideaLinks(idea).map((url, i) => (
+                  <a key={i} href={url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--gold-hi)', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, fontWeight: 600 }}>
+                    <ArrowSquareOut className="hx-ic hx-s" weight="bold" />{linkLabel(url)}
+                  </a>
+                ))}
+              </div>
+            )}
+            <p className="hx-tiny" style={{ marginTop: 8 }}>Suggested by {nameOf(idea.created_by)}</p>
+            <div className="hx-row2">
+              <button type="button" className="hx-btn hx-sm hx-sec" aria-pressed={liked} disabled={readOnly}
+                style={liked ? { background: 'var(--foil)', color: 'var(--dk)', boxShadow: 'none' } : undefined}
+                aria-label={`${liked ? 'Remove your upvote' : 'Upvote'}. ${likes} upvotes`}
+                onClick={() => toggleLike(idea)}>
+                <ArrowFatUp className="hx-ic" weight={liked ? 'fill' : 'bold'} />{likes}
+              </button>
+              <button type="button" className="hx-btn hx-sm hx-sec" aria-expanded={open} onClick={() => setOpenThread(open ? null : idea.id)}>
+                <ChatCircle className="hx-ic" weight="bold" />{thread.length ? `${thread.length} ${thread.length === 1 ? 'comment' : 'comments'}` : 'Comment'}
+              </button>
+              {!readOnly && (
+                <button type="button" className="hx-btn hx-sm hx-sec" onClick={() => setScheduling(idea)}>
+                  <CalendarPlus className="hx-ic" weight="bold" />Add to trip
+                </button>
+              )}
+              {!readOnly && (
+                <span style={{ marginLeft: 'auto', display: 'flex', gap: 2 }}>
+                  {canEdit && <button type="button" className="hx-nb" aria-label={`Edit ${idea.title}`} onClick={() => setIdeaSheet(idea)}><PencilSimple className="hx-ic hx-s" weight="bold" /></button>}
+                  <button type="button" className="hx-nb" aria-label={`Archive ${idea.title}`} onClick={() => setArchived(idea, true)}><Archive className="hx-ic hx-s" weight="bold" /></button>
+                  {canEdit && <button type="button" className="hx-nb" style={{ color: 'var(--ember)' }} aria-label={`Delete ${idea.title}`} onClick={() => confirmDelete(idea)}><Trash className="hx-ic hx-s" weight="bold" /></button>}
+                </span>
+              )}
+            </div>
+            {open && (
+              <Thread thread={thread} nameOf={nameOf} currentUserId={currentUser.id} readOnly={readOnly}
+                onAdd={text => addComment(idea.id, text)} onDelete={deleteComment} />
+            )}
+          </article>
+        )
+      })}
+
+      {archivedIdeas.length > 0 && (
+        <div style={{ marginTop: 20 }}>
+          <button type="button" className="hx-link" aria-expanded={showArchived} onClick={() => setShowArchived(s => !s)}>
+            <Archive className="hx-ic hx-s" weight="bold" />{showArchived ? 'Hide' : 'Show'} archived ({archivedIdeas.length})
+          </button>
+          {showArchived && archivedIdeas.map(idea => (
+            <div key={idea.id} className="hx-person" style={{ marginTop: 8 }}>
+              <div className="hx-grow">
+                <b>{idea.title}</b>
+                <span>{catOf(idea.category).label} · {idea.liked_by?.length || 0} {(idea.liked_by?.length || 0) === 1 ? 'upvote' : 'upvotes'} · by {nameOf(idea.created_by)}</span>
+              </div>
+              {!readOnly && (
+                <button type="button" className="hx-btn hx-sm hx-sec" onClick={() => setArchived(idea, false)}>
+                  <ArrowCounterClockwise className="hx-ic" weight="bold" />Restore
+                </button>
+              )}
+              {idea.created_by === currentUser.id && !readOnly && (
+                <button type="button" className="hx-nb" style={{ color: 'var(--ember)' }} aria-label={`Delete ${idea.title}`} onClick={() => confirmDelete(idea)}>
+                  <Trash className="hx-ic hx-s" weight="bold" />
+                </button>
+              )}
+            </div>
           ))}
         </div>
       )}
 
-      {/* ── Idea board ── */}
-      {(ideas.length > 0 || polls.length > 0) && (
-        <p className="text-xs tracking-widest uppercase pt-2" style={{ color: '#5a5248' }}>Ideas · Brainstorm</p>
+      {ideaSheet && !readOnly && (
+        <IdeaSheet tripId={tripId} trip={trip} currentUser={currentUser}
+          idea={ideaSheet === 'new' ? null : ideaSheet}
+          onClose={() => setIdeaSheet(null)} onSaved={reloadIdeas} />
       )}
-
-      {activeIdeas.length === 0 && !showForm && (
-        <div className="text-center py-16 fade-in">
-          <div className="text-5xl mb-4">💭</div>
-          <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>
-            {archivedIdeas.length ? 'No open ideas' : 'No ideas yet'}
-          </p>
-          <p className="text-sm mt-2" style={{ color: '#5a5248' }}>
-            Toss out places, activities, or anything you're dreaming up — upvote the best, then bundle them into a poll to decide.
-          </p>
-        </div>
+      {pollSheet && !readOnly && (
+        <PollSheet poll={pollSheet === 'new' ? null : pollSheet} votes={votes} ideas={ideas} trip={trip} saving={saving}
+          onSave={data => pollSheet === 'new' ? createPoll(data) : updatePoll(pollSheet, data)}
+          onClose={() => setPollSheet(null)} />
       )}
-
-      <div className="grid gap-3">
-        {activeIdeas.map(idea => {
-          if (editingId === idea.id && !readOnly) {
-            return (
-              <IdeaForm
-                key={idea.id}
-                form={editForm} setForm={setEditForm} saving={saving} trip={trip} mode="edit"
-                onSave={saveEdit}
-                onCancel={() => setEditingId(null)}
-              />
-            )
-          }
-
-          const cat      = catOf(idea.category)
-          const liked    = idea.liked_by?.includes(currentUser.id)
-          const likes    = idea.liked_by?.length || 0
-          const thread   = comments[idea.id] || []
-          const canEdit  = idea.created_by === currentUser.id && !readOnly
-          const open     = openThread === idea.id
-          const scheduling = schedulingId === idea.id
-          const justAdded  = addedId === idea.id
-
-          return (
-            <div key={idea.id} className="glass rounded-2xl p-5 fade-in">
-              <div className="flex items-start gap-4">
-                <button onClick={() => toggleLike(idea)} disabled={readOnly}
-                  className="flex flex-col items-center justify-center rounded-xl px-3 py-2 flex-shrink-0 transition-all active:scale-95"
-                  style={{
-                    minWidth: 48,
-                    background: liked ? 'rgba(217,182,90,0.15)' : 'rgba(255,255,255,0.04)',
-                    border: `1px solid ${liked ? 'rgba(217,182,90,0.35)' : 'rgba(255,255,255,0.06)'}`,
-                    color: liked ? '#D9B65A' : '#5a5248',
-                  }}
-                  title={liked ? 'Remove your vote' : 'Upvote this idea'}>
-                  <ThumbsUp size={14} />
-                  <span className="text-xs font-semibold mt-1">{likes}</span>
-                </button>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                        <span className="text-xs px-2 py-0.5 rounded-full"
-                          style={{ background: 'rgba(255,255,255,0.05)', color: '#8a7f70' }}>
-                          {cat.emoji} {cat.label}
-                        </span>
-                        {idea.date && (
-                          <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full"
-                            style={{ background: 'rgba(122,154,181,0.12)', color: '#7a9ab5' }}>
-                            <CalendarPlus size={10} />{formatWhen(idea.date, idea.time)}
-                          </span>
-                        )}
-                      </div>
-                      <p className="font-medium text-sm" style={{ color: '#d4cfc8' }}>{idea.title}</p>
-                      {idea.note && (
-                        <p className="text-xs mt-1.5 whitespace-pre-wrap" style={{ color: '#5a5248' }}>{idea.note}</p>
-                      )}
-                      {ideaLinks(idea).length > 0 && (
-                        <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
-                          {ideaLinks(idea).map((url, i) => (
-                            <a key={i} href={url} target="_blank" rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs max-w-full" style={{ color: '#7a9ab5' }}>
-                              <ExternalLink size={11} className="flex-shrink-0" />
-                              <span className="truncate">{linkLabel(url)}</span>
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                      <p className="text-xs mt-2" style={{ color: '#3d3830' }}>
-                        Suggested by {nameOf(idea.created_by)}
-                      </p>
-                    </div>
-                    {!readOnly && (
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        {canEdit && (
-                          <button onClick={() => startEdit(idea)} style={{ color: '#7a9ab5' }} title="Edit">
-                            <Pencil size={12} />
-                          </button>
-                        )}
-                        <button onClick={() => setArchived(idea, true)} style={{ color: '#8a7f70' }} title="Archive">
-                          <Archive size={12} />
-                        </button>
-                        {canEdit && (
-                          <button onClick={() => deleteIdea(idea.id)} style={{ color: '#c47c5a' }} title="Delete">
-                            <Trash2 size={12} />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-4 mt-3">
-                    <button onClick={() => setOpenThread(open ? null : idea.id)}
-                      className="flex items-center gap-1.5 text-xs" style={{ color: '#5a5248' }}>
-                      <MessageCircle size={12} />
-                      {thread.length ? `${thread.length} comment${thread.length !== 1 ? 's' : ''}` : 'Comment'}
-                    </button>
-                    {!readOnly && (
-                      <button
-                        onClick={() => { setSchedulingId(scheduling ? null : idea.id); setOpenThread(null) }}
-                        className="flex items-center gap-1.5 text-xs"
-                        style={{ color: justAdded ? '#8aab8e' : scheduling ? '#D9B65A' : '#5a5248' }}
-                        title="Add this idea to the itinerary">
-                        {justAdded ? <><Check size={12} />Added to trip</> : <><CalendarPlus size={12} />Add to trip</>}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {scheduling && !readOnly && (
-                <AddToTripRow
-                  idea={idea} trip={trip} days={days}
-                  onAdd={(date, time) => addToTrip(idea, date, time)}
-                  onCancel={() => setSchedulingId(null)}
-                />
-              )}
-
-              {open && (
-                <Thread
-                  thread={thread} nameOf={nameOf} currentUserId={currentUser.id} readOnly={readOnly}
-                  onAdd={text => addComment(idea.id, text)}
-                  onDelete={deleteComment}
-                />
-              )}
-            </div>
-          )
-        })}
-      </div>
-
-      {/* ── Archived ideas (collapsed by default) ── */}
-      {archivedIdeas.length > 0 && (
-        <div className="pb-4">
-          <button onClick={() => setShowArchived(s => !s)}
-            className="w-full flex items-center justify-between py-2" aria-expanded={showArchived}>
-            <span className="flex items-center gap-1.5 text-xs tracking-widest uppercase" style={{ color: '#5a5248' }}>
-              <Archive size={11} />Archived <span style={{ color: '#3d3830' }}>· {archivedIdeas.length}</span>
-            </span>
-            {showArchived ? <ChevronUp size={14} style={{ color: '#5a5248' }} /> : <ChevronDown size={14} style={{ color: '#5a5248' }} />}
-          </button>
-          {showArchived && (
-            <div className="space-y-2 mt-2 slide-up">
-              {archivedIdeas.map(idea => (
-                <div key={idea.id} className="rounded-xl px-4 py-3 flex items-center gap-3"
-                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                  <span className="text-sm flex-shrink-0">{catOf(idea.category).emoji}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm truncate" style={{ color: '#8a7f70' }}>{idea.title}</p>
-                    <p className="text-xs" style={{ color: '#3d3830' }}>
-                      {idea.liked_by?.length || 0} upvote{(idea.liked_by?.length || 0) !== 1 ? 's' : ''} · by {nameOf(idea.created_by)}
-                    </p>
-                  </div>
-                  {!readOnly && (
-                    <button onClick={() => setArchived(idea, false)}
-                      className="flex items-center gap-1 text-xs flex-shrink-0" style={{ color: '#7a9ab5' }} title="Restore">
-                      <ArchiveRestore size={12} />Restore
-                    </button>
-                  )}
-                  {idea.created_by === currentUser.id && !readOnly && (
-                    <button onClick={() => deleteIdea(idea.id)} style={{ color: '#c47c5a' }} title="Delete">
-                      <Trash2 size={12} />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+      {scheduling && !readOnly && (
+        <AddToTripSheet idea={scheduling} trip={trip} days={days}
+          onAdd={(date, time) => addToTrip(scheduling, date, time)} onClose={() => setScheduling(null)} />
       )}
-    </div>
-  )
-}
-
-// ── Poll card ──────────────────────────────────────────────────────────────────
-function PollCard({ poll, votes, currentUser, expanded, readOnly, onToggle, onVote, onEdit, onDelete }) {
-  const pollVotes = votes.filter(v => v.poll_id === poll.id)
-  const myVote    = pollVotes.find(v => v.user_id === currentUser.id)
-  const total     = pollVotes.length
-  const canManage = poll.created_by === currentUser.id && !readOnly
-  const dayLabel  = poll.day ? formatWhen(poll.day, '') : ''
-
-  return (
-    <div className="glass rounded-2xl overflow-hidden fade-in"
-      style={{ border: '1px solid rgba(122,154,181,0.18)' }}>
-      <div className="w-full px-5 py-4 flex items-start justify-between gap-3">
-        <button onClick={onToggle} className="flex-1 text-left min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(122,154,181,0.15)', color: '#7a9ab5' }}>🗳️ Poll</span>
-            {dayLabel && (
-              <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full"
-                style={{ background: 'rgba(122,154,181,0.12)', color: '#7a9ab5' }}>
-                <CalendarPlus size={10} />{dayLabel}
-              </span>
-            )}
+      {confirmPoll && (
+        <Sheet title="Delete this poll?" onClose={() => setConfirmPoll(null)}>
+          <p className="hx-muted" style={{ marginTop: 12 }}>“{confirmPoll.question}” and everyone's votes will be removed. You can undo this from History.</p>
+          <div className="hx-acts">
+            <button type="button" className="hx-btn hx-pri" style={{ background: 'var(--ember)' }} data-focus
+              onClick={async () => { const p = confirmPoll; setConfirmPoll(null); await deletePoll(p); toast('Poll deleted') }}>
+              <Trash className="hx-ic" weight="bold" />Delete poll
+            </button>
+            <button type="button" className="hx-btn hx-sec" onClick={() => setConfirmPoll(null)}>Keep it</button>
           </div>
-          <p className="font-display text-lg font-light leading-tight mt-1.5" style={{ color: '#f2ede6' }}>{poll.question}</p>
-          <p className="text-xs mt-1" style={{ color: '#5a5248' }}>{total} vote{total !== 1 ? 's' : ''}{myVote ? ' · voted' : ' · tap to vote'}</p>
-        </button>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {canManage && (
-            <>
-              <button onClick={onEdit} style={{ color: '#7a9ab5' }} title="Edit poll"><Pencil size={13} /></button>
-              <button onClick={onDelete} style={{ color: '#c47c5a' }} title="Delete poll"><Trash2 size={13} /></button>
-            </>
-          )}
-          <button onClick={onToggle} style={{ color: '#5a5248' }}>
-            {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          </button>
-        </div>
-      </div>
-      {expanded && (
-        <div className="px-5 pb-5 space-y-2 slide-up">
-          {poll.poll_options?.map(option => {
-            const optVotes  = pollVotes.filter(v => v.option_id === option.id).length
-            const pct       = total ? Math.round((optVotes / total) * 100) : 0
-            const isMyVote  = myVote?.option_id === option.id
-            return (
-              <button key={option.id} onClick={() => !readOnly && onVote(option.id)} disabled={readOnly}
-                className="w-full text-left rounded-xl p-3 transition-all active:scale-98 relative overflow-hidden"
-                style={{ background: isMyVote ? 'rgba(217,182,90,0.12)' : 'rgba(255,255,255,0.03)', border: isMyVote ? '1px solid rgba(217,182,90,0.3)' : '1px solid rgba(255,255,255,0.05)' }}>
-                <div className="absolute inset-y-0 left-0 rounded-xl transition-all duration-500" style={{ width: `${pct}%`, background: 'rgba(217,182,90,0.06)' }} />
-                <div className="relative flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {isMyVote && <Check size={12} style={{ color: '#D9B65A' }} />}
-                    {option.idea_id && <span title="From an idea" style={{ fontSize: 11 }}>💡</span>}
-                    <span className="text-sm" style={{ color: isMyVote ? '#D9B65A' : '#d4cfc8' }}>{option.text}</span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-sm font-medium" style={{ color: isMyVote ? '#D9B65A' : '#5a5248' }}>{pct}%</span>
-                    <span className="text-xs ml-1" style={{ color: '#5a5248' }}>({optVotes})</span>
-                  </div>
-                </div>
-              </button>
-            )
-          })}
-        </div>
+        </Sheet>
       )}
     </div>
   )
+
+  // Delete with an Undo toast (the change log has the same undo).
+  async function confirmDelete(idea) {
+    const res = await deleteIdea(idea.id)
+    toast('Idea deleted', res?.ops?.length ? { undo: async () => { await undoActivity({ id: res.logId, undo: { ops: res.ops } }); reloadIdeas() } } : undefined)
+  }
 }
 
-// ── Poll builder — bundle ideas (and/or free text) into a poll ──────────────────
-// With `poll`, edits that poll: its existing options keep their ids (so their
-// votes survive a rename) and anything unticked or cleared is removed.
-function PollForm({ poll, votes = [], ideas, trip, days, saving, onSave, onCancel }) {
-  const editing   = !!poll
-  const oldOptions = poll?.poll_options || []
-  const ideaIds   = new Set(ideas.map(i => i.id))
-  // Existing options that came from a still-present idea, keyed by idea id.
-  const optionByIdea = Object.fromEntries(
-    oldOptions.filter(o => o.idea_id && ideaIds.has(o.idea_id)).map(o => [o.idea_id, o])
+// ── Poll card ─────────────────────────────────────────────────────────────────
+function PollCard({ poll, votes, currentUser, readOnly, onVote, onEdit, onDelete }) {
+  const pollVotes = votes.filter(v => v.poll_id === poll.id)
+  const myVote = pollVotes.find(v => v.user_id === currentUser.id)
+  const total = pollVotes.length
+  const canManage = poll.created_by === currentUser.id && !readOnly
+  return (
+    <article className="hx-idea">
+      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="hx-meta" style={{ marginTop: 0 }}>
+            <span className="hx-pollTag"><ChartBar className="hx-ic hx-s" weight="bold" />Poll</span>
+            {poll.day && <span>{formatWhen(poll.day, '')}</span>}
+          </div>
+          <h3 style={{ marginTop: 6 }}>{poll.question}</h3>
+          <p className="hx-tiny" style={{ marginTop: 4 }}>{total} {total === 1 ? 'vote' : 'votes'}{myVote ? ' · you voted' : readOnly ? '' : ' · tap an option to vote'}</p>
+        </div>
+        {canManage && (
+          <span style={{ display: 'flex', gap: 2 }}>
+            <button type="button" className="hx-nb" aria-label="Edit poll" onClick={onEdit}><PencilSimple className="hx-ic hx-s" weight="bold" /></button>
+            <button type="button" className="hx-nb" style={{ color: 'var(--ember)' }} aria-label="Delete poll" onClick={onDelete}><Trash className="hx-ic hx-s" weight="bold" /></button>
+          </span>
+        )}
+      </div>
+      {poll.poll_options?.map(option => {
+        const optVotes = pollVotes.filter(v => v.option_id === option.id).length
+        const pct = total ? Math.round((optVotes / total) * 100) : 0
+        const mine = myVote?.option_id === option.id
+        return (
+          <button key={option.id} type="button" className={`hx-barRow ${mine ? 'hx-me' : ''}`} disabled={readOnly}
+            aria-pressed={mine} aria-label={`${option.text}. ${pct} percent, ${optVotes} votes.${mine ? ' Your vote.' : ''}`}
+            onClick={() => onVote(option.id)}>
+            <span className="hx-fill" style={{ width: `${pct}%` }} />
+            <span className="hx-lbl">
+              <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', textAlign: 'left' }}>
+                {mine && <Check className="hx-ic hx-s" weight="bold" />}{option.text}
+              </span>
+              <span>{pct}% <span className="hx-tiny">({optVotes})</span></span>
+            </span>
+          </button>
+        )
+      })}
+    </article>
   )
+}
 
+// ── Poll builder ──────────────────────────────────────────────────────────────
+// With `poll`, edits that poll: existing options keep their ids (votes survive a
+// rename); anything unticked or cleared is removed.
+function PollSheet({ poll, votes = [], ideas, trip, saving, onSave, onClose }) {
+  const editing = !!poll
+  const oldOptions = poll?.poll_options || []
+  const ideaIds = new Set(ideas.map(i => i.id))
+  const optionByIdea = Object.fromEntries(
+    oldOptions.filter(o => o.idea_id && ideaIds.has(o.idea_id)).map(o => [o.idea_id, o]))
   const [question, setQuestion] = useState(poll?.question || '')
-  const [picked, setPicked]     = useState(() => new Set(Object.keys(optionByIdea)))  // idea ids chosen as options
-  // Free-text options as { id?, text, idea_id? }; an id means it already exists.
-  const [extras, setExtras]     = useState(() => {
+  const [picked, setPicked] = useState(() => new Set(Object.keys(optionByIdea)))
+  const [extras, setExtras] = useState(() => {
     const rest = oldOptions.filter(o => !(o.idea_id && ideaIds.has(o.idea_id)))
     return rest.length ? rest.map(o => ({ id: o.id, text: o.text, idea_id: o.idea_id })) : [{ text: '' }]
   })
-  const [day, setDay]           = useState(poll?.day || '')
-  // Archived ideas stay hidden unless this poll already uses them.
-  const [listedIdeas]           = useState(() => ideas.filter(i => !i.archived || optionByIdea[i.id]))
-
-  const toggle = id => setPicked(prev => {
-    const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n
-  })
+  const [day, setDay] = useState(poll?.day || '')
+  const [listedIdeas] = useState(() => ideas.filter(i => !i.archived || optionByIdea[i.id]))
+  const toggle = id => setPicked(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
 
   const options = [
     ...listedIdeas.filter(i => picked.has(i.id)).map(i => optionByIdea[i.id]
@@ -772,300 +554,110 @@ function PollForm({ poll, votes = [], ideas, trip, days, saving, onSave, onCance
     ...extras.filter(e => e.text.trim()).map(e => ({ ...e, text: e.text.trim() })),
   ]
   const canCreate = question.trim() && options.length >= 2
-
-  const keptIds   = new Set(options.filter(o => o.id).map(o => o.id))
-  const dropped   = oldOptions.filter(o => !keptIds.has(o.id))
+  const keptIds = new Set(options.filter(o => o.id).map(o => o.id))
+  const dropped = oldOptions.filter(o => !keptIds.has(o.id))
   const lostVotes = votes.filter(v => dropped.some(o => o.id === v.option_id)).length
 
   return (
-    <div className="glass rounded-2xl p-5 space-y-4 slide-up" style={{ border: '1px solid rgba(122,154,181,0.25)' }}>
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-lg font-light" style={{ color: '#7a9ab5' }}>{editing ? 'Edit poll' : 'Create a poll'}</h3>
-        <button onClick={onCancel} style={{ color: '#5a5248' }}><X size={14} /></button>
-      </div>
-
-      <div>
-        <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>Question</p>
-        <input autoFocus value={question} onChange={e => setQuestion(e.target.value)}
-          placeholder="What should we do on Saturday?"
-          className="w-full bg-transparent text-sm outline-none"
-          style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(122,154,181,0.2)', paddingBottom: '8px' }} />
-      </div>
-
-      {(trip.start_date || days.length > 0) && (
-        <div>
-          <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>Day (optional)</p>
-          <input type="date" value={day} onChange={e => setDay(e.target.value)}
-            min={trip.start_date || undefined} max={trip.end_date || undefined}
-            className="w-full bg-transparent text-sm outline-none"
-            style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '8px', colorScheme: 'dark' }} />
-        </div>
-      )}
-
-      <div>
-        <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>
-          Options from ideas
-        </p>
-        {listedIdeas.length === 0 ? (
-          <p className="text-xs" style={{ color: '#3d3830' }}>No ideas yet — add free-text options below.</p>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            {listedIdeas.map(idea => {
-              const on = picked.has(idea.id)
-              return (
-                <button key={idea.id} type="button" onClick={() => toggle(idea.id)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-left transition-all"
-                  style={{
-                    background: on ? 'rgba(217,182,90,0.12)' : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${on ? 'rgba(217,182,90,0.3)' : 'rgba(255,255,255,0.05)'}`,
-                  }}>
-                  <span className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0"
-                    style={{ background: on ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)' : 'rgba(255,255,255,0.06)' }}>
-                    {on && <Check size={10} color="#0a0908" strokeWidth={3} />}
-                  </span>
-                  <span className="text-xs flex-1 min-w-0 truncate" style={{ color: on ? '#D9B65A' : '#d4cfc8' }}>
-                    {catOf(idea.category).emoji} {idea.title}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+    <Sheet title={editing ? 'Edit poll' : 'New poll'} subtitle="Bundle a few options. Everyone votes once." onClose={onClose}>
+      <form onSubmit={e => { e.preventDefault(); if (canCreate && !saving) onSave({ question, options, day }) }} noValidate>
+        <TextField label="Question" value={question} data-focus placeholder="What should we do on Saturday?" onChange={e => setQuestion(e.target.value)} />
+        {(trip.start_date) && (
+          <TextField label="Day (optional)" type="date" value={day} min={trip.start_date || undefined} max={trip.end_date || undefined} onChange={e => setDay(e.target.value)} />
         )}
-      </div>
-
-      <div>
-        <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>Other options</p>
-        <div className="space-y-2">
+        <div className="hx-fld">
+          <label>Options from ideas</label>
+          {listedIdeas.length === 0 ? <p className="hx-why">No ideas yet. Add your own options below.</p> : (
+            <div className="hx-pickList">
+              {listedIdeas.map(idea => (
+                <label key={idea.id}>
+                  <input type="checkbox" checked={picked.has(idea.id)} onChange={() => toggle(idea.id)} />
+                  <span>{idea.title} <span className="hx-tiny">{catOf(idea.category).label}</span></span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="hx-fld">
+          <label>Other options</label>
           {extras.map((opt, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <span className="text-xs" style={{ color: '#5a5248' }}>+</span>
-              <input value={opt.text}
-                onChange={e => setExtras(extras.map((o, idx) => idx === i ? { ...o, text: e.target.value } : o))}
-                placeholder="Add another option"
-                className="flex-1 bg-transparent text-sm outline-none"
-                style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '6px' }} />
+            <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: i ? 8 : 0 }}>
+              <input aria-label={`Other option ${i + 1}`} value={opt.text} placeholder="Add another option"
+                onChange={e => setExtras(extras.map((o, idx) => idx === i ? { ...o, text: e.target.value } : o))} />
               {extras.length > 1 && (
-                <button type="button" onClick={() => setExtras(extras.filter((_, idx) => idx !== i))}
-                  style={{ color: '#c47c5a' }}><X size={13} /></button>
+                <button type="button" className="hx-nb" aria-label={`Remove option ${i + 1}`} onClick={() => setExtras(extras.filter((_, idx) => idx !== i))}>
+                  <X className="hx-ic hx-s" weight="bold" />
+                </button>
               )}
             </div>
           ))}
+          <button type="button" className="hx-link" onClick={() => setExtras([...extras, { text: '' }])}><Plus className="hx-ic hx-s" weight="bold" />Add option</button>
         </div>
-        <button type="button" onClick={() => setExtras([...extras, { text: '' }])}
-          className="flex items-center gap-1.5 text-xs mt-2" style={{ color: '#7a9ab5' }}>
-          <Plus size={11} />Add option
-        </button>
-      </div>
-
-      <div className="flex gap-2">
-        <button onClick={() => onSave({ question, options, day })} disabled={saving || !canCreate}
-          className="flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
-          style={{ background: canCreate ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)' : '#3d3830', color: canCreate ? '#0a0908' : '#5a5248' }}>
-          {saving
-            ? (editing ? 'Saving…' : 'Creating…')
-            : <><Check size={12} />{editing ? 'Save changes' : `Create poll (${options.length})`}</>}
-        </button>
-        <button onClick={onCancel} className="px-4 py-2 rounded-xl text-xs"
-          style={{ color: '#5a5248', background: 'rgba(255,255,255,0.04)' }}>Cancel</button>
-      </div>
-      {editing && lostVotes > 0 && (
-        <p className="text-xs" style={{ color: '#c47c5a' }}>
-          Removing {dropped.length === 1 ? `“${dropped[0].text}”` : `${dropped.length} options`} will delete {lostVotes} vote{lostVotes !== 1 ? 's' : ''}.
-        </p>
-      )}
-      {!canCreate && (
-        <p className="text-xs" style={{ color: '#3d3830' }}>Pick a question and at least 2 options.</p>
-      )}
-    </div>
+        {editing && lostVotes > 0 && (
+          <p className="hx-warnTxt">Removing {dropped.length === 1 ? `“${dropped[0].text}”` : `${dropped.length} options`} will delete {lostVotes} {lostVotes === 1 ? 'vote' : 'votes'}.</p>
+        )}
+        <div className="hx-acts">
+          <button type="submit" className="hx-btn hx-pri" disabled={saving || !canCreate}>
+            <Check className="hx-ic" weight="bold" />{saving ? (editing ? 'Saving…' : 'Creating…') : editing ? 'Save poll' : options.length > 0 ? `Create poll (${options.length})` : 'Create poll'}
+          </button>
+          <button type="button" className="hx-btn hx-sec" onClick={onClose}>Cancel</button>
+        </div>
+        {!canCreate && <p className="hx-why">Add a question and at least two options to create the poll.</p>}
+      </form>
+    </Sheet>
   )
 }
 
-function formatWhen(date, time) {
-  if (!date) return ''
-  let label = date
-  try { label = format(new Date(date + 'T12:00:00'), 'EEE, MMM d') } catch { /* keep raw */ }
-  if (!time) return label
-  const [h, m] = time.split(':').map(Number)
-  if (Number.isNaN(h)) return label
-  const ampm = h < 12 ? 'AM' : 'PM'
-  const h12 = h % 12 === 0 ? 12 : h % 12
-  return `${label} · ${h12}:${String(m).padStart(2, '0')} ${ampm}`
-}
-
-function AddToTripRow({ idea, trip, days, onAdd, onCancel }) {
+function AddToTripSheet({ idea, trip, days, onAdd, onClose }) {
   const fallback = days[0] ? format(days[0], 'yyyy-MM-dd') : ''
   const [date, setDate] = useState(idea.date || fallback)
   const [time, setTime] = useState(idea.time || '')
   const [busy, setBusy] = useState(false)
-
-  const submit = async () => {
+  const submit = async e => {
+    e.preventDefault()
     if (!date || busy) return
-    setBusy(true)
-    await onAdd(date, time)
+    setBusy(true); await onAdd(date, time)
   }
-
   return (
-    <div className="mt-4 pt-4 space-y-3 slide-up" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-      <p className="text-xs" style={{ color: '#8a7f70' }}>Add to the itinerary — pick a day and time.</p>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <p className="text-xs tracking-widest uppercase mb-1.5" style={{ color: '#5a5248' }}>Day *</p>
-          <input type="date" value={date} onChange={e => setDate(e.target.value)}
-            min={trip.start_date || undefined} max={trip.end_date || undefined}
-            className="w-full bg-transparent text-xs outline-none"
-            style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '6px', colorScheme: 'dark' }} />
+    <Sheet title="Add to the plan" subtitle={idea.title} onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        <div className="hx-two">
+          <TextField label="Day" type="date" value={date} data-focus min={trip.start_date || undefined} max={trip.end_date || undefined} onChange={e => setDate(e.target.value)} />
+          <TextField label="Time (optional)" type="time" value={time} onChange={e => setTime(e.target.value)} />
         </div>
-        <div>
-          <p className="text-xs tracking-widest uppercase mb-1.5" style={{ color: '#5a5248' }}>Time</p>
-          <input type="time" value={time} onChange={e => setTime(e.target.value)}
-            className="w-full bg-transparent text-xs outline-none"
-            style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '6px', colorScheme: 'dark' }} />
+        <div className="hx-acts">
+          <button type="submit" className="hx-btn hx-pri" disabled={busy || !date}>
+            <CalendarPlus className="hx-ic" weight="bold" />{busy ? 'Adding…' : 'Add to plan'}
+          </button>
+          <button type="button" className="hx-btn hx-sec" onClick={onClose}>Cancel</button>
         </div>
-      </div>
-      <div className="flex gap-2">
-        <button onClick={submit} disabled={busy || !date}
-          className="flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
-          style={{ background: !date ? '#3d3830' : 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
-          {busy ? 'Adding…' : <><CalendarPlus size={12} />Add to itinerary</>}
-        </button>
-        <button onClick={onCancel} className="px-4 py-2 rounded-xl text-xs"
-          style={{ color: '#5a5248', background: 'rgba(255,255,255,0.04)' }}>Cancel</button>
-      </div>
-    </div>
+        {!date && <p className="hx-why">Pick a day to add it to the plan.</p>}
+      </form>
+    </Sheet>
   )
 }
 
 function Thread({ thread, nameOf, currentUserId, readOnly, onAdd, onDelete }) {
   const [text, setText] = useState('')
-  const submit = () => { onAdd(text); setText('') }
+  const submit = e => { e.preventDefault(); if (!text.trim()) return; onAdd(text); setText('') }
   return (
-    <div className="mt-4 pt-4 space-y-3" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+    <div style={{ marginTop: 8 }}>
       {thread.map(c => (
-        <div key={c.id} className="flex items-start gap-2 group">
-          <div className="flex-1 min-w-0">
-            <p className="text-xs" style={{ color: '#8a7f70' }}>
-              <span style={{ color: '#D9B65A' }}>{nameOf(c.created_by)}</span> · {c.text}
-            </p>
-          </div>
+        <div key={c.id} className="hx-cmt" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span style={{ flex: 1, minWidth: 0 }}><b>{nameOf(c.created_by)}</b> {c.text}</span>
           {c.created_by === currentUserId && !readOnly && (
-            <button onClick={() => onDelete(c.id)}
-              className="opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: '#c47c5a' }}>
-              <X size={11} />
-            </button>
+            <button type="button" className="hx-nb" aria-label="Delete comment" onClick={() => onDelete(c.id)}><X className="hx-ic hx-s" weight="bold" /></button>
           )}
         </div>
       ))}
       {!readOnly && (
-        <div className="flex items-center gap-2">
-          <input value={text} onChange={e => setText(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') submit() }}
-            placeholder="Add a comment…"
-            className="flex-1 bg-transparent text-xs outline-none"
-            style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '6px' }} />
-          <button onClick={submit} disabled={!text.trim()} style={{ color: text.trim() ? '#D9B65A' : '#3d3830' }}>
-            <Send size={13} />
-          </button>
-        </div>
+        <form onSubmit={submit} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
+          <div className="hx-fld" style={{ flex: 1, margin: 0 }}>
+            <input aria-label="Add a comment" value={text} onChange={e => setText(e.target.value)} placeholder="Add a comment" />
+          </div>
+          <button type="submit" className="hx-btn hx-pri hx-icon" disabled={!text.trim()} aria-label="Send comment"><PaperPlaneRight className="hx-ic" weight="bold" /></button>
+        </form>
       )}
-    </div>
-  )
-}
-
-function IdeaForm({ form, setForm, saving, trip = {}, mode = 'add', onSave, onCancel }) {
-  const editing = mode === 'edit'
-  return (
-    <div className="glass rounded-2xl p-5 space-y-4 slide-up"
-      style={editing ? { border: '1px solid rgba(122,154,181,0.25)' } : undefined}>
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-lg font-light" style={{ color: editing ? '#7a9ab5' : '#f2ede6' }}>
-          {editing ? 'Edit idea' : 'New idea'}
-        </h3>
-        <button onClick={onCancel} style={{ color: '#5a5248' }}><X size={14} /></button>
-      </div>
-
-      <div>
-        <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>Category</p>
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map(c => (
-            <button key={c.id} type="button" onClick={() => setForm({ ...form, category: c.id })}
-              className="text-xs px-3 py-1.5 rounded-full transition-all"
-              style={{
-                background: form.category === c.id ? 'rgba(217,182,90,0.15)' : 'rgba(255,255,255,0.04)',
-                border: `1px solid ${form.category === c.id ? 'rgba(217,182,90,0.3)' : 'transparent'}`,
-                color: form.category === c.id ? '#D9B65A' : '#8a7f70',
-              }}>
-              {c.emoji} {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>Idea *</p>
-        <input type="text" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })}
-          placeholder="e.g. Sunrise hike up Mt. Batur" className="w-full bg-transparent text-sm outline-none"
-          style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '8px' }} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>Date</p>
-          <input type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })}
-            min={trip.start_date || undefined} max={trip.end_date || undefined}
-            className="w-full bg-transparent text-sm outline-none"
-            style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '8px', colorScheme: 'dark' }} />
-        </div>
-        <div>
-          <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>Time</p>
-          <input type="time" value={form.time} onChange={e => setForm({ ...form, time: e.target.value })}
-            className="w-full bg-transparent text-sm outline-none"
-            style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '8px', colorScheme: 'dark' }} />
-        </div>
-      </div>
-
-      <div>
-        <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>Note</p>
-        <textarea value={form.note} onChange={e => setForm({ ...form, note: e.target.value })}
-          placeholder="Why it could be great (optional)" rows={3}
-          className="w-full bg-transparent text-sm outline-none resize-y"
-          style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '8px' }} />
-      </div>
-
-      <div>
-        <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>Links</p>
-        <div className="space-y-2">
-          {form.links.map((link, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <input type="url" value={link}
-                onChange={e => setForm({ ...form, links: form.links.map((l, idx) => idx === i ? e.target.value : l) })}
-                placeholder="https://… (optional)" className="flex-1 bg-transparent text-sm outline-none"
-                style={{ color: '#d4cfc8', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '8px' }} />
-              {form.links.length > 1 && (
-                <button type="button" title="Remove link"
-                  onClick={() => setForm({ ...form, links: form.links.filter((_, idx) => idx !== i) })}
-                  style={{ color: '#c47c5a' }}>
-                  <X size={13} />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-        <button type="button"
-          onClick={() => setForm({ ...form, links: [...form.links, ''] })}
-          className="flex items-center gap-1.5 text-xs mt-2" style={{ color: '#7a9ab5' }}>
-          <Plus size={11} />Add another link
-        </button>
-      </div>
-
-      <div className="flex gap-2">
-        <button onClick={onSave} disabled={saving || !form.title.trim()}
-          className="flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
-          style={{ background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
-          {saving ? 'Saving…' : editing ? <><Check size={12} />Save Changes</> : <><Check size={12} />Add Idea</>}
-        </button>
-        <button onClick={onCancel} className="px-4 py-2 rounded-xl text-xs"
-          style={{ color: '#5a5248', background: 'rgba(255,255,255,0.04)' }}>Cancel</button>
-      </div>
     </div>
   )
 }

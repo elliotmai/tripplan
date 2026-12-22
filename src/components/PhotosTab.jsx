@@ -79,7 +79,7 @@ export default function PhotosTab({ tripId }) {
     <div className="px-6 pt-4 space-y-4">
       <button onClick={() => { setShowForm(!showForm); setEditingId(null) }}
         className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl text-sm"
-        style={{background:'rgba(108,195,201,0.08)',border:'1px dashed rgba(108,195,201,0.25)',color:'#6cc3c9'}}>
+        style={{background:'rgba(217,182,90,0.08)',border:'1px dashed rgba(217,182,90,0.25)',color:'#D9B65A'}}>
         <Plus size={14} />Add Photo Album
       </button>
 
@@ -126,7 +126,7 @@ export default function PhotosTab({ tripId }) {
               <a href={album.url} target="_blank" rel="noopener noreferrer"
                 className="p-5 flex items-start gap-4 active:scale-98 transition-all">
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
-                  style={{background:'rgba(108,195,201,0.1)'}}>{service.emoji}</div>
+                  style={{background:'rgba(217,182,90,0.1)'}}>{service.emoji}</div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
@@ -164,7 +164,7 @@ export default function PhotosTab({ tripId }) {
 }
 
 function AlbumForm({ form, setForm, saving, onSave, onCancel, submitLabel, heading, accent }) {
-  const accentColor = accent || '#6cc3c9'
+  const accentColor = accent || '#D9B65A'
   return (
     <div className="glass rounded-2xl p-5 space-y-4 slide-up"
       style={accent ? { border: `1px solid ${accent}40`, background: `${accent}08` } : undefined}>
@@ -195,7 +195,7 @@ function AlbumForm({ form, setForm, saving, onSave, onCancel, submitLabel, headi
       <div className="flex gap-2">
         <button onClick={onSave} disabled={saving || !form.url}
           className="flex-1 py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5"
-          style={{background:'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color:'#0a0908'}}>
+          style={{background:'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color:'#0a0908'}}>
           {saving ? 'Saving…' : <><Check size={12} />{submitLabel}</>}
         </button>
         <button onClick={onCancel} className="px-4 py-2 rounded-xl text-xs"

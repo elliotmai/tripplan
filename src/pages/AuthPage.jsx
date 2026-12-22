@@ -31,7 +31,7 @@ export default function AuthPage() {
     <div className="min-h-screen flex flex-col items-center justify-center px-6 py-12"
       style={{background: 'radial-gradient(ellipse at 50% 0%, #2a2214 0%, #0a0908 60%)'}}>
       <div className="mb-10 text-center fade-in">
-        <span className="text-5xl font-display" style={{color: '#6cc3c9', fontStyle: 'italic', fontWeight: 300}}>wander</span>
+        <span className="text-5xl font-display" style={{color: '#D9B65A', fontStyle: 'italic', fontWeight: 300}}>wander</span>
         <p className="text-sm tracking-[0.2em] uppercase mt-2" style={{color: '#5a5248'}}>collaborative travel planning</p>
       </div>
 
@@ -53,38 +53,38 @@ export default function AuthPage() {
               <input type="text" value={name} onChange={e => setName(e.target.value)}
                 placeholder="Your name" required
                 className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all"
-                style={{background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#d4cfc8'}}
-                onFocus={e => e.target.style.borderColor = 'rgba(108,195,201,0.4)'}
-                onBlur={e => e.target.style.borderColor = 'rgba(108,195,201,0.15)'} />
+                style={{background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.15)', color: '#d4cfc8'}}
+                onFocus={e => e.target.style.borderColor = 'rgba(217,182,90,0.4)'}
+                onBlur={e => e.target.style.borderColor = 'rgba(217,182,90,0.15)'} />
             </Field>
           )}
           <Field label="Email">
             <input type="email" value={email} onChange={e => setEmail(e.target.value)}
               placeholder="you@example.com" required
               className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all"
-              style={{background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#d4cfc8'}}
-              onFocus={e => e.target.style.borderColor = 'rgba(108,195,201,0.4)'}
-              onBlur={e => e.target.style.borderColor = 'rgba(108,195,201,0.15)'} />
+              style={{background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.15)', color: '#d4cfc8'}}
+              onFocus={e => e.target.style.borderColor = 'rgba(217,182,90,0.4)'}
+              onBlur={e => e.target.style.borderColor = 'rgba(217,182,90,0.15)'} />
           </Field>
           <Field label="Password">
             <input type="password" value={password} onChange={e => setPassword(e.target.value)}
               placeholder="••••••••" required
               className="w-full px-4 py-3 rounded-xl text-sm outline-none transition-all"
-              style={{background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#d4cfc8'}}
-              onFocus={e => e.target.style.borderColor = 'rgba(108,195,201,0.4)'}
-              onBlur={e => e.target.style.borderColor = 'rgba(108,195,201,0.15)'} />
+              style={{background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.15)', color: '#d4cfc8'}}
+              onFocus={e => e.target.style.borderColor = 'rgba(217,182,90,0.4)'}
+              onBlur={e => e.target.style.borderColor = 'rgba(217,182,90,0.15)'} />
           </Field>
 
           <button type="submit" disabled={loading}
             className="w-full py-3 rounded-xl text-sm font-medium tracking-wider mt-2 transition-all active:scale-95"
-            style={{background: loading ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908'}}>
+            style={{background: loading ? '#3d3830' : 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908'}}>
             {loading ? 'Loading…' : mode === 'signin' ? 'Sign In' : 'Create Account'}
           </button>
         </form>
 
         <button type="button" onClick={() => signInWithGoogle().catch(err => setError(err.message))}
           className="w-full py-3 rounded-xl text-sm font-medium tracking-wider mt-3 transition-all active:scale-95"
-          style={{background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.25)', color: '#d4cfc8'}}>
+          style={{background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.25)', color: '#d4cfc8'}}>
           Continue with Google
         </button>
         <p className="mt-3 text-center text-xs" style={{color: '#5a5248'}}>One account for Wander, Hive and the rest of your apps.</p>
@@ -92,7 +92,7 @@ export default function AuthPage() {
         <p className="mt-6 text-center text-sm" style={{color: '#5a5248'}}>
           {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
           <button onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError('') }}
-            style={{color: '#6cc3c9'}}>
+            style={{color: '#D9B65A'}}>
             {mode === 'signin' ? 'Sign up' : 'Sign in'}
           </button>
         </p>

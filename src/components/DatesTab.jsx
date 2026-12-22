@@ -317,9 +317,9 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
       {/* Legend + clear */}
       <div className="flex items-center justify-between text-xs px-1">
         <div className="flex items-center gap-3" style={{ color: '#5a5248' }}>
-          <LegendDot color="rgba(108,195,201,0.18)" label="Few" />
-          <LegendDot color="rgba(108,195,201,0.5)" label="Many" />
-          <LegendDot color="#6cc3c9" label="All" dark />
+          <LegendDot color="rgba(217,182,90,0.18)" label="Few" />
+          <LegendDot color="rgba(217,182,90,0.5)" label="Many" />
+          <LegendDot color="#D9B65A" label="All" dark />
         </div>
         {myDates.size > 0 && (
           <button onClick={clearMine}
@@ -383,7 +383,7 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
                         background: lockMsg
                           ? 'rgba(138,171,142,0.2)'
                           : lockValid
-                            ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)'
+                            ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)'
                             : '#3d3830',
                         color: lockMsg ? '#8aab8e' : lockValid ? '#0a0908' : '#5a5248',
                       }}>
@@ -415,7 +415,7 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
                 style={{ borderBottom: i < members.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
                 <div className="w-8 h-8 rounded-full flex items-center justify-center font-display text-sm flex-shrink-0"
                   style={{
-                    background: a ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' : 'rgba(255,255,255,0.05)',
+                    background: a ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)' : 'rgba(255,255,255,0.05)',
                     color: a ? '#0a0908' : '#5a5248',
                   }}>
                   {m.full_name?.[0]?.toUpperCase() || '?'}
@@ -451,7 +451,7 @@ function EmptyState({ isOwner, onStart }) {
       {isOwner ? (
         <button onClick={onStart}
           className="px-6 py-3 rounded-xl text-sm font-medium transition-all active:scale-95"
-          style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
+          style={{ background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
           Start date planning
         </button>
       ) : (
@@ -491,7 +491,7 @@ function CreatePollCard({ saving, onCreate, onCancel, existingTrip }) {
         <button onClick={() => onCreate(start, end)} disabled={saving || !valid}
           className="flex-1 py-3 rounded-xl text-sm font-medium transition-all active:scale-95"
           style={{
-            background: !valid ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
+            background: !valid ? '#3d3830' : 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)',
             color: !valid ? '#5a5248' : '#0a0908',
           }}>
           {saving ? 'Creating…' : 'Create poll'}
@@ -572,12 +572,12 @@ function MonthGrid({ month, rangeStart, rangeEnd, myDates, counts, totalMembers,
 
           // Color intensity scales with availability ratio.
           const bg = ratio === 1
-            ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)'
-            : `rgba(108,195,201,${0.08 + ratio * 0.4})`
-          const fg = ratio === 1 ? '#0a0908' : (mine ? '#6cc3c9' : '#d4cfc8')
+            ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)'
+            : `rgba(217,182,90,${0.08 + ratio * 0.4})`
+          const fg = ratio === 1 ? '#0a0908' : (mine ? '#D9B65A' : '#d4cfc8')
           const border = mine && ratio !== 1
-            ? '1.5px solid #6cc3c9'
-            : '1px solid rgba(108,195,201,0.1)'
+            ? '1.5px solid #D9B65A'
+            : '1px solid rgba(217,182,90,0.1)'
 
           return (
             <button key={iso}
@@ -587,13 +587,13 @@ function MonthGrid({ month, rangeStart, rangeEnd, myDates, counts, totalMembers,
               <span className="text-xs font-medium leading-none">{format(day, 'd')}</span>
               {count > 0 && (
                 <span className="text-[9px] leading-none mt-0.5"
-                  style={{ color: ratio === 1 ? 'rgba(10,9,8,0.7)' : 'rgba(108,195,201,0.85)' }}>
+                  style={{ color: ratio === 1 ? 'rgba(10,9,8,0.7)' : 'rgba(217,182,90,0.85)' }}>
                   {count}
                 </span>
               )}
               {mine && (
                 <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full"
-                  style={{ background: ratio === 1 ? '#0a0908' : '#6cc3c9' }} />
+                  style={{ background: ratio === 1 ? '#0a0908' : '#D9B65A' }} />
               )}
             </button>
           )
@@ -608,7 +608,7 @@ function MonthGrid({ month, rangeStart, rangeEnd, myDates, counts, totalMembers,
 function DateInput({ label, value, onChange }) {
   return (
     <div className="px-3 py-2 rounded-xl"
-      style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)' }}>
+      style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.15)' }}>
       <p className="text-xs mb-1" style={{ color: '#5a5248' }}>{label}</p>
       <input type="date" value={value} onChange={e => onChange(e.target.value)}
         className="w-full bg-transparent text-sm outline-none"
@@ -621,7 +621,7 @@ function LegendDot({ color, label, dark }) {
   return (
     <span className="flex items-center gap-1">
       <span className="w-3 h-3 rounded"
-        style={{ background: color, border: dark ? 'none' : '1px solid rgba(108,195,201,0.2)' }} />
+        style={{ background: color, border: dark ? 'none' : '1px solid rgba(217,182,90,0.2)' }} />
       {label}
     </span>
   )

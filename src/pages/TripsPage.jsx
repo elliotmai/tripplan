@@ -1,197 +1,187 @@
-import { useState, useEffect, useReducer } from 'react'
+import { useState, useEffect, useReducer, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { collection, query, where, getDocs, doc, getDoc } from '../lib/store'
 import { db } from '../lib/firebase'
 import { useAuth } from '../contexts/useAuth'
-import { format, parseISO, differenceInDays } from 'date-fns'
-import { Plus, Sparkles, MapPin, Calendar, ChevronRight, ChevronDown, Eye } from 'lucide-react'
+import { Plus, Sparkle, Eye, CaretRight, WarningCircle, ArrowsClockwise } from '@phosphor-icons/react'
 import NewTripModal from '../components/NewTripModal'
 import ChatSheet from '../components/ChatSheet'
-import BottomNav from '../components/BottomNav'
+import ItemIcon from '../components/plan/ItemIcon'
 import { autoSyncAllTrips } from '../lib/googleSync'
+import { loadTripSummary } from '../lib/tripSummary'
+import { isoDay, dayDiff, dateRange, whenWords, tripDays } from '../lib/plan'
+import { isHour12 } from '../lib/format'
 
 export default function TripsPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [trips, setTrips] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [trips, setTrips] = useState(null)       // null = loading
+  const [error, setError] = useState(false)
+  const [summaries, setSummaries] = useState({})
   const [showNew, setShowNew] = useState(false)
   const [showChat, setShowChat] = useState(false)
   const [showPast, setShowPast] = useState(false)
+  const scopesRef = useRef({})
 
   const [reloadTripsVersion, reloadTrips] = useReducer(v => v + 1, 0)
 
   useEffect(() => {
-    if (!user?.id) return
+    if (!user?.id) return undefined
+    let cancelled = false
     ;(async () => {
-      setLoading(true)
-      const memSnap = await getDocs(
-        query(collection(db, 'trip_members'), where('user_id', '==', user.id))
-      )
-      const tripIds = memSnap.docs.map(d => d.data().trip_id)
+      setError(false)
+      try {
+        const memSnap = await getDocs(query(collection(db, 'trip_members'), where('user_id', '==', user.id)))
+        const tripIds = memSnap.docs.map(d => d.data().trip_id)
 
-      // Fetch each trip doc (Firestore 'in' supports up to 30 items). No early
-      // return when the list is empty: someone who only observes trips has no
-      // memberships but still needs the observed query below to run.
-      const chunks = []
-      for (let i = 0; i < tripIds.length; i += 30) chunks.push(tripIds.slice(i, i + 30))
-      const tripDocs = []
-      for (const chunk of chunks) {
-        const snaps = await Promise.all(chunk.map(id => getDoc(doc(db, 'trips', id))))
-        snaps.forEach(s => s.exists() && tripDocs.push({ id: s.id, ...s.data() }))
+        // Fetch each trip doc. No early return when the list is empty: someone who only
+        // observes trips has no memberships but still needs the observed query below.
+        const tripDocs = []
+        for (let i = 0; i < tripIds.length; i += 30) {
+          const snaps = await Promise.all(tripIds.slice(i, i + 30).map(id => getDoc(doc(db, 'trips', id))))
+          snaps.forEach(s => s.exists() && tripDocs.push({ id: s.id, ...s.data() }))
+        }
+
+        // Trips this user observes, flagged so the card can show an "Observer" pill.
+        const obsSnap = await getDocs(query(collection(db, 'trip_observers'), where('user_id', '==', user.id)))
+        const scopes = {}
+        obsSnap.docs.forEach(d => { const t = d.data().trip_id; (scopes[t] ||= []).push(d.data().scope) })
+        scopesRef.current = scopes
+        const obsIds = Object.keys(scopes).filter(id => !tripIds.includes(id))
+        for (let i = 0; i < obsIds.length; i += 30) {
+          const snaps = await Promise.all(obsIds.slice(i, i + 30).map(id => getDoc(doc(db, 'trips', id))))
+          snaps.forEach(s => s.exists() && tripDocs.push({ id: s.id, ...s.data(), observing: true }))
+        }
+        if (cancelled) return
+        setTrips(tripDocs)
+        autoSyncAllTrips({ trips: tripDocs, userId: user.id }).catch(() => { })
+
+        // Next-up and "to sort out" fill in after the list shows.
+        const today = isoDay(new Date())
+        tripDocs.filter(t => !t.end_date || t.end_date >= today).forEach(t => {
+          loadTripSummary(t, user.id, t.observing ? scopesRef.current[t.id] : null)
+            .then(s => !cancelled && setSummaries(prev => ({ ...prev, [t.id]: s })))
+            .catch(() => !cancelled && setSummaries(prev => ({ ...prev, [t.id]: { failed: true } })))
+        })
+      } catch (e) {
+        console.error('Loading trips failed', e)
+        if (!cancelled) setError(true)
       }
-
-      // Trips this user observes (BCC viewer) — listed alongside their own trips,
-      // flagged so the card can show an "Observer" pill.
-      const obsSnap = await getDocs(
-        query(collection(db, 'trip_observers'), where('user_id', '==', user.id))
-      )
-      const obsIds = [...new Set(obsSnap.docs.map(d => d.data().trip_id))]
-        .filter(id => !tripIds.includes(id)) // don't double-list trips you're also on
-      for (let i = 0; i < obsIds.length; i += 30) {
-        const snaps = await Promise.all(obsIds.slice(i, i + 30).map(id => getDoc(doc(db, 'trips', id))))
-        snaps.forEach(s => s.exists() && tripDocs.push({ id: s.id, ...s.data(), observing: true }))
-      }
-
-      setTrips(tripDocs)
-      setLoading(false)
-      // With automatic calendar sync on, every trip lands on the calendar without tapping each one.
-      autoSyncAllTrips({ trips: tripDocs, userId: user.id }).catch(() => { })
     })()
+    return () => { cancelled = true }
   }, [user?.id, reloadTripsVersion])
 
-
-  const today = new Date().toISOString().slice(0, 10)
-  const upcoming = trips
+  const [now] = useState(() => Date.now())
+  const today = isoDay(new Date(now))
+  const list = trips || []
+  const upcoming = list
     .filter(t => !t.end_date || t.end_date >= today)
-    .sort((a, b) => {
-      if (!a.start_date && !b.start_date) return 0
-      if (!a.start_date) return 1
-      if (!b.start_date) return -1
-      return a.start_date.localeCompare(b.start_date)
-    })
-  const past = trips
-    .filter(t => t.end_date && t.end_date < today)
-    .sort((a, b) => (b.end_date || '').localeCompare(a.end_date || ''))
+    .sort((a, b) => (a.start_date ? (b.start_date ? a.start_date.localeCompare(b.start_date) : -1) : b.start_date ? 1 : 0))
+  const past = list.filter(t => t.end_date && t.end_date < today).sort((a, b) => (b.end_date || '').localeCompare(a.end_date || ''))
+  const first = (user?.full_name || user?.user_metadata?.full_name || '').split(' ')[0]
 
-  return (
-    <div className="min-h-screen pb-safe" style={{ background: '#0a0908' }}>
-      <div className="px-6 pt-header pb-6" style={{ background: 'linear-gradient(180deg, #12100e 0%, transparent 100%)' }}>
-        <div className="flex items-end justify-between mb-1">
-          <div>
-            <p className="text-xs tracking-[0.2em] uppercase mb-1" style={{ color: '#5a5248' }}>
-              Hello, {user.user_metadata?.full_name?.split(' ')[0] || 'traveler'}
-            </p>
-            <h1 className="font-display text-4xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>Your Trips</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setShowChat(true)}
-              className="h-11 px-4 rounded-2xl flex items-center gap-1.5 text-sm transition-all active:scale-95"
-              style={{ background: 'rgba(108,195,201,0.12)', border: '1px solid rgba(108,195,201,0.3)', color: '#6cc3c9' }}>
-              <Sparkles size={15} />Ask
-            </button>
-            <button onClick={() => setShowNew(true)} aria-label="New trip"
-              className="w-11 h-11 rounded-2xl flex items-center justify-center transition-all active:scale-95"
-              style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' }}>
-              <Plus size={20} color="#0a0908" strokeWidth={2.5} />
-            </button>
-          </div>
-        </div>
+  const head = (
+    <div className="hx-pageHead">
+      <div className="hx-hero">
+        <p className="hx-hello">Hello, {first || 'traveler'}</p>
+        <h1 className="hx-pageTitle">Your trips</h1>
       </div>
+      <div className="hx-hdActs">
+        <button type="button" className="hx-btn hx-sec hx-sm" onClick={() => setShowChat(true)}><Sparkle className="hx-ic hx-s" weight="bold" />Ask</button>
+        <button type="button" className="hx-btn hx-pri hx-sm hx-icon" onClick={() => setShowNew(true)} aria-label="New trip">
+          <Plus className="hx-ic" weight="bold" /><span className="hx-deskOnly">New trip</span>
+        </button>
+      </div>
+    </div>
+  )
 
-      <div className="px-6 space-y-8">
-        {loading ? (
-          <div className="space-y-4 pt-2">
-            {[1, 2, 3].map(i => <div key={i} className="h-32 rounded-2xl shimmer" style={{ background: '#1c1916' }} />)}
-          </div>
-        ) : trips.length === 0 ? (
-          <div className="text-center py-20 fade-in">
-            <div className="text-6xl mb-4">✈️</div>
-            <p className="font-display text-2xl font-light mb-2" style={{ color: '#f2ede6' }}>No trips yet</p>
-            <p className="text-sm mb-6" style={{ color: '#5a5248' }}>Plan your first adventure together</p>
-            <button onClick={() => setShowNew(true)}
-              className="px-6 py-3 rounded-xl text-sm font-medium"
-              style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
-              Create a Trip
-            </button>
-          </div>
-        ) : (
+  let body
+  if (error) {
+    body = (
+      <div className="hx-empty">
+        <h2>We couldn't load your trips</h2>
+        <p>Your trips are safe. Check your connection and try again.</p>
+        <button type="button" className="hx-btn hx-pri" onClick={() => { setTrips(null); reloadTrips() }}><ArrowsClockwise className="hx-ic" weight="bold" />Try again</button>
+      </div>
+    )
+  } else if (trips === null) {
+    body = [1, 2, 3].map(i => <div key={i} className="hx-skel" style={{ height: 190, marginTop: 16 }} />)
+  } else if (!list.length) {
+    body = (
+      <div className="hx-empty">
+        <h2>No trips yet</h2>
+        <p>Plan your first adventure together.</p>
+        <button type="button" className="hx-btn hx-pri" onClick={() => setShowNew(true)}><Plus className="hx-ic" weight="bold" />Create a trip</button>
+      </div>
+    )
+  } else {
+    body = (
+      <>
+        {upcoming.length > 0 && (
           <>
-            {upcoming.length > 0 && (
-              <section className="fade-in">
-                <h2 className="text-xs tracking-[0.2em] uppercase mb-4" style={{ color: '#5a5248' }}>Upcoming</h2>
-                <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
-                  {upcoming.map(trip => <TripCard key={trip.id} trip={trip} onClick={() => navigate(`/trips/${trip.id}`)} />)}
-                </div>
-              </section>
-            )}
-            {past.length > 0 && (
-              <section className="fade-in">
-                <button onClick={() => setShowPast(s => !s)}
-                  className="w-full flex items-center justify-between mb-4" aria-expanded={showPast}>
-                  <h2 className="text-xs tracking-[0.2em] uppercase" style={{ color: '#5a5248' }}>
-                    Past <span style={{ color: '#3d3830' }}>· {past.length}</span>
-                  </h2>
-                  <ChevronDown size={14} style={{
-                    color: '#5a5248',
-                    transform: showPast ? 'rotate(180deg)' : 'none',
-                    transition: 'transform 0.2s',
-                  }} />
-                </button>
-                {showPast && (
-                  <div className="space-y-3 slide-up lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
-                    {past.map(trip => <TripCard key={trip.id} trip={trip} onClick={() => navigate(`/trips/${trip.id}`)} past />)}
-                  </div>
-                )}
-              </section>
-            )}
+            <div className="hx-sectionH"><h2>Upcoming</h2></div>
+            {upcoming.map(t => <TripCard key={t.id} trip={t} summary={summaries[t.id]} today={today} now={now} user={user} onOpen={() => navigate(`/trips/${t.id}`)} />)}
           </>
         )}
-      </div>
+        {past.length > 0 && (
+          <>
+            <button type="button" className="hx-pastToggle" aria-expanded={showPast} onClick={() => setShowPast(s => !s)}>
+              <CaretRight className="hx-ic" weight="bold" />Past trips · {past.length}
+            </button>
+            {showPast && past.map(t => (
+              <button type="button" key={t.id} className="hx-pastRow" onClick={() => navigate(`/trips/${t.id}`)}>
+                <span><b>{t.cover_emoji || '✈️'} {t.name}</b><br /><span className="hx-tiny">{t.destination} · {dateRange(t)}</span></span>
+                <CaretRight className="hx-ic hx-s" weight="bold" />
+              </button>
+            ))}
+          </>
+        )}
+      </>
+    )
+  }
 
-      <BottomNav active="trips" />
+  return (
+    <div className="hx-homeWrap">
+      {head}
+      {body}
       {showNew && <NewTripModal onClose={() => setShowNew(false)} onCreated={reloadTrips} />}
       {showChat && <ChatSheet onClose={() => setShowChat(false)} onChanged={reloadTrips} />}
     </div>
   )
 }
 
-function TripCard({ trip, onClick, past }) {
-  const days = trip.start_date && trip.end_date
-    ? differenceInDays(parseISO(trip.end_date), parseISO(trip.start_date)) + 1 : null
+function TripCard({ trip, summary, today, now, user, onOpen }) {
+  const days = tripDays(trip)
+  const cur = trip.start_date && today >= trip.start_date && today <= (trip.end_date || trip.start_date)
+  const dayN = cur ? dayDiff(today, trip.start_date) + 1 : 0
+  const hour12 = isHour12(user?.time_format)
+  const n = summary?.next
+  let nextLine
+  if (!trip.start_date) nextLine = <div className="hx-nxt"><div><b>Add dates to start planning</b><span>Open the trip to pick them</span></div></div>
+  else if (!summary) nextLine = <div className="hx-nxt"><div className="hx-skel" style={{ height: 44, width: '70%' }} /></div>
+  else if (summary.failed) nextLine = null
+  else if (n) {
+    nextLine = (
+      <div className="hx-nxt">
+        <span className="hx-ico"><ItemIcon item={n} /></span>
+        <div><b>Next: {n.title}</b><span>{whenWords(n, { today, now, hour12 })}</span></div>
+      </div>
+    )
+  } else {
+    nextLine = <div className="hx-nxt"><div><b>Nothing planned yet</b><span>{trip.observing ? 'Nothing visible to you yet' : 'Add the first thing'}</span></div></div>
+  }
   return (
-    <button onClick={onClick}
-      className="w-full text-left rounded-2xl p-5 glass transition-all active:scale-98 flex items-center gap-4"
-      style={{ opacity: past ? 0.65 : 1 }}>
-      <div className="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 text-3xl"
-        style={{ background: 'rgba(108,195,201,0.1)' }}>
-        {trip.cover_emoji || '✈️'}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <p className="font-display text-xl font-light truncate" style={{ color: '#f2ede6' }}>{trip.name}</p>
-          {trip.observing && (
-            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] flex-shrink-0"
-              style={{ background: 'rgba(122,154,181,0.12)', color: '#7a9ab5', border: '1px solid rgba(122,154,181,0.25)' }}>
-              <Eye size={9} />Observer
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1 mt-0.5" style={{ color: '#5a5248' }}>
-          <MapPin size={11} /><span className="text-xs truncate">{trip.destination}</span>
-        </div>
-        <div className="flex items-center gap-3 mt-2">
-          {trip.start_date && (
-            <span className="text-xs flex items-center gap-1" style={{ color: '#5a5248' }}>
-              <Calendar size={10} />
-              {format(parseISO(trip.start_date), 'MMM d')}
-              {trip.end_date && ` – ${format(parseISO(trip.end_date), 'MMM d')}`}
-            </span>
-          )}
-          {days && <span className="text-xs" style={{ color: '#5a5248' }}>{days}d</span>}
+    <button type="button" className={`hx-tripCard ${cur ? 'hx-now' : ''}`} onClick={onOpen}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+        <span className="hx-cover" style={{ width: 48, height: 48, fontSize: 26 }}>{trip.cover_emoji || '✈️'}</span>
+        <div style={{ minWidth: 0 }}>
+          <h2>{trip.name}</h2>
+          {trip.observing && <span className="hx-chip hx-line" style={{ minHeight: 28, fontSize: 14, marginTop: 4 }}><Eye className="hx-ic hx-s" weight="bold" />Observer</span>}
         </div>
       </div>
-      <ChevronRight size={16} style={{ color: '#3d3830', flexShrink: 0 }} />
+      <p className="hx-dates">{trip.destination} · {dateRange(trip)}{days.length > 1 ? ` · ${days.length}d` : ''}{cur ? ` · day ${dayN} of ${days.length}` : ''}</p>
+      {nextLine}
+      {summary?.sortCount > 0 && <p className="hx-sortNote"><WarningCircle className="hx-ic hx-s" weight="bold" />{summary.sortCount} {summary.sortCount === 1 ? 'thing' : 'things'} to sort out</p>}
     </button>
   )
 }

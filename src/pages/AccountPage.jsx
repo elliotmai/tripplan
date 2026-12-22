@@ -18,7 +18,7 @@ import BringTripsOver from '../components/BringTripsOver'
 function StatCard({ icon, value, label, small }) {
   return (
     <div className="flex flex-col items-center justify-center py-5 rounded-2xl gap-1"
-      style={{ background: 'rgba(108,195,201,0.07)', border: '1px solid rgba(108,195,201,0.12)' }}>
+      style={{ background: 'rgba(217,182,90,0.07)', border: '1px solid rgba(217,182,90,0.12)' }}>
       <span className="text-xl mb-1">{icon}</span>
       <p className={small ? 'text-lg font-medium' : 'font-display text-3xl font-light'}
         style={{ color: '#f2ede6', lineHeight: 1.1 }}>
@@ -76,7 +76,7 @@ function SegmentRow({ label, value, options, onChange }) {
             <button key={opt.value} onClick={() => !active && onChange(opt.value)}
               className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all active:scale-95"
               style={{
-                background: active ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' : 'transparent',
+                background: active ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)' : 'transparent',
                 color: active ? '#0a0908' : '#8a7f70',
               }}>
               {opt.label}
@@ -321,7 +321,7 @@ export default function AccountPage() {
         {/* Avatar + name hero */}
         <div className="flex items-center gap-4 fade-in">
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-display text-2xl flex-shrink-0"
-            style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
+            style={{ background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
             {initials}
           </div>
           <div>
@@ -356,12 +356,12 @@ export default function AccountPage() {
                     style={{ borderBottom: i < stats.topPartners.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
                     {/* Rank */}
                     <span className="font-display text-lg font-light flex-shrink-0 w-5 text-center"
-                      style={{ color: i === 0 ? '#6cc3c9' : i === 1 ? '#b5aea4' : '#5a5248' }}>
+                      style={{ color: i === 0 ? '#D9B65A' : i === 1 ? '#b5aea4' : '#5a5248' }}>
                       {i + 1}
                     </span>
                     {/* Avatar */}
                     <div className="w-9 h-9 rounded-full flex items-center justify-center font-display text-sm flex-shrink-0"
-                      style={{ background: i === 0 ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' : 'rgba(255,255,255,0.07)', color: i === 0 ? '#0a0908' : '#b5aea4' }}>
+                      style={{ background: i === 0 ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)' : 'rgba(255,255,255,0.07)', color: i === 0 ? '#0a0908' : '#b5aea4' }}>
                       {partner.full_name?.[0]?.toUpperCase() || '?'}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -449,7 +449,7 @@ export default function AccountPage() {
                 background: saved
                   ? 'rgba(138,171,142,0.2)'
                   : dirty
-                    ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)'
+                    ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)'
                     : 'rgba(255,255,255,0.04)',
                 color: saved ? '#8aab8e' : dirty ? '#0a0908' : '#3d3830',
                 cursor: dirty ? 'pointer' : 'default',

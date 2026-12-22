@@ -102,9 +102,9 @@ function TravelerPicker({ selectedIds, members, onChange }) {
         <button type="button" onClick={toggleAll}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all"
           style={{
-            background: isAll ? 'rgba(108,195,201,0.18)' : 'rgba(255,255,255,0.04)',
-            border: isAll ? '1px solid rgba(108,195,201,0.35)' : '1px solid rgba(255,255,255,0.08)',
-            color: isAll ? '#6cc3c9' : '#5a5248',
+            background: isAll ? 'rgba(217,182,90,0.18)' : 'rgba(255,255,255,0.04)',
+            border: isAll ? '1px solid rgba(217,182,90,0.35)' : '1px solid rgba(255,255,255,0.08)',
+            color: isAll ? '#D9B65A' : '#5a5248',
           }}>
           {isAll && <Check size={10} />}Everyone
         </button>
@@ -117,14 +117,14 @@ function TravelerPicker({ selectedIds, members, onChange }) {
             <button key={m.id} type="button" onClick={() => toggleMember(m.id)}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs transition-all"
               style={{
-                background: selected ? 'rgba(108,195,201,0.15)' : 'rgba(255,255,255,0.04)',
-                border: selected ? '1px solid rgba(108,195,201,0.35)' : '1px solid rgba(255,255,255,0.08)',
-                color: selected ? '#6cc3c9' : '#5a5248',
+                background: selected ? 'rgba(217,182,90,0.15)' : 'rgba(255,255,255,0.04)',
+                border: selected ? '1px solid rgba(217,182,90,0.35)' : '1px solid rgba(255,255,255,0.08)',
+                color: selected ? '#D9B65A' : '#5a5248',
               }}>
               <span className="w-4 h-4 rounded-full flex items-center justify-center font-medium flex-shrink-0"
                 style={{
                   background: selected
-                    ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)'
+                    ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)'
                     : 'rgba(255,255,255,0.08)',
                   color: selected ? '#0a0908' : '#5a5248',
                   fontSize: '9px',
@@ -157,7 +157,7 @@ function LegModal({ initial, members, onSave, onClose, saving, mode }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
       <div className="w-full max-w-lg rounded-t-3xl slide-up overflow-hidden"
-        style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.14)', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+        style={{ background: '#1c1916', border: '1px solid rgba(217,182,90,0.14)', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
 
         <div className="flex items-center justify-between px-6 pt-6 pb-4 flex-shrink-0">
           <div>
@@ -189,9 +189,9 @@ function LegModal({ initial, members, onSave, onClose, saving, mode }) {
                 <button key={t.value} onClick={() => update('transport', t.value)}
                   className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs transition-all"
                   style={{
-                    background: form.transport === t.value ? 'rgba(108,195,201,0.18)' : 'rgba(255,255,255,0.04)',
-                    border: form.transport === t.value ? '1px solid rgba(108,195,201,0.35)' : '1px solid rgba(255,255,255,0.06)',
-                    color: form.transport === t.value ? '#6cc3c9' : '#5a5248',
+                    background: form.transport === t.value ? 'rgba(217,182,90,0.18)' : 'rgba(255,255,255,0.04)',
+                    border: form.transport === t.value ? '1px solid rgba(217,182,90,0.35)' : '1px solid rgba(255,255,255,0.06)',
+                    color: form.transport === t.value ? '#D9B65A' : '#5a5248',
                   }}>
                   <span>{t.icon}</span> {t.label}
                 </button>
@@ -257,7 +257,7 @@ function LegModal({ initial, members, onSave, onClose, saving, mode }) {
           <button onClick={() => onSave(form)} disabled={saving || !canSave}
             className="w-full py-3 rounded-2xl text-sm font-medium transition-all active:scale-95"
             style={{
-              background: (saving || !canSave) ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
+              background: (saving || !canSave) ? '#3d3830' : 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)',
               color: (saving || !canSave) ? '#5a5248' : '#0a0908',
             }}>
             {saving ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Add transport'}
@@ -280,7 +280,7 @@ function AccommodationModal({ initial, members, onSave, onClose, saving, mode })
     <div className="fixed inset-0 z-50 flex items-end justify-center"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
       <div className="w-full max-w-lg rounded-t-3xl slide-up overflow-hidden"
-        style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.14)', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+        style={{ background: '#1c1916', border: '1px solid rgba(217,182,90,0.14)', maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
 
         <div className="flex items-center justify-between px-6 pt-6 pb-4 flex-shrink-0">
           <div>
@@ -360,7 +360,7 @@ function AccommodationModal({ initial, members, onSave, onClose, saving, mode })
           <button onClick={() => onSave(form)} disabled={saving || !canSave}
             className="w-full py-3 rounded-2xl text-sm font-medium transition-all active:scale-95"
             style={{
-              background: (saving || !canSave) ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
+              background: (saving || !canSave) ? '#3d3830' : 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)',
               color: (saving || !canSave) ? '#5a5248' : '#0a0908',
             }}>
             {saving ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Add accommodation'}
@@ -400,7 +400,7 @@ function ExportTravelModal({ allLegs, allAccoms, members, trip, onClose }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
       <div className="w-full max-w-lg rounded-t-3xl slide-up overflow-hidden"
-        style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.14)', maxHeight: '88vh', display: 'flex', flexDirection: 'column' }}>
+        style={{ background: '#1c1916', border: '1px solid rgba(217,182,90,0.14)', maxHeight: '88vh', display: 'flex', flexDirection: 'column' }}>
 
         <div className="flex items-center justify-between px-6 pt-6 pb-4 flex-shrink-0">
           <div>
@@ -422,7 +422,7 @@ function ExportTravelModal({ allLegs, allAccoms, members, trip, onClose }) {
             <p className="text-xs tracking-widest uppercase" style={{ color: '#5a5248' }}>Travelers</p>
             <div className="flex gap-3">
               <button onClick={() => setSelected(new Set(eligible.map(m => m.id)))}
-                className="text-xs" style={{ color: '#6cc3c9' }}>All</button>
+                className="text-xs" style={{ color: '#D9B65A' }}>All</button>
               <button onClick={() => setSelected(new Set())}
                 className="text-xs" style={{ color: '#5a5248' }}>None</button>
             </div>
@@ -448,11 +448,11 @@ function ExportTravelModal({ allLegs, allAccoms, members, trip, onClose }) {
                 <button key={member.id} onClick={() => toggle(member.id)}
                   className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all text-left"
                   style={{
-                    background: checked ? 'rgba(108,195,201,0.08)' : 'rgba(255,255,255,0.03)',
-                    border: checked ? '1px solid rgba(108,195,201,0.25)' : '1px solid rgba(255,255,255,0.06)',
+                    background: checked ? 'rgba(217,182,90,0.08)' : 'rgba(255,255,255,0.03)',
+                    border: checked ? '1px solid rgba(217,182,90,0.25)' : '1px solid rgba(255,255,255,0.06)',
                   }}>
                   <div className="w-10 h-10 rounded-full flex items-center justify-center font-display text-lg flex-shrink-0"
-                    style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
+                    style={{ background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
                     {initial}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -465,7 +465,7 @@ function ExportTravelModal({ allLegs, allAccoms, members, trip, onClose }) {
                   </div>
                   <div className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0"
                     style={{
-                      background: checked ? '#6cc3c9' : 'rgba(255,255,255,0.06)',
+                      background: checked ? '#D9B65A' : 'rgba(255,255,255,0.06)',
                       border: checked ? 'none' : '1px solid rgba(255,255,255,0.1)',
                     }}>
                     {checked && <Check size={11} color="#0a0908" strokeWidth={3} />}
@@ -482,7 +482,7 @@ function ExportTravelModal({ allLegs, allAccoms, members, trip, onClose }) {
                 background: exported
                   ? 'rgba(138,171,142,0.2)'
                   : selected.size === 0 ? '#2a2621'
-                    : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
+                    : 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)',
                 color: exported ? '#8aab8e' : selected.size === 0 ? '#3d3830' : '#0a0908',
                 cursor: selected.size === 0 ? 'default' : 'pointer',
               }}>
@@ -828,9 +828,9 @@ export default function TravelersTab({
           onClick={() => setShowExport(true)}
           className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs transition-all"
           style={{
-            background: 'rgba(108,195,201,0.07)',
-            border: '1px solid rgba(108,195,201,0.15)',
-            color: '#6cc3c9',
+            background: 'rgba(217,182,90,0.07)',
+            border: '1px solid rgba(217,182,90,0.15)',
+            color: '#D9B65A',
           }}>
           <CalendarDays size={13} />Export travel to calendar
         </button>
@@ -842,9 +842,9 @@ export default function TravelersTab({
           <button onClick={() => openAddLeg(currentUser?.id)}
             className="flex items-center justify-center gap-2 px-3 py-3 rounded-2xl text-xs transition-all"
             style={{
-              background: 'rgba(108,195,201,0.08)',
-              border: '1px dashed rgba(108,195,201,0.3)',
-              color: '#6cc3c9',
+              background: 'rgba(217,182,90,0.08)',
+              border: '1px dashed rgba(217,182,90,0.3)',
+              color: '#D9B65A',
             }}>
             <Plane size={13} />Add flight / transport
           </button>
@@ -869,7 +869,7 @@ export default function TravelersTab({
             <div>
               <p className="text-xs tracking-widest uppercase mb-2 flex items-center gap-1.5"
                 style={{ color: '#5a5248' }}>
-                <Sparkles size={10} style={{ color: '#6cc3c9' }} />
+                <Sparkles size={10} style={{ color: '#D9B65A' }} />
                 From your friends
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -877,12 +877,12 @@ export default function TravelersTab({
                   <button key={p.id} onClick={() => inviteFriend(p)} disabled={inviting}
                     className="flex items-center gap-1.5 pl-1 pr-3 py-1 rounded-full text-xs transition-all active:scale-95"
                     style={{
-                      background: 'rgba(108,195,201,0.08)',
-                      border: '1px solid rgba(108,195,201,0.2)',
-                      color: '#6cc3c9',
+                      background: 'rgba(217,182,90,0.08)',
+                      border: '1px solid rgba(217,182,90,0.2)',
+                      color: '#D9B65A',
                     }}>
                     <span className="w-5 h-5 rounded-full flex items-center justify-center font-medium flex-shrink-0"
-                      style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908', fontSize: '10px' }}>
+                      style={{ background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908', fontSize: '10px' }}>
                       {p.full_name?.[0]?.toUpperCase() || '?'}
                     </span>
                     {p.full_name?.split(' ')[0]}
@@ -902,10 +902,10 @@ export default function TravelersTab({
                 onKeyDown={e => e.key === 'Enter' && inviteEmail && inviteMember()}
                 placeholder="friend@email.com"
                 className="flex-1 px-4 py-3 rounded-xl text-sm outline-none"
-                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#d4cfc8' }} />
+                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.15)', color: '#d4cfc8' }} />
               <button onClick={inviteMember} disabled={inviting || !inviteEmail}
                 className="px-4 py-3 rounded-xl flex items-center justify-center"
-                style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
+                style={{ background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
                 <UserPlus size={16} />
               </button>
             </div>
@@ -939,13 +939,13 @@ export default function TravelersTab({
           <div key={member.id} className="glass rounded-2xl overflow-hidden fade-in">
 
             <div className="flex items-center justify-between p-5"
-              style={{ borderBottom: (hasItems && isExpanded) ? '1px solid rgba(108,195,201,0.08)' : 'none' }}>
+              style={{ borderBottom: (hasItems && isExpanded) ? '1px solid rgba(217,182,90,0.08)' : 'none' }}>
               <button
                 className="flex items-center gap-3 flex-1 min-w-0 text-left"
                 onClick={() => hasItems && setExpandedUser(isExpanded ? null : member.id)}
                 disabled={!hasItems}>
                 <div className="w-10 h-10 rounded-full flex items-center justify-center font-display text-lg flex-shrink-0"
-                  style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
+                  style={{ background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
                   {member.full_name?.[0]?.toUpperCase() || '?'}
                 </div>
                 <div className="min-w-0">
@@ -982,7 +982,7 @@ export default function TravelersTab({
                       <>
                         <div className="fixed inset-0 z-30" onClick={() => setMenuMember(null)} />
                         <div className="absolute right-0 top-7 z-40 rounded-xl overflow-hidden"
-                          style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.15)', minWidth: 168, boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+                          style={{ background: '#1c1916', border: '1px solid rgba(217,182,90,0.15)', minWidth: 168, boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
                           <button onClick={() => makeObserver(member)}
                             className="w-full flex items-center gap-2 px-4 py-3 text-left text-xs transition-all active:opacity-70"
                             style={{ color: '#7a9ab5', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -1124,8 +1124,8 @@ function JourneyTimeline({ legs, members, currentUser, onEdit, onDelete, canEdit
             <div className="flex items-start gap-3">
               <div className="flex flex-col items-center flex-shrink-0" style={{ width: 28 }}>
                 <div className="w-3 h-3 rounded-full flex-shrink-0 mt-0.5"
-                  style={{ background: idx === 0 ? '#8aab8e' : '#6cc3c9', border: '2px solid #1c1916', zIndex: 1 }} />
-                <div className="flex-1 w-px mt-1" style={{ background: 'rgba(108,195,201,0.15)', minHeight: 40 }} />
+                  style={{ background: idx === 0 ? '#8aab8e' : '#D9B65A', border: '2px solid #1c1916', zIndex: 1 }} />
+                <div className="flex-1 w-px mt-1" style={{ background: 'rgba(217,182,90,0.15)', minHeight: 40 }} />
               </div>
               <div className="flex-1 pb-3 min-w-0">
                 <div className="flex items-start justify-between gap-2">
@@ -1154,10 +1154,10 @@ function JourneyTimeline({ legs, members, currentUser, onEdit, onDelete, canEdit
                 </div>
                 <div className="flex items-center gap-2 my-2 flex-wrap">
                   <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs"
-                    style={{ background: 'rgba(108,195,201,0.08)', border: '1px solid rgba(108,195,201,0.15)', color: '#b5aea4' }}>
+                    style={{ background: 'rgba(217,182,90,0.08)', border: '1px solid rgba(217,182,90,0.15)', color: '#b5aea4' }}>
                     <span>{transport.icon}</span>
                     <span>{transport.label}</span>
-                    {leg.number && <span className="font-mono" style={{ color: '#6cc3c9' }}>{leg.number}</span>}
+                    {leg.number && <span className="font-mono" style={{ color: '#D9B65A' }}>{leg.number}</span>}
                   </div>
                   {leg.depart_at && leg.arrive_at && (
                     <span className="text-xs" style={{ color: '#3d3830' }}>
@@ -1187,8 +1187,8 @@ function JourneyTimeline({ legs, members, currentUser, onEdit, onDelete, canEdit
               <div className="flex items-start gap-3">
                 <div className="flex flex-col items-center flex-shrink-0" style={{ width: 28 }}>
                   <div className="w-3 h-3 rounded-full flex-shrink-0"
-                    style={{ background: isLast ? '#c47c5a' : '#6cc3c9', border: '2px solid #1c1916' }} />
-                  {!isLast && <div className="w-px" style={{ height: 8, background: 'rgba(108,195,201,0.15)' }} />}
+                    style={{ background: isLast ? '#c47c5a' : '#D9B65A', border: '2px solid #1c1916' }} />
+                  {!isLast && <div className="w-px" style={{ height: 8, background: 'rgba(217,182,90,0.15)' }} />}
                 </div>
                 <div className="flex-1 pb-3 min-w-0">
                   <p className="text-sm font-medium truncate" style={{ color: '#d4cfc8' }}>{leg.to || '—'}</p>
@@ -1234,7 +1234,7 @@ function AccommodationRow({ accom, members, currentUser, onEdit, onDelete, canEd
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
               {(accom.check_in || accom.check_out) && (
                 <span className="text-xs px-2 py-0.5 rounded-full"
-                  style={{ background: 'rgba(108,195,201,0.08)', color: '#6cc3c9' }}>
+                  style={{ background: 'rgba(217,182,90,0.08)', color: '#D9B65A' }}>
                   {formatDate(accom.check_in) || '?'} – {formatDate(accom.check_out) || '?'}
                 </span>
               )}

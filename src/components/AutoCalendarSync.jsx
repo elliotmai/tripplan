@@ -56,7 +56,7 @@ export default function AutoCalendarSync() {
   return (
     <div>
       <h3><CalendarPlus className="hx-ic hx-inl" weight="bold" style={{ color: 'var(--gold)' }} />Add all my trips to Google Calendar</h3>
-      <p className="hx-sub" style={{ fontSize: 16 }}>
+      <p className="hx-sub">
         Every trip you travel on, with its plans, flights and stays, kept up to date. Trips that ended over a month ago are skipped.
       </p>
       {none ? (

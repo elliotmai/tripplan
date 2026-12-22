@@ -44,7 +44,7 @@ export default function DayList({ rows, next, now, meId, observer, hour12, byId,
               className={`hx-quietLine ${mine ? 'hx-mineq' : ''} ${isNext ? 'hx-isnext' : ''} ${done ? 'hx-done' : ''}`}>
               <span className="hx-t">{tm}</span><span className="hx-ci"><ItemIcon item={it} /></span>
               <span className="hx-m">{it.title}{it.k === 'leg' && it.ref.number ? ` · ${it.ref.number}` : ''}
-                {isNext && <span className="hx-tag" style={{ minHeight: 22, padding: '0 8px', fontSize: 13, marginLeft: 8 }}>Next</span>}
+                {isNext && <span className="hx-tag" style={{ minHeight: 20, padding: '0 8px', fontSize: 'var(--t-xs)', marginLeft: 8 }}>Next</span>}
                 {!mine && <> <PersonDots people={it.who.map(id => byId[id]).filter(Boolean)} /></>}
               </span>
             </button>

@@ -43,7 +43,7 @@ export default function BringTripsOver() {
       {(state === 'offer' || state === 'password') && (
         <>
           <h4>Bring your old trips over</h4>
-          <p className="hx-sub" style={{ fontSize: 16 }}>Sign in to the Wander account you used before to bring its trips, friends and calendar links here.</p>
+          <p className="hx-sub">Sign in to the Wander account you used before to bring its trips, friends and calendar links here.</p>
           {message && <p className="hx-err" role="alert">{message}</p>}
           {state === 'password' ? (
             <form onSubmit={async (e) => {

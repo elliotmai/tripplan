@@ -298,7 +298,7 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
         <div className="hx-cardRow">
           <div className="hx-m">
             <span>Date poll</span>
-            <b style={{ fontFamily: 'var(--display)', fontSize: 26 }}>
+            <b style={{ fontFamily: 'var(--display)', fontSize: 'var(--h-sm)' }}>
               {format(parseISO(poll.range_start), 'MMM d')} to {format(parseISO(poll.range_end), 'MMM d, yyyy')}
             </b>
             <span>{respondedCount} of {members.length} {members.length === 1 ? 'traveler has' : 'travelers have'} answered. {readOnly ? '' : 'Tap the days you are free.'}</span>
@@ -332,7 +332,7 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
             <Sparkle className="hx-ic" weight="bold" style={{ color: 'var(--gold)' }} />
             <div className="hx-m">
               <span>Best window</span>
-              <b style={{ fontFamily: 'var(--display)', fontSize: 26 }}>
+              <b style={{ fontFamily: 'var(--display)', fontSize: 'var(--h-sm)' }}>
                 {format(parseISO(suggestion.start), 'MMM d')}
                 {suggestion.length > 1 && ` to ${format(parseISO(suggestion.end), 'MMM d')}`}
               </b>

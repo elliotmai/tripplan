@@ -205,9 +205,9 @@ export default function AccountPage() {
       <h1 className="hx-pageTitle">Account</h1>
 
       <div className="hx-person" style={{ marginTop: 6 }}>
-        <span className="hx-pdot" style={{ background: personColor(user?.id), width: 64, height: 64, fontSize: 26 }} aria-hidden="true">{initialOf(name)}</span>
+        <span className="hx-pdot" style={{ background: personColor(user?.id), width: 52, height: 52, fontSize: 20 }} aria-hidden="true">{initialOf(name)}</span>
         <div className="hx-grow">
-          <b style={{ fontSize: 22 }}>{name}</b>
+          <b style={{ fontSize: 'var(--h-xs)' }}>{name}</b>
           <span>{user?.email}</span>
           {user?.created_at?.seconds && (
             <span style={{ color: 'var(--ink3)' }}>Member since {format(new Date(user.created_at.seconds * 1000), 'MMMM yyyy')}</span>
@@ -257,7 +257,7 @@ export default function AccountPage() {
               const isActive = trip.start_date <= today && trip.end_date >= today
               return (
                 <button key={trip.id} type="button" className="hx-menuItem" onClick={() => navigate(`/trips/${trip.id}`)}>
-                  <span style={{ fontSize: 26 }} aria-hidden="true">{trip.cover_emoji || '✈️'}</span>
+                  <span style={{ fontSize: 22 }} aria-hidden="true">{trip.cover_emoji || '✈️'}</span>
                   <span style={{ minWidth: 0 }}>
                     <b style={{ color: isPast ? 'var(--ink2)' : 'var(--ink)' }}>{trip.name}</b>
                     <span>{trip.destination}{trip.start_date && ` · ${format(parseISO(trip.start_date), 'MMM d')}`}</span>
@@ -325,7 +325,7 @@ export default function AccountPage() {
         </button>
       </div>
 
-      <p className="hx-sub" style={{ textAlign: 'center', marginTop: 24, fontSize: 14, color: 'var(--ink3)' }}>Wander · v1.0</p>
+      <p className="hx-sub" style={{ textAlign: 'center', marginTop: 24, fontSize: 'var(--t-xs)', color: 'var(--ink3)' }}>Wander · v1.0</p>
 
       {showDelete && (
         <DeleteModal

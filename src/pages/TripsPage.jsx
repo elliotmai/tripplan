@@ -173,10 +173,10 @@ function TripCard({ trip, summary, today, now, user, onOpen }) {
   return (
     <button type="button" className={`hx-tripCard ${cur ? 'hx-now' : ''}`} onClick={onOpen}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <span className="hx-cover" style={{ width: 48, height: 48, fontSize: 26 }}>{trip.cover_emoji || '✈️'}</span>
+        <span className="hx-cover" style={{ width: 42, height: 42, fontSize: 22 }}>{trip.cover_emoji || '✈️'}</span>
         <div style={{ minWidth: 0 }}>
           <h2>{trip.name}</h2>
-          {trip.observing && <span className="hx-chip hx-line" style={{ minHeight: 28, fontSize: 14, marginTop: 4 }}><Eye className="hx-ic hx-s" weight="bold" />Observer</span>}
+          {trip.observing && <span className="hx-chip hx-line" style={{ minHeight: 24, fontSize: 'var(--t-xs)', marginTop: 4 }}><Eye className="hx-ic hx-s" weight="bold" />Observer</span>}
         </div>
       </div>
       <p className="hx-dates">{trip.destination} · {dateRange(trip)}{days.length > 1 ? ` · ${days.length}d` : ''}{cur ? ` · day ${dayN} of ${days.length}` : ''}</p>

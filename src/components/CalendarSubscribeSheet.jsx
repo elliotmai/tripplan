@@ -71,7 +71,7 @@ function FeedRow({ label, description, url }) {
         </div>
         <CopyButton text={url} label={label} />
       </div>
-      <code style={{ display: 'block', marginTop: 8, wordBreak: 'break-all', fontSize: 13, color: 'var(--ink3)', userSelect: 'all' }}>{url}</code>
+      <code style={{ display: 'block', marginTop: 8, wordBreak: 'break-all', fontSize: 'var(--t-xs)', color: 'var(--ink3)', userSelect: 'all' }}>{url}</code>
     </div>
   )
 }

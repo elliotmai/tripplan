@@ -123,9 +123,9 @@ export default function ObserversSection({
         {observers.map(o => (
           <div key={o.docId} className="hx-person hx-m" style={{ flexWrap: 'wrap' }}>
             <span className="hx-pdot" aria-hidden="true" style={{ background: 'var(--surf2)', color: 'var(--ink2)' }}><Eye className="hx-ic hx-s" weight="bold" /></span>
-            <div className="hx-grow">
+            <div className="hx-grow" style={{ flexBasis: 170 }}>
               <b>{o.name}</b>
-              <button type="button" className="hx-link" style={{ minHeight: 36 }} onClick={() => setEditingId(o.docId)} aria-label={`Choose what ${o.name} can see`}>
+              <button type="button" className="hx-link" style={{ minHeight: 36, textAlign: 'left' }} onClick={() => setEditingId(o.docId)} aria-label={`Choose what ${o.name} can see`}>
                 <SlidersHorizontal className="hx-ic hx-s" weight="bold" />{scopeSummary(o.scope, members)}
               </button>
             </div>

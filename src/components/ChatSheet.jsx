@@ -75,11 +75,11 @@ export default function ChatSheet({ onClose, onChanged, context }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
       <div role="dialog" aria-label="Trip assistant" className="w-full max-w-lg rounded-t-3xl slide-up overflow-hidden"
-        style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.12)', height: '88vh', display: 'flex', flexDirection: 'column' }}>
+        style={{ background: '#1c1916', border: '1px solid rgba(217,182,90,0.12)', height: '88vh', display: 'flex', flexDirection: 'column' }}>
 
         <div className="flex items-center justify-between px-6 pt-5 pb-3 flex-shrink-0">
           <div className="flex items-center gap-2">
-            <Sparkles size={18} style={{ color: '#6cc3c9' }} />
+            <Sparkles size={18} style={{ color: '#D9B65A' }} />
             <h2 className="font-display text-2xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>Trip assistant</h2>
           </div>
           <button onClick={onClose} aria-label="Close" className="w-11 h-11 rounded-full flex items-center justify-center"
@@ -98,7 +98,7 @@ export default function ChatSheet({ onClose, onChanged, context }) {
                 {EXAMPLES.map(e => (
                   <button key={e} onClick={() => send(e)}
                     className="w-full text-left px-4 rounded-xl text-sm"
-                    style={{ minHeight: 44, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#d4cfc8' }}>
+                    style={{ minHeight: 44, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.15)', color: '#d4cfc8' }}>
                     “{e}”
                   </button>
                 ))}
@@ -115,25 +115,25 @@ export default function ChatSheet({ onClose, onChanged, context }) {
               )}
               <div className="px-4 py-2.5 rounded-2xl text-sm max-w-[85%] whitespace-pre-wrap"
                 style={m.role === 'user'
-                  ? { background: 'rgba(108,195,201,0.18)', color: '#f2ede6' }
+                  ? { background: 'rgba(217,182,90,0.18)', color: '#f2ede6' }
                   : { background: 'rgba(255,255,255,0.05)', color: '#d4cfc8' }}>
                 {m.shown || m.text}
               </div>
               {(m.drafts || []).map(d => (
                 <div key={d.id} className="mt-2 w-full rounded-2xl p-4"
-                  style={{ background: 'rgba(108,195,201,0.07)', border: '1px solid rgba(108,195,201,0.25)' }}>
-                  <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#6cc3c9' }}>Draft</p>
+                  style={{ background: 'rgba(217,182,90,0.07)', border: '1px solid rgba(217,182,90,0.25)' }}>
+                  <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#D9B65A' }}>Draft</p>
                   <p className="text-sm whitespace-pre-wrap" style={{ color: '#f2ede6' }}>{d.summary}</p>
-                  {d.note && <p className="text-xs mt-2" style={{ color: d.state === 'saved' ? '#6cc3c9' : '#c47c5a' }}>{d.note}</p>}
+                  {d.note && <p className="text-xs mt-2" style={{ color: d.state === 'saved' ? '#D9B65A' : '#c47c5a' }}>{d.note}</p>}
                   {d.state === 'saved' ? (
-                    <p className="flex items-center gap-1 text-sm mt-3" style={{ color: '#6cc3c9' }}><Check size={14} />Saved</p>
+                    <p className="flex items-center gap-1 text-sm mt-3" style={{ color: '#D9B65A' }}><Check size={14} />Saved</p>
                   ) : d.state === 'dismissed' ? (
                     <p className="text-sm mt-3" style={{ color: '#5a5248' }}>Dismissed</p>
                   ) : (
                     <div className="flex gap-2 mt-3">
                       <button onClick={() => confirm(i, d)} disabled={d.state === 'saving'}
                         className="flex-1 rounded-xl text-sm font-medium"
-                        style={{ minHeight: 44, background: d.state === 'saving' ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: d.state === 'saving' ? '#8a8278' : '#0a0908' }}>
+                        style={{ minHeight: 44, background: d.state === 'saving' ? '#3d3830' : 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: d.state === 'saving' ? '#8a8278' : '#0a0908' }}>
                         {d.state === 'saving' ? 'Saving…' : 'Confirm'}
                       </button>
                       <button onClick={() => setDraft(i, d.id, { state: 'dismissed', note: '' })} disabled={d.state === 'saving'}
@@ -192,7 +192,7 @@ export default function ChatSheet({ onClose, onChanged, context }) {
             <button onClick={() => send()} disabled={busy || !input.trim()} aria-label="Send"
               title={!input.trim() ? 'Type something to send' : undefined}
               className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0"
-              style={{ background: busy || !input.trim() ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' }}>
+              style={{ background: busy || !input.trim() ? '#3d3830' : 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)' }}>
               <Send size={16} color={busy || !input.trim() ? '#8a8278' : '#0a0908'} />
             </button>
           </div>

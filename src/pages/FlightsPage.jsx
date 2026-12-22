@@ -173,7 +173,7 @@ function NoActiveFlights({ flights, now }) {
               <span className="text-lg flex-shrink-0">{f.tripEmoji || '✈️'}</span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-mono" style={{ color: '#6cc3c9' }}>{f.number}</span>
+                  <span className="text-sm font-mono" style={{ color: '#D9B65A' }}>{f.number}</span>
                   <span className="text-xs truncate" style={{ color: '#5a5248' }}>{f.tripName}</span>
                 </div>
                 <div className="text-xs" style={{ color: '#5a5248' }}>

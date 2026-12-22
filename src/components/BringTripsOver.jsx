@@ -23,9 +23,9 @@ export default function BringTripsOver() {
     }
   }
 
-  const btn = { background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }
-  const ghost = { border: '1px solid rgba(108,195,201,0.3)', color: '#6cc3c9' }
-  const field = { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#d4cfc8' }
+  const btn = { background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }
+  const ghost = { border: '1px solid rgba(217,182,90,0.3)', color: '#D9B65A' }
+  const field = { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.15)', color: '#d4cfc8' }
 
   if (state === 'closed') return (
     <button

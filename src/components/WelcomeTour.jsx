@@ -59,7 +59,7 @@ export default function WelcomeTour() {
       style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(6px)' }}>
       <div className="w-full max-w-sm max-h-full rounded-3xl slide-up overflow-y-auto"
         role="dialog" aria-modal="true" aria-labelledby="welcome-title"
-        style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.15)' }}>
+        style={{ background: '#1c1916', border: '1px solid rgba(217,182,90,0.15)' }}>
 
         <div className="flex justify-end px-5 pt-4 h-8">
           {!last && (
@@ -80,7 +80,7 @@ export default function WelcomeTour() {
           {STEPS.map((_, i) => (
             <button key={i} onClick={() => setStep(i)} aria-label={`Step ${i + 1}`}
               className="h-1.5 rounded-full transition-all"
-              style={{ width: i === step ? 18 : 6, background: i === step ? '#6cc3c9' : 'rgba(108,195,201,0.2)' }} />
+              style={{ width: i === step ? 18 : 6, background: i === step ? '#D9B65A' : 'rgba(217,182,90,0.2)' }} />
           ))}
         </div>
 
@@ -88,13 +88,13 @@ export default function WelcomeTour() {
           {step > 0 && (
             <button onClick={() => setStep(step - 1)}
               className="flex-1 py-4 rounded-2xl text-sm tracking-wider transition-all active:scale-95"
-              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#d4cfc8' }}>
+              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.15)', color: '#d4cfc8' }}>
               Back
             </button>
           )}
           <button onClick={last ? finish : () => setStep(step + 1)}
             className="flex-[2] py-4 rounded-2xl font-medium tracking-wider transition-all active:scale-95"
-            style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
+            style={{ background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
             {last ? 'Start planning' : 'Next'}
           </button>
         </div>

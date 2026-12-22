@@ -22,7 +22,7 @@ import { db } from './firebase'
 
 export async function logActivity(tripId, actor, { action, entity, summary, details = [], undo = null }) {
   try {
-    await addDoc(collection(db, 'trip_activity'), {
+    const ref = await addDoc(collection(db, 'trip_activity'), {
       trip_id: tripId,
       actor_id: actor?.id || null,
       actor_name: actor?.full_name || actor?.user_metadata?.full_name || 'Someone',
@@ -34,8 +34,10 @@ export async function logActivity(tripId, actor, { action, entity, summary, deta
       undone: false,
       created_at: serverTimestamp(),
     })
+    return ref?.id || null
   } catch (e) {
     console.warn('logActivity failed', e)
+    return null
   }
 }
 

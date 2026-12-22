@@ -134,6 +134,10 @@ export function eventItem(ev, trip, allIds) {
     type: ev.type || 'activity', booked: bookedState(ev), ref: ev,
     startMs: s == null ? null : absMs(date, s, tz),
     endMs: s == null ? null : absMs(date, endH, tz),
+    // No time set means an all-day event: it is "on" for its whole day.
+    allDay: s == null,
+    dayStartMs: s == null ? absMs(date, 0, tz) : null,
+    dayEndMs: s == null ? absMs(date, 23.98, tz) : null,
   }
 }
 
@@ -151,13 +155,21 @@ export function buildItems({ trip, events, legs, accoms, members }) {
 // Mine means: assigned to me, or assigned to nobody. Observers see everything as theirs.
 export const isMine = (it, meId, observer) => observer || it.who.length === 0 || it.who.includes(meId)
 
-// The soonest thing still ahead of me, of any kind.
+// The soonest thing still ahead of me, of any kind. An all-day event (no time set) counts
+// from the start of its day, and while its day is still going it comes after today's timed events.
 export function nextUp(items, meId, observer, now) {
-  let best = null
+  let best = null, bestKey = Infinity
   for (const it of items) {
-    if (it.k === 'arr' || it.k === 'out' || it.startMs == null || it.startMs <= now) continue
+    if (it.k === 'arr' || it.k === 'out') continue
+    let key
+    if (it.startMs != null) {
+      if (it.startMs <= now) continue
+      key = it.startMs
+    } else if (it.allDay && it.dayEndMs != null && it.dayEndMs > now) {
+      key = it.dayStartMs > now ? it.dayStartMs : it.dayEndMs - 1
+    } else continue
     if (!isMine(it, meId, observer)) continue
-    if (!best || it.startMs < best.startMs) best = it
+    if (key < bestKey) { best = it; bestKey = key }
   }
   return best
 }

@@ -8,7 +8,11 @@ import {
   format, parseISO, addDays, startOfMonth, endOfMonth,
   startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isWithinInterval,
 } from 'date-fns'
-import { Sparkles, Check, X, Trash2, Lock } from 'lucide-react'
+import { Sparkle, Check, X, Trash, Lock, CalendarCheck } from '@phosphor-icons/react'
+import { personColor, initialOf } from '../ui/people'
+import Sheet from '../ui/Sheet'
+import { TextField } from '../ui/Fields'
+import { useToast } from '../ui/useToast'
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -65,6 +69,8 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
   const [showCreate, setShowCreate] = useState(false)
   const [lockRange, setLockRange] = useState(null)  // { start, end }
   const [lockMsg, setLockMsg] = useState('')
+  const [confirm, setConfirm] = useState(null)   // 'delete' | null
+  const toast = useToast()
 
   const isOwner = members.find(m => m.id === currentUser?.id)?.role === 'owner'
 
@@ -159,7 +165,7 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
   }
 
   async function deletePoll() {
-    if (!poll || !confirm('Delete this date poll? All availability will be lost.')) return
+    if (!poll) return
     setSaving(true)
     // Delete all availability docs for this poll, then the poll itself.
     await Promise.all(availability.map(a => deleteDoc(doc(db, 'date_availability', a.id))))
@@ -213,11 +219,21 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
   async function clearMine() {
     await writeLock.current.catch(() => { })   // let any pending create finish
     if (!myDocIdRef.current) return
-    if (!confirm('Clear your availability?')) return
     const id = myDocIdRef.current
+    const prevDates = [...myDates]
     myDocIdRef.current = null
     await deleteDoc(doc(db, 'date_availability', id))
     reload()
+    toast('Your days were cleared', {
+      undo: async () => {
+        const ref = await addDoc(collection(db, 'date_availability'), {
+          poll_id: poll.id, trip_id: tripId, user_id: currentUser.id,
+          dates: prevDates, created_at: serverTimestamp(), updated_at: serverTimestamp(),
+        })
+        myDocIdRef.current = ref.id
+        reload()
+      },
+    })
   }
 
   async function applyLock() {
@@ -234,6 +250,7 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
         updated_at: serverTimestamp(),
       })
       setLockMsg('Trip dates updated!')
+      toast('Trip dates updated')
       onTripUpdated?.()
       setTimeout(() => setLockMsg(''), 2500)
     } finally {
@@ -245,219 +262,139 @@ export default function DatesTab({ tripId, trip, members, currentUser, onTripUpd
 
   if (loading) {
     return (
-      <div className="px-6 pt-4 space-y-3">
-        {[1, 2, 3].map(i => (
-          <div key={i} className="h-24 rounded-2xl shimmer" style={{ background: '#1c1916' }} />
-        ))}
+      <div role="status" aria-label="Loading dates">
+        <div className="hx-skel" style={{ height: 90, marginTop: 14 }} />
+        <div className="hx-skel" style={{ height: 300, marginTop: 12 }} />
       </div>
     )
   }
 
   if (!poll) {
+    if (showCreate) {
+      return <CreatePollSheet saving={saving} onCreate={createPoll} onCancel={() => setShowCreate(false)} existingTrip={trip} />
+    }
     return (
-      <div className="px-6 pt-4">
-        {showCreate ? (
-          <CreatePollCard
-            saving={saving}
-            onCreate={createPoll}
-            onCancel={() => setShowCreate(false)}
-            existingTrip={trip}
-          />
+      <div className="hx-empty" style={{ padding: '36px 8px' }}>
+        <CalendarCheck className="hx-ic" weight="bold" style={{ width: 44, height: 44, margin: '0 auto 12px', color: 'var(--gold)' }} />
+        <h2>Pick the perfect dates</h2>
+        <p>Set a window, let everyone tap the days they are free, then lock in the dates that work for the whole crew.</p>
+        {isOwner ? (
+          <button type="button" className="hx-btn hx-pri" onClick={() => setShowCreate(true)}>Start date planning</button>
         ) : (
-          <EmptyState
-            isOwner={isOwner}
-            onStart={() => setShowCreate(true)}
-          />
+          <p className="hx-why">Only the trip owner can start a date poll.</p>
         )}
       </div>
     )
   }
 
+  const lockStart = lockRange?.start || suggestion?.start
+  const lockEnd = lockRange?.end || suggestion?.end
+  const lockValid = !!(lockStart && lockEnd && lockStart <= lockEnd)
+  const bestSet = new Set(suggestion ? allDates.filter(d => d >= suggestion.start && d <= suggestion.end) : [])
+
   return (
-    <div className="px-6 pt-4 space-y-4">
-      {/* Header */}
-      <div className="glass rounded-2xl p-5 fade-in">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs tracking-widest uppercase mb-1" style={{ color: '#5a5248' }}>
-              Date Poll
-            </p>
-            <p className="font-display text-lg font-light" style={{ color: '#f2ede6' }}>
-              {format(parseISO(poll.range_start), 'MMM d')}
-              {' – '}
-              {format(parseISO(poll.range_end), 'MMM d, yyyy')}
-            </p>
-            <p className="text-xs mt-1" style={{ color: '#5a5248' }}>
-              {respondedCount}/{members.length} traveler{members.length !== 1 ? 's' : ''} responded
-              {' · '}
-              tap days you're free
-            </p>
+    <div>
+      <div className="hx-card" style={{ marginTop: 14 }}>
+        <div className="hx-cardRow">
+          <div className="hx-m">
+            <span>Date poll</span>
+            <b style={{ fontFamily: 'var(--display)', fontSize: 'var(--h-sm)' }}>
+              {format(parseISO(poll.range_start), 'MMM d')} to {format(parseISO(poll.range_end), 'MMM d, yyyy')}
+            </b>
+            <span>{respondedCount} of {members.length} {members.length === 1 ? 'traveler has' : 'travelers have'} answered. {readOnly ? '' : 'Tap the days you are free.'}</span>
           </div>
           {isOwner && (
-            <button onClick={deletePoll} disabled={saving}
-              className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{ background: 'rgba(196,124,90,0.1)', color: '#c47c5a' }}
-              title="Delete poll">
-              <Trash2 size={12} />
+            <button type="button" className="hx-nb" style={{ color: 'var(--ember)' }} onClick={() => setConfirm('delete')} aria-label="Delete poll" disabled={saving}>
+              <Trash className="hx-ic hx-s" weight="bold" />
             </button>
           )}
         </div>
       </div>
 
-      {/* Calendar */}
-      <Calendar
-        rangeStart={poll.range_start}
-        rangeEnd={poll.range_end}
-        myDates={myDates}
-        counts={dateCounts}
-        totalMembers={members.length}
-        onToggle={toggleDate}
-      />
+      <Calendar rangeStart={poll.range_start} rangeEnd={poll.range_end} myDates={myDates} counts={dateCounts}
+        totalMembers={members.length} bestSet={bestSet} onToggle={toggleDate} readOnly={readOnly} />
 
-      {/* Legend + clear */}
-      <div className="flex items-center justify-between text-xs px-1">
-        <div className="flex items-center gap-3" style={{ color: '#5a5248' }}>
-          <LegendDot color="rgba(108,195,201,0.18)" label="Few" />
-          <LegendDot color="rgba(108,195,201,0.5)" label="Many" />
-          <LegendDot color="#6cc3c9" label="All" dark />
-        </div>
-        {myDates.size > 0 && (
-          <button onClick={clearMine}
-            className="text-xs flex items-center gap-1 transition-opacity active:opacity-60"
-            style={{ color: '#c47c5a' }}>
-            <X size={10} /> Clear mine
+      <div className="hx-legend" aria-label="Legend">
+        <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><i style={{ background: 'rgb(217 182 90/.18)' }} />Few</span>
+        <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><i style={{ background: 'rgb(217 182 90/.55)' }} />Many</span>
+        <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><i style={{ background: 'var(--foil)' }} />All</span>
+        <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><i style={{ boxShadow: 'inset 0 0 0 2.5px var(--gold-hi)' }} />You</span>
+        {myDates.size > 0 && !readOnly && (
+          <button type="button" className="hx-link" style={{ marginLeft: 'auto', color: 'var(--ember)' }} onClick={clearMine}>
+            <X className="hx-ic hx-s" weight="bold" />Clear mine
           </button>
         )}
       </div>
 
-      {/* Suggestion + lock */}
       {suggestion && (
-        <div className="glass rounded-2xl p-5 fade-in"
-          style={{ background: 'rgba(138,171,142,0.06)', border: '1px solid rgba(138,171,142,0.2)' }}>
-          <div className="flex items-start gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: 'rgba(138,171,142,0.15)' }}>
-              <Sparkles size={16} style={{ color: '#8aab8e' }} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs tracking-widest uppercase" style={{ color: '#5a5248' }}>
-                Best window
-              </p>
-              <p className="font-display text-base font-light" style={{ color: '#f2ede6' }}>
+        <div className="hx-card" style={{ marginTop: 16, boxShadow: 'inset 0 0 0 1.5px rgb(217 182 90/.45)' }}>
+          <div className="hx-cardRow">
+            <Sparkle className="hx-ic" weight="bold" style={{ color: 'var(--gold)' }} />
+            <div className="hx-m">
+              <span>Best window</span>
+              <b style={{ fontFamily: 'var(--display)', fontSize: 'var(--h-sm)' }}>
                 {format(parseISO(suggestion.start), 'MMM d')}
-                {suggestion.length > 1 && ` – ${format(parseISO(suggestion.end), 'MMM d')}`}
-              </p>
-              <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>
-                {suggestion.length} day{suggestion.length !== 1 ? 's' : ''}
+                {suggestion.length > 1 && ` to ${format(parseISO(suggestion.end), 'MMM d')}`}
+              </b>
+              <span>
+                {suggestion.length} {suggestion.length === 1 ? 'day' : 'days'}
                 {' · '}
-                {suggestion.avg >= members.length && members.length > 0
-                  ? 'everyone free'
-                  : `${Math.round(suggestion.avg)} of ${members.length} free`}
-              </p>
+                {suggestion.avg >= members.length && members.length > 0 ? 'everyone is free' : `${Math.round(suggestion.avg)} of ${members.length} free`}
+              </span>
             </div>
           </div>
-
-          {isOwner && (
+          {isOwner ? (
             <>
-              <div className="grid grid-cols-2 gap-2 mb-3">
-                <DateInput
-                  label="Start"
-                  value={lockRange?.start || suggestion.start}
-                  onChange={v => setLockRange({ start: v, end: lockRange?.end || suggestion.end })}
-                />
-                <DateInput
-                  label="End"
-                  value={lockRange?.end || suggestion.end}
-                  onChange={v => setLockRange({ start: lockRange?.start || suggestion.start, end: v })}
-                />
+              <div className="hx-two">
+                <TextField label="Starts" type="date" value={lockStart || ''} onChange={e => setLockRange({ start: e.target.value, end: lockEnd })} />
+                <TextField label="Ends" type="date" value={lockEnd || ''} min={lockStart || undefined}
+                  onChange={e => setLockRange({ start: lockStart, end: e.target.value })}
+                  error={lockStart && lockEnd && lockStart > lockEnd ? 'The end must be on or after the start. Move the end later.' : ''} />
               </div>
-              {(() => {
-                const ls = lockRange?.start || suggestion.start
-                const le = lockRange?.end || suggestion.end
-                const lockValid = ls && le && ls <= le
-                return (
-                  <>
-                    <button onClick={applyLock} disabled={saving || !lockValid}
-                      className="w-full py-3 rounded-xl text-sm font-medium flex items-center justify-center gap-2 transition-all active:scale-95"
-                      style={{
-                        background: lockMsg
-                          ? 'rgba(138,171,142,0.2)'
-                          : lockValid
-                            ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)'
-                            : '#3d3830',
-                        color: lockMsg ? '#8aab8e' : lockValid ? '#0a0908' : '#5a5248',
-                      }}>
-                      {lockMsg ? <><Check size={14} /> {lockMsg}</> : <><Lock size={13} /> Lock as trip dates</>}
-                    </button>
-                    <p className="text-xs mt-2 text-center" style={{ color: '#5a5248' }}>
-                      {lockValid ? "Updates the trip's start & end dates." : 'End date must be on or after the start date.'}
-                    </p>
-                  </>
-                )
-              })()}
+              <button type="button" className="hx-btn hx-pri hx-big" style={{ marginTop: 14 }} onClick={applyLock} disabled={saving || !lockValid}>
+                {lockMsg ? <><Check className="hx-ic" weight="bold" />{lockMsg}</> : <><Lock className="hx-ic" weight="bold" />Lock as trip dates</>}
+              </button>
+              <p className="hx-why" style={{ textAlign: 'center' }}>Updates the trip's start and end dates for everyone.</p>
             </>
+          ) : (
+            <p className="hx-why">The trip owner can lock these in as the trip dates.</p>
           )}
         </div>
       )}
 
-      {/* Per-member responses */}
       {availability.length > 0 && (
-        <div className="glass rounded-2xl overflow-hidden fade-in">
-          <p className="text-xs tracking-widest uppercase px-5 pt-5 pb-3" style={{ color: '#5a5248' }}>
-            Responses
-          </p>
-          {members.map((m, i) => {
-            const a = availability.find(av => av.user_id === m.id)
-            const count = a?.dates?.length || 0
-            return (
-              <div key={m.id}
-                className="flex items-center gap-3 px-5 py-3"
-                style={{ borderBottom: i < members.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
-                <div className="w-8 h-8 rounded-full flex items-center justify-center font-display text-sm flex-shrink-0"
-                  style={{
-                    background: a ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' : 'rgba(255,255,255,0.05)',
-                    color: a ? '#0a0908' : '#5a5248',
-                  }}>
-                  {m.full_name?.[0]?.toUpperCase() || '?'}
+        <>
+          <h3 className="hx-sh hx-sm">Responses</h3>
+          <div className="hx-ppl">
+            {members.map(m => {
+              const a = availability.find(av => av.user_id === m.id)
+              const count = a?.dates?.length || 0
+              return (
+                <div key={m.id} className="hx-person">
+                  <span className="hx-pdot" style={{ background: a ? personColor(m.id) : 'var(--surf2)', color: a ? 'var(--dk)' : 'var(--ink3)' }}>{initialOf(m.full_name)}</span>
+                  <div className="hx-grow">
+                    <b>{m.full_name}</b>
+                    <span>{a ? `${count} ${count === 1 ? 'day' : 'days'} marked` : 'No answer yet'}</span>
+                  </div>
+                  {a && <Check className="hx-ic hx-s" weight="bold" style={{ color: 'var(--gold)' }} />}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm truncate" style={{ color: '#d4cfc8' }}>{m.full_name}</p>
-                  <p className="text-xs" style={{ color: '#5a5248' }}>
-                    {a ? `${count} day${count !== 1 ? 's' : ''} marked` : 'No response yet'}
-                  </p>
-                </div>
-                {a && <Check size={12} style={{ color: '#8aab8e' }} />}
-              </div>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
+        </>
       )}
-    </div>
-  )
-}
 
-// ─── empty state ──────────────────────────────────────────────────────────────
-
-function EmptyState({ isOwner, onStart }) {
-  return (
-    <div className="text-center py-16 fade-in">
-      <div className="text-6xl mb-4">🗓️</div>
-      <p className="font-display text-2xl font-light" style={{ color: '#f2ede6' }}>
-        Pick the perfect dates
-      </p>
-      <p className="text-sm mt-2 mb-6 px-6" style={{ color: '#5a5248' }}>
-        Set a window, let everyone tap days they're free, then lock in the dates that work for the whole crew.
-      </p>
-      {isOwner ? (
-        <button onClick={onStart}
-          className="px-6 py-3 rounded-xl text-sm font-medium transition-all active:scale-95"
-          style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
-          Start date planning
-        </button>
-      ) : (
-        <p className="text-xs" style={{ color: '#5a5248' }}>
-          Only the trip owner can start a date poll.
-        </p>
+      {confirm === 'delete' && (
+        <Sheet title="Delete this date poll?" onClose={() => setConfirm(null)}>
+          <p className="hx-muted" style={{ marginTop: 12 }}>Delete this date poll? All availability will be lost.</p>
+          <div className="hx-acts">
+            <button type="button" className="hx-btn hx-pri" style={{ background: 'var(--ember)' }} data-focus disabled={saving}
+              onClick={async () => { await deletePoll(); setConfirm(null) }}>
+              <Trash className="hx-ic" weight="bold" />{saving ? 'Deleting…' : 'Delete poll'}
+            </button>
+            <button type="button" className="hx-btn hx-sec" onClick={() => setConfirm(null)}>Keep it</button>
+          </div>
+        </Sheet>
       )}
     </div>
   )
@@ -465,164 +402,86 @@ function EmptyState({ isOwner, onStart }) {
 
 // ─── create poll ──────────────────────────────────────────────────────────────
 
-function CreatePollCard({ saving, onCreate, onCancel, existingTrip }) {
+function CreatePollSheet({ saving, onCreate, onCancel, existingTrip }) {
   const defaultStart = existingTrip?.start_date || todayISO()
-  const defaultEnd = existingTrip?.end_date
-    || ISO(addDays(parseISO(defaultStart), 60))
+  const defaultEnd = existingTrip?.end_date || ISO(addDays(parseISO(defaultStart), 60))
   const [start, setStart] = useState(defaultStart)
   const [end, setEnd] = useState(defaultEnd)
-  const valid = start && end && start <= end
-
+  const bad = start && end && start > end ? 'The window cannot end before it starts. Move the end later.' : ''
+  const valid = start && end && !bad
   return (
-    <div className="glass rounded-2xl p-5 space-y-4 slide-up">
-      <div>
-        <h3 className="font-display text-lg font-light" style={{ color: '#f2ede6' }}>
-          New Date Poll
-        </h3>
-        <p className="text-xs mt-1" style={{ color: '#5a5248' }}>
-          Pick the window of dates everyone should consider.
-        </p>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <DateInput label="Window starts" value={start} onChange={setStart} />
-        <DateInput label="Window ends" value={end} onChange={setEnd} />
-      </div>
-      <div className="flex gap-2">
-        <button onClick={() => onCreate(start, end)} disabled={saving || !valid}
-          className="flex-1 py-3 rounded-xl text-sm font-medium transition-all active:scale-95"
-          style={{
-            background: !valid ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
-            color: !valid ? '#5a5248' : '#0a0908',
-          }}>
-          {saving ? 'Creating…' : 'Create poll'}
-        </button>
-        <button onClick={onCancel}
-          className="px-4 py-3 rounded-xl text-sm"
-          style={{ background: 'rgba(255,255,255,0.04)', color: '#5a5248' }}>
-          Cancel
-        </button>
-      </div>
-    </div>
+    <Sheet title="New date poll" subtitle="Pick the window of dates everyone should consider." onClose={onCancel}>
+      <form onSubmit={e => { e.preventDefault(); if (valid && !saving) onCreate(start, end) }} noValidate>
+        <div className="hx-two">
+          <TextField label="Window starts" type="date" value={start} onChange={e => setStart(e.target.value)} data-focus />
+          <TextField label="Window ends" type="date" value={end} min={start || undefined} onChange={e => setEnd(e.target.value)} error={bad} />
+        </div>
+        <div className="hx-acts">
+          <button type="submit" className="hx-btn hx-pri" disabled={saving || !valid}>{saving ? 'Creating…' : 'Create poll'}</button>
+          <button type="button" className="hx-btn hx-sec" onClick={onCancel}>Cancel</button>
+        </div>
+        {!valid && !bad && <p className="hx-why">Choose both dates to create the poll.</p>}
+      </form>
+    </Sheet>
   )
 }
 
 // ─── calendar grid ────────────────────────────────────────────────────────────
 
-function Calendar({ rangeStart, rangeEnd, myDates, counts, totalMembers, onToggle }) {
+function Calendar({ rangeStart, rangeEnd, myDates, counts, totalMembers, bestSet, onToggle, readOnly }) {
   const start = parseISO(rangeStart)
   const end = parseISO(rangeEnd)
-  // Build a list of months that the range spans.
   const months = []
   let cursor = startOfMonth(start)
   while (cursor <= end) {
     months.push(cursor)
     cursor = startOfMonth(addDays(endOfMonth(cursor), 1))
   }
-
   return (
-    <div className="space-y-4">
+    <>
       {months.map(month => (
-        <MonthGrid
-          key={ISO(month)}
-          month={month}
-          rangeStart={start}
-          rangeEnd={end}
-          myDates={myDates}
-          counts={counts}
-          totalMembers={totalMembers}
-          onToggle={onToggle}
-        />
+        <MonthGrid key={ISO(month)} month={month} rangeStart={start} rangeEnd={end} myDates={myDates} counts={counts}
+          totalMembers={totalMembers} bestSet={bestSet} onToggle={onToggle} readOnly={readOnly} />
       ))}
-    </div>
+    </>
   )
 }
 
-function MonthGrid({ month, rangeStart, rangeEnd, myDates, counts, totalMembers, onToggle }) {
+function levelOf(count, total) {
+  if (!count || !total) return 0
+  const r = count / total
+  return r >= 1 ? 4 : r >= 0.67 ? 3 : r >= 0.34 ? 2 : 1
+}
+
+function MonthGrid({ month, rangeStart, rangeEnd, myDates, counts, totalMembers, bestSet, onToggle, readOnly }) {
   const gridStart = startOfWeek(startOfMonth(month), { weekStartsOn: 0 })
   const gridEnd = endOfWeek(endOfMonth(month), { weekStartsOn: 0 })
   const days = eachDayOfInterval({ start: gridStart, end: gridEnd })
-
   return (
-    <div className="glass rounded-2xl p-4">
-      <p className="font-display text-base font-light mb-3 px-1" style={{ color: '#f2ede6' }}>
-        {format(month, 'MMMM yyyy')}
-      </p>
-      <div className="grid grid-cols-7 gap-1 mb-1">
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-          <div key={i} className="text-center text-xs" style={{ color: '#3d3830' }}>{d}</div>
-        ))}
-      </div>
-      <div className="grid grid-cols-7 gap-1">
+    <div className="hx-month">
+      <div className="hx-mHead"><h2>{format(month, 'MMMM yyyy')}</h2></div>
+      <div className="hx-dow" aria-hidden="true">{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
+      <div className="hx-grid7">
         {days.map(day => {
           const inMonth = isSameMonth(day, month)
           const inRange = isWithinInterval(day, { start: rangeStart, end: rangeEnd })
           const iso = ISO(day)
+          if (!inMonth) return <span key={iso} className="hx-heat hx-out" aria-hidden="true" />
+          if (!inRange) return <span key={iso} className="hx-heat hx-off" aria-hidden="true">{format(day, 'd')}</span>
           const count = counts[iso] || 0
           const mine = myDates.has(iso)
-          const ratio = totalMembers ? count / totalMembers : 0
-
-          if (!inRange) {
-            return (
-              <div key={iso} className="aspect-square rounded-lg flex items-center justify-center text-xs"
-                style={{ color: '#2a2621' }}>
-                {inMonth ? format(day, 'd') : ''}
-              </div>
-            )
-          }
-
-          // Color intensity scales with availability ratio.
-          const bg = ratio === 1
-            ? 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)'
-            : `rgba(108,195,201,${0.08 + ratio * 0.4})`
-          const fg = ratio === 1 ? '#0a0908' : (mine ? '#6cc3c9' : '#d4cfc8')
-          const border = mine && ratio !== 1
-            ? '1.5px solid #6cc3c9'
-            : '1px solid rgba(108,195,201,0.1)'
-
           return (
-            <button key={iso}
-              onClick={() => onToggle(iso)}
-              className="aspect-square rounded-lg flex flex-col items-center justify-center transition-all active:scale-90 relative"
-              style={{ background: bg, border, color: fg }}>
-              <span className="text-xs font-medium leading-none">{format(day, 'd')}</span>
-              {count > 0 && (
-                <span className="text-[9px] leading-none mt-0.5"
-                  style={{ color: ratio === 1 ? 'rgba(10,9,8,0.7)' : 'rgba(108,195,201,0.85)' }}>
-                  {count}
-                </span>
-              )}
-              {mine && (
-                <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full"
-                  style={{ background: ratio === 1 ? '#0a0908' : '#6cc3c9' }} />
-              )}
+            <button key={iso} type="button" disabled={readOnly}
+              className={`hx-heat ${mine ? 'hx-mine' : ''} ${bestSet.has(iso) ? 'hx-best' : ''}`}
+              data-l={levelOf(count, totalMembers)}
+              aria-pressed={mine}
+              aria-label={`${format(day, 'EEEE, MMMM d')}. ${count} of ${totalMembers} free.${mine ? ' You are free.' : ''}`}
+              onClick={() => onToggle(iso)}>
+              {format(day, 'd')}
             </button>
           )
         })}
       </div>
     </div>
-  )
-}
-
-// ─── small atoms ──────────────────────────────────────────────────────────────
-
-function DateInput({ label, value, onChange }) {
-  return (
-    <div className="px-3 py-2 rounded-xl"
-      style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)' }}>
-      <p className="text-xs mb-1" style={{ color: '#5a5248' }}>{label}</p>
-      <input type="date" value={value} onChange={e => onChange(e.target.value)}
-        className="w-full bg-transparent text-sm outline-none"
-        style={{ color: '#d4cfc8' }} />
-    </div>
-  )
-}
-
-function LegendDot({ color, label, dark }) {
-  return (
-    <span className="flex items-center gap-1">
-      <span className="w-3 h-3 rounded"
-        style={{ background: color, border: dark ? 'none' : '1px solid rgba(108,195,201,0.2)' }} />
-      {label}
-    </span>
   )
 }

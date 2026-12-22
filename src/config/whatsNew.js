@@ -12,6 +12,25 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.22.2',
+    date: 'December 2026',
+    items: [
+      'Wander has a new look: black and gold, with clearer words, so it is easy to use at a glance.',
+      'Your trip now opens on "Next up", the one thing that is coming next for you, with the whole day laid out under it. Only your events and the ones nobody has taken are highlighted, and you can still see everything.',
+      'A new dial shows your day by the hour, so you can see what overlaps.',
+      'Simpler tabs on every trip: Plan, Ideas, People and Photos, with the rest under More.',
+      'Mark any event as booked so everyone knows it is sorted.',
+      'Flights, Friends and Account have been redesigned too, and Wander tells you plainly when something could not load or when an end time is before the start.',
+    ],
+  },
+  {
+    version: '2026.12.22',
+    date: 'December 2026',
+    items: [
+      '🗓️ Days that already passed now fold into one row in your itinerary. Tap "Show past days" to bring them back.',
+    ],
+  },
+  {
     version: '2026.12.20',
     date: 'December 2026',
     items: [

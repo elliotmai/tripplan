@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { collection, query, where, getDocs } from '../lib/store'
 import { db } from '../lib/firebase'
-import { Check } from 'lucide-react'
+import { Check } from '@phosphor-icons/react'
+import { Seg, Chips } from '../ui/Fields'
 import { normalizeScope, legKey, stayKey } from '../lib/observerScope'
 
 const MODES = [
@@ -21,7 +22,7 @@ function legLabel(leg) {
 
 function stayLabel(accom) {
   const when = accom.check_in ? accom.check_in.slice(5).replace('-', '/') : ''
-  return ['🏨 ' + (accom.name || accom.address || 'Stay'), when].filter(Boolean).join(' · ')
+  return ['Stay: ' + (accom.name || accom.address || 'Stay'), when].filter(Boolean).join(' · ')
 }
 
 function eventLabel(e) {
@@ -29,74 +30,30 @@ function eventLabel(e) {
   return [e.title || 'Event', when, e.time].filter(Boolean).join(' · ')
 }
 
-function Chip({ on, onClick, children }) {
-  return (
-    <button onClick={onClick}
-      className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all active:scale-95"
-      style={{
-        background: on ? 'rgba(122,154,181,0.2)' : 'rgba(255,255,255,0.03)',
-        border: `1px solid ${on ? 'rgba(122,154,181,0.45)' : 'rgba(255,255,255,0.08)'}`,
-        color: on ? '#a9c3d9' : '#7a7066',
-      }}>
-      {on && <Check size={10} />}{children}
-    </button>
-  )
-}
-
 function AreaPicker({ title, area, onChange, members, items, emptyText }) {
-  const toggle = id => onChange({
-    ...area, ids: area.ids.includes(id) ? area.ids.filter(x => x !== id) : [...area.ids, id],
-  })
+  const toggle = id => onChange({ ...area, ids: area.ids.includes(id) ? area.ids.filter(x => x !== id) : [...area.ids, id] })
   return (
-    <div className="space-y-2">
-      <p className="text-xs tracking-widest uppercase" style={{ color: '#5a5248' }}>{title}</p>
-      <div className="flex gap-1">
-        {MODES.map(m => (
-          <button key={m.id} onClick={() => onChange({ mode: m.id, ids: m.id === area.mode ? area.ids : [] })}
-            className="flex-1 py-1.5 rounded-lg text-xs transition-all"
-            style={{
-              background: area.mode === m.id ? 'rgba(122,154,181,0.18)' : 'transparent',
-              border: `1px solid ${area.mode === m.id ? 'rgba(122,154,181,0.35)' : 'rgba(255,255,255,0.06)'}`,
-              color: area.mode === m.id ? '#a9c3d9' : '#5a5248',
-            }}>
-            {m.label}
-          </button>
-        ))}
-      </div>
-
+    <div className="hx-scopeBox">
+      <h3 className="hx-sh hx-sm" style={{ marginTop: 0 }}>{title}</h3>
+      <Seg label={`${title} sharing`} value={area.mode} options={MODES.map(m => ({ value: m.id, label: m.label }))}
+        onChange={v => onChange({ mode: v, ids: v === area.mode ? area.ids : [] })} />
       {area.mode === 'people' && (
-        <div className="flex flex-wrap gap-1.5">
-          {members.map(m => (
-            <Chip key={m.id} on={area.ids.includes(m.id)} onClick={() => toggle(m.id)}>
-              {firstName(m.full_name)}
-            </Chip>
-          ))}
-        </div>
+        <Chips multi label="Whose?" value={area.ids} onChange={ids => onChange({ ...area, ids })}
+          options={members.map(m => ({ value: m.id, label: firstName(m.full_name) }))} />
       )}
-
       {area.mode === 'items' && (
         items == null
-          ? <p className="text-xs" style={{ color: '#5a5248' }}>Loading…</p>
+          ? <p className="hx-muted">Loading…</p>
           : items.length === 0
-            ? <p className="text-xs" style={{ color: '#5a5248' }}>{emptyText}</p>
+            ? <p className="hx-muted">{emptyText}</p>
             : (
-              <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
-                {items.map(it => {
-                  const on = area.ids.includes(it.key)
-                  return (
-                    <button key={it.key} onClick={() => toggle(it.key)}
-                      className="w-full flex items-center gap-2 text-left text-xs py-1">
-                      <span className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0"
-                        style={{
-                          border: `1px solid ${on ? 'rgba(122,154,181,0.6)' : 'rgba(255,255,255,0.15)'}`,
-                          background: on ? 'rgba(122,154,181,0.25)' : 'transparent',
-                        }}>
-                        {on && <Check size={10} style={{ color: '#a9c3d9' }} />}
-                      </span>
-                      <span className="truncate" style={{ color: on ? '#d4cfc8' : '#7a7066' }}>{it.label}</span>
-                    </button>
-                  )
-                })}
+              <div className="hx-pickList" style={{ maxHeight: 240, overflowY: 'auto' }}>
+                {items.map(it => (
+                  <label key={it.key}>
+                    <input type="checkbox" checked={area.ids.includes(it.key)} onChange={() => toggle(it.key)} />
+                    <span>{it.label}</span>
+                  </label>
+                ))}
               </div>
             )
       )}
@@ -136,25 +93,20 @@ export default function ObserverScopeEditor({ tripId, scope, members, legs = [],
   }
 
   return (
-    <div className="mt-2 p-3 rounded-xl space-y-4"
-      style={{ background: 'rgba(122,154,181,0.05)', border: '1px solid rgba(122,154,181,0.15)' }}>
+    <div>
       <AreaPicker title="Travel" area={draft.travel} members={members}
         items={travelItems} emptyText="No legs or stays yet."
         onChange={travel => setDraft(d => ({ ...d, travel }))} />
       <AreaPicker title="Events" area={draft.events} members={members}
         items={eventItems} emptyText="No events yet."
         onChange={evts => setDraft(d => ({ ...d, events: evts }))} />
-      <p className="text-xs" style={{ color: '#5a5248' }}>
-        “By person” includes anything added for them later. “Pick” is a fixed list.
-        Observers never see polls, ideas, photos or history.
-      </p>
-      <div className="flex justify-end gap-3">
-        <button onClick={onCancel} className="text-xs" style={{ color: '#5a5248' }}>Cancel</button>
-        <button onClick={save} disabled={saving}
-          className="px-3 py-1.5 rounded-lg text-xs flex items-center gap-1"
-          style={{ background: 'rgba(122,154,181,0.15)', color: '#7a9ab5' }}>
-          {saving ? '…' : <><Check size={12} />Save</>}
+      <p className="hx-why">By person includes anything added for them later. Pick is a fixed list.</p>
+      <p className="hx-honest">Observers never see polls, ideas, photos or history.</p>
+      <div className="hx-acts">
+        <button type="button" className="hx-btn hx-pri" onClick={save} disabled={saving}>
+          <Check className="hx-ic" weight="bold" />{saving ? 'Saving…' : 'Save'}
         </button>
+        <button type="button" className="hx-btn hx-sec" onClick={onCancel}>Cancel</button>
       </div>
     </div>
   )

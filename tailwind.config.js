@@ -5,7 +5,7 @@ export default {
     extend: {
       fontFamily: {
         display: ['"Cormorant Garamond"', 'serif'],
-        body: ['"DM Sans"', 'sans-serif'],
+        body: ['"Hanken Grotesk Variable"', '"Hanken Grotesk"', 'system-ui', 'sans-serif'],
       },
       colors: {
         ink: {
@@ -17,10 +17,10 @@ export default {
           500: '#5a5248',
         },
         lagoon: {
-          300: '#f2ede6',
-          400: '#6cc3c9',
-          500: '#3fa3ad',
-          600: '#2b7f88',
+          300: '#F3E2AE',
+          400: '#D9B65A',
+          500: '#A47C2B',
+          600: '#8F6B22',
         },
         sage: {
           400: '#8aab8e',

@@ -6,31 +6,42 @@ import {
   partitionFriendships, otherUid,
   FRIENDSHIP_SOURCE,
 } from '../lib/friends'
-import { UserPlus, Check, X, Mail, Users, Plane } from 'lucide-react'
-import BottomNav from '../components/BottomNav'
+import { AirplaneTilt, WarningCircle, ArrowsClockwise } from '@phosphor-icons/react'
+import Sheet from '../ui/Sheet'
+import { Button, TextField } from '../ui/Fields'
+import { useToast } from '../ui/useToast'
+import { personColor, initialOf } from '../ui/people'
 
 export default function FriendsPage() {
   const { user } = useAuth()
+  const toast = useToast()
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [friendships, setFriendships] = useState([])
   const [profiles, setProfiles] = useState({})    // uid → profile
   const [email, setEmail] = useState('')
   const [adding, setAdding] = useState(false)
   const [feedback, setFeedback] = useState(null)  // { type, text }
+  const [removing, setRemoving] = useState(null)  // friendship being removed (confirm sheet)
 
   const [version, reload] = useReducer(v => v + 1, 0)
 
   useEffect(() => {
-    if (!user?.id) return
+    if (!user?.id) return undefined
     let cancelled = false
     ;(async () => {
-      const fs = await listFriendships(user.id)
-      const otherIds = fs.map(f => otherUid(f, user.id))
-      const profs = await fetchProfiles(otherIds)
-      if (cancelled) return
-      setProfiles(Object.fromEntries(profs.map(p => [p.id, p])))
-      setFriendships(fs)
-      setLoading(false)
+      try {
+        const fs = await listFriendships(user.id)
+        const profs = await fetchProfiles(fs.map(f => otherUid(f, user.id)))
+        if (cancelled) return
+        setProfiles(Object.fromEntries(profs.map(p => [p.id, p])))
+        setFriendships(fs)
+        setError(false)
+      } catch {
+        if (!cancelled) setError(true)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     })()
     return () => { cancelled = true }
   }, [user?.id, version])
@@ -40,7 +51,8 @@ export default function FriendsPage() {
     [friendships, user?.id],
   )
 
-  async function handleAdd() {
+  async function handleAdd(e) {
+    e?.preventDefault()
     const trimmed = email.trim().toLowerCase()
     if (!trimmed) return
     setAdding(true); setFeedback(null)
@@ -56,229 +68,162 @@ export default function FriendsPage() {
       }
       const result = await sendFriendRequest(user.id, profile.id)
       const messages = {
-        sent:              `Request sent to ${profile.full_name}.`,
-        accepted:          `You're now friends with ${profile.full_name}!`,
+        sent: `Request sent to ${profile.full_name}.`,
+        accepted: `You're now friends with ${profile.full_name}!`,
         'already-friends': `You're already friends with ${profile.full_name}.`,
-        self:              "That's you!",
+        self: "That's you!",
       }
-      setFeedback({
-        type: result === 'sent' || result === 'accepted' ? 'success' : 'info',
-        text: messages[result],
-      })
+      setFeedback({ type: result === 'sent' || result === 'accepted' ? 'success' : 'info', text: messages[result] })
       setEmail('')
       reload()
+    } catch {
+      setFeedback({ type: 'error', text: 'Could not send that request. Check your connection and try again.' })
     } finally {
       setAdding(false)
     }
   }
 
   async function accept(id) {
-    await acceptFriendRequest(id)
-    reload()
+    try { await acceptFriendRequest(id); toast('Friend added'); reload() } catch { toast('Could not accept. Try again.') }
   }
 
-  async function remove(id, confirmText) {
-    if (confirmText && !confirm(confirmText)) return
-    await removeFriendship(id)
-    reload()
+  async function decline(id) {
+    try { await removeFriendship(id); toast('Request declined'); reload() } catch { toast('Could not decline. Try again.') }
   }
+
+  async function cancelRequest(id) {
+    try { await removeFriendship(id); toast('Request canceled'); reload() } catch { toast('Could not cancel. Try again.') }
+  }
+
+  async function confirmRemove() {
+    const f = removing
+    setRemoving(null)
+    try { await removeFriendship(f.id); toast('Friend removed'); reload() } catch { toast('Could not remove. Try again.') }
+  }
+
+  const removeName = removing ? (profiles[otherUid(removing, user.id)]?.full_name || 'this friend') : ''
 
   return (
-    <div className="min-h-screen pb-safe" style={{ background: '#0a0908' }}>
+    <div className="hx-pageW">
+      <h1 className="hx-pageTitle">Friends</h1>
+      <p className="hx-sub">People you can add to trips in one tap.</p>
 
-      {/* Header */}
-      <div className="px-6 pt-header pb-6"
-        style={{ background: 'linear-gradient(180deg, #12100e 0%, transparent 100%)' }}>
-        <p className="text-xs tracking-[0.2em] uppercase mb-1" style={{ color: '#5a5248' }}>Your</p>
-        <h1 className="font-display text-4xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>
-          Friends
-        </h1>
-      </div>
-
-      <div className="px-6 space-y-4 pb-24">
-
-        {/* Add by email */}
-        <div className="glass rounded-2xl p-5 fade-in">
-          <p className="text-xs tracking-widest uppercase mb-3" style={{ color: '#5a5248' }}>
-            Add a Friend
-          </p>
-          <div className="flex gap-2">
-            <div className="flex-1 flex items-center gap-2 px-4 py-3 rounded-xl"
-              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)' }}>
-              <Mail size={14} style={{ color: '#5a5248', flexShrink: 0 }} />
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleAdd()}
-                placeholder="friend@email.com"
-                className="flex-1 bg-transparent text-sm outline-none"
-                style={{ color: '#d4cfc8' }}
-              />
-            </div>
-            <button
-              onClick={handleAdd}
-              disabled={adding || !email}
-              className="px-4 py-3 rounded-xl flex items-center justify-center transition-all active:scale-95"
-              style={{
-                background: adding || !email ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
-                color: adding || !email ? '#5a5248' : '#0a0908',
-              }}>
-              <UserPlus size={16} />
-            </button>
-          </div>
-          {feedback && (
-            <p className="text-xs mt-2" style={{
-              color: feedback.type === 'success' ? '#8aab8e'
-                : feedback.type === 'error' ? '#c47c5a' : '#7a9ab5',
-            }}>
-              {feedback.text}
-            </p>
-          )}
+      <form className="hx-card hx-friendAdd" onSubmit={handleAdd} noValidate>
+        <h2 className="hx-sh hx-sm" style={{ marginTop: 0 }}>Add a friend</h2>
+        <TextField label="Their email" type="email" inputMode="email" autoComplete="off" autoCapitalize="none"
+          placeholder="name@example.com" value={email} onChange={e => { setEmail(e.target.value); setFeedback(null) }}
+          error={feedback?.type === 'error' ? feedback.text : undefined}
+          hint={!email.trim() ? 'Type their email to send a request.' : undefined} />
+        <div className="hx-acts">
+          <Button type="submit" kind="pri" disabled={adding || !email.trim()}>{adding ? 'Sending…' : 'Send request'}</Button>
         </div>
+        {feedback && feedback.type !== 'error' && (
+          <p className={feedback.type === 'success' ? 'hx-okmsg' : 'hx-why'} role="status">{feedback.text}</p>
+        )}
+      </form>
 
-        {/* Incoming requests */}
-        {incoming.length > 0 && (
-          <Section title="Incoming requests" count={incoming.length}>
-            {incoming.map((f, i) => {
-              const uid = otherUid(f, user.id)
-              const p = profiles[uid]
+      {error && (
+        <div className="hx-banner hx-err2" role="alert" style={{ borderRadius: 14, marginTop: 16 }}>
+          <WarningCircle className="hx-ic hx-s" weight="bold" />
+          <span>We couldn't load your friends.</span>
+          <button type="button" className="hx-btn hx-sec hx-sm" onClick={() => { setLoading(true); reload() }}>
+            <ArrowsClockwise className="hx-ic hx-s" weight="bold" />Try again
+          </button>
+        </div>
+      )}
+
+      {loading && (
+        <div className="hx-stack" style={{ marginTop: 24 }} aria-busy="true" aria-label="Loading friends">
+          {[1, 2, 3].map(i => <div key={i} className="hx-skel" style={{ height: 72 }} />)}
+        </div>
+      )}
+
+      {incoming.length > 0 && (
+        <section aria-labelledby="fr-in">
+          <h2 className="hx-sh" id="fr-in">Requests for you</h2>
+          <ul className="hx-friendList">
+            {incoming.map(f => {
+              const p = profiles[otherUid(f, user.id)]
               return (
-                <Row key={f.id}
-                  profile={p}
-                  source={f.source}
-                  isLast={i === incoming.length - 1}>
-                  <button onClick={() => accept(f.id)}
-                    className="px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 transition-all active:scale-95"
-                    style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
-                    <Check size={11} /> Accept
-                  </button>
-                  <button onClick={() => remove(f.id)}
-                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-all active:scale-95"
-                    style={{ background: 'rgba(196,124,90,0.12)', color: '#c47c5a' }}
-                    title="Decline">
-                    <X size={11} />
-                  </button>
-                </Row>
+                <li key={f.id} className="hx-friend hx-stackedAct">
+                  <FriendWho profile={p} source={f.source} />
+                  <div className="hx-friendActs">
+                    <Button kind="pri" size="sm" onClick={() => accept(f.id)}>Accept</Button>
+                    <Button kind="sec" size="sm" onClick={() => decline(f.id)}>Decline</Button>
+                  </div>
+                </li>
               )
             })}
-          </Section>
-        )}
+          </ul>
+        </section>
+      )}
 
-        {/* Friends list */}
-        <Section
-          title="Friends"
-          count={accepted.length}
-          empty={accepted.length === 0 && !loading
-            ? 'No friends yet — add by email above, or invite someone to a trip.'
-            : null}>
-          {accepted.map((f, i) => {
-            const uid = otherUid(f, user.id)
-            const p = profiles[uid]
-            return (
-              <Row key={f.id}
-                profile={p}
-                source={f.source}
-                isLast={i === accepted.length - 1}>
-                <button onClick={() => remove(f.id, `Remove ${p?.full_name || 'this friend'}?`)}
-                  className="text-xs px-2.5 py-1 rounded-lg transition-all opacity-0 group-hover:opacity-100"
-                  style={{ background: 'rgba(196,124,90,0.1)', color: '#c47c5a' }}>
-                  Remove
-                </button>
-              </Row>
-            )
-          })}
-        </Section>
-
-        {/* Outgoing requests */}
-        {outgoing.length > 0 && (
-          <Section title="Pending sent" count={outgoing.length}>
-            {outgoing.map((f, i) => {
-              const uid = otherUid(f, user.id)
-              const p = profiles[uid]
-              return (
-                <Row key={f.id}
-                  profile={p}
-                  source={f.source}
-                  isLast={i === outgoing.length - 1}
-                  muted>
-                  <span className="text-xs" style={{ color: '#5a5248' }}>Pending</span>
-                  <button onClick={() => remove(f.id)}
-                    className="w-7 h-7 rounded-lg flex items-center justify-center transition-all active:scale-95"
-                    style={{ background: 'rgba(255,255,255,0.04)', color: '#5a5248' }}
-                    title="Cancel request">
-                    <X size={11} />
-                  </button>
-                </Row>
-              )
-            })}
-          </Section>
-        )}
-
-        {loading && (
-          <div className="space-y-3 pt-2">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="h-16 rounded-2xl shimmer" style={{ background: '#1c1916' }} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <BottomNav active="friends" />
-    </div>
-  )
-}
-
-// ─── helpers ──────────────────────────────────────────────────────────────────
-
-function Section({ title, count, empty, children }) {
-  return (
-    <div className="glass rounded-2xl overflow-hidden fade-in">
-      <div className="flex items-center justify-between px-5 pt-5 pb-3">
-        <p className="text-xs tracking-widest uppercase" style={{ color: '#5a5248' }}>{title}</p>
-        {count > 0 && (
-          <span className="text-xs px-2 py-0.5 rounded-full"
-            style={{ background: 'rgba(108,195,201,0.1)', color: '#6cc3c9' }}>
-            {count}
-          </span>
-        )}
-      </div>
-      {empty ? (
-        <p className="text-sm text-center py-8 px-5" style={{ color: '#5a5248' }}>{empty}</p>
-      ) : children}
-    </div>
-  )
-}
-
-function Row({ profile, source, children, isLast, muted }) {
-  const name = profile?.full_name || 'Unknown'
-  const email = profile?.email || ''
-  const initial = name[0]?.toUpperCase() || '?'
-  return (
-    <div className="flex items-center gap-3 px-5 py-3.5 group"
-      style={{
-        borderBottom: isLast ? 'none' : '1px solid rgba(255,255,255,0.05)',
-        opacity: muted ? 0.7 : 1,
-      }}>
-      <div className="w-10 h-10 rounded-full flex items-center justify-center font-display text-base flex-shrink-0"
-        style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
-        {initial}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm truncate" style={{ color: '#d4cfc8' }}>{name}</p>
-        <p className="text-xs truncate flex items-center gap-1.5" style={{ color: '#5a5248' }}>
-          {source === FRIENDSHIP_SOURCE.TRIP && (
-            <>
-              <Plane size={9} style={{ color: '#7a9ab5' }} />
-              <span style={{ color: '#7a9ab5' }}>via trip</span>
-              <span style={{ color: '#3d3830' }}>·</span>
-            </>
+      {!loading && !error && (
+        <section aria-labelledby="fr-all">
+          <h2 className="hx-sh" id="fr-all">Your friends</h2>
+          {accepted.length === 0 ? (
+            <div className="hx-card">
+              <p className="hx-muted">No friends yet. Add someone by email above, or invite them to a trip and they show up here.</p>
+            </div>
+          ) : (
+            <ul className="hx-friendList">
+              {accepted.map(f => {
+                const p = profiles[otherUid(f, user.id)]
+                return (
+                  <li key={f.id} className="hx-friend">
+                    <FriendWho profile={p} source={f.source} />
+                    <Button kind="sec" size="sm" onClick={() => setRemoving(f)} aria-label={`Remove ${p?.full_name || 'friend'}`}>Remove</Button>
+                  </li>
+                )
+              })}
+            </ul>
           )}
-          {email}
-        </p>
-      </div>
-      <div className="flex items-center gap-2 flex-shrink-0">
-        {children}
+        </section>
+      )}
+
+      {outgoing.length > 0 && (
+        <section aria-labelledby="fr-out">
+          <h2 className="hx-sh" id="fr-out">Waiting for a reply</h2>
+          <ul className="hx-friendList">
+            {outgoing.map(f => {
+              const p = profiles[otherUid(f, user.id)]
+              return (
+                <li key={f.id} className="hx-friend">
+                  <FriendWho profile={p} source={f.source} note="Pending" />
+                  <Button kind="sec" size="sm" onClick={() => cancelRequest(f.id)}>Cancel request</Button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
+      {removing && (
+        <Sheet title={`Remove ${removeName}?`} onClose={() => setRemoving(null)}>
+          <p className="hx-muted" style={{ marginTop: 10 }}>
+            They won't be in your quick-add list anymore. Trips you share stay as they are.
+          </p>
+          <div className="hx-acts">
+            <Button kind="sec" onClick={() => setRemoving(null)} data-focus>Keep friend</Button>
+            <Button kind="pri" onClick={confirmRemove}>Remove friend</Button>
+          </div>
+        </Sheet>
+      )}
+    </div>
+  )
+}
+
+function FriendWho({ profile, source, note }) {
+  const name = profile?.full_name || 'Unknown'
+  return (
+    <div className="hx-person" style={{ flex: 1, minWidth: 0 }}>
+      <span className="hx-pdot" aria-hidden="true" style={{ background: personColor(profile?.id), color: 'var(--dk)' }}>{initialOf(name)}</span>
+      <div className="hx-grow">
+        <b style={{ overflowWrap: 'anywhere' }}>{name}</b>
+        <span style={{ overflowWrap: 'anywhere' }}>
+          {source === FRIENDSHIP_SOURCE.TRIP && <><AirplaneTilt className="hx-ic hx-s hx-inl" weight="bold" /> From a trip · </>}
+          {note ? `${note} · ` : ''}{profile?.email || ''}
+        </span>
       </div>
     </div>
   )

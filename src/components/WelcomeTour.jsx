@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { useAuth } from '../contexts/useAuth'
+import { Compass, AirplaneTilt, CalendarDots, Suitcase, ChatsCircle, Eye } from '@phosphor-icons/react'
+import Sheet from '../ui/Sheet'
+import { Button } from '../ui/Fields'
 
 // A short, swipe-through tour of the main features, shown once to brand-new
 // accounts. signUp() writes `intro_seen: false` on the profile; finishing or
@@ -7,34 +10,34 @@ import { useAuth } from '../contexts/useAuth'
 // so they never see it.
 const STEPS = [
   {
-    emoji: '🧭',
+    Icon: Compass,
     title: name => `Welcome to Wander${name ? `, ${name}` : ''}`,
     body: 'Plan trips together with the people you’re traveling with. Everyone sees the same plan, and it stays up to date.',
   },
   {
-    emoji: '✈️',
+    Icon: AirplaneTilt,
     title: () => 'Start a trip',
     body: 'Give it a destination and dates, then invite your travel mates by email or from your Friends. Everyone on a trip can add to it.',
   },
   {
-    emoji: '🗓️',
+    Icon: CalendarDots,
     title: () => 'Build the itinerary',
-    body: 'Plan day by day with the weather alongside. Assign events to the people going, and flights and stays slot into each day automatically. Switch between list and calendar views.',
+    body: 'The Plan tab shows your trip day by day, with the next thing highlighted. Tap the plus to add an event, a flight or a stay, and pick who is going.',
   },
   {
-    emoji: '🧳',
+    Icon: Suitcase,
     title: () => 'Share your travel',
-    body: 'In Travelers, add your flights, trains and stays. One booking can cover several people. During the trip, the Flights tab tracks flights live.',
+    body: 'Add flights, trains and stays right on the Plan tab. One booking can cover several people. During the trip, the Flights page tracks flights live.',
   },
   {
-    emoji: '🗳️',
+    Icon: ChatsCircle,
     title: () => 'Decide together',
-    body: 'Use Dates to find when everyone’s free, and Ideas to suggest plans and turn them into polls. Photos holds the trip’s albums, and History shows every change, with undo.',
+    body: 'Use Ideas to suggest plans and turn them into polls, and Photos for the trip’s albums. Under More you can find dates that suit everyone, and a history of every change, with undo.',
   },
   {
-    emoji: '👀',
+    Icon: Eye,
     title: () => 'Keep others in the loop',
-    body: 'Add family or friends as observers and choose exactly what they see. Subscribe to a trip in your calendar app so it stays in sync.',
+    body: 'Add family or friends as observers and choose exactly what they see. Add a trip to your calendar app so it stays in sync.',
   },
 ]
 
@@ -55,50 +58,24 @@ export default function WelcomeTour() {
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center px-6"
-      style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-sm max-h-full rounded-3xl slide-up overflow-y-auto"
-        role="dialog" aria-modal="true" aria-labelledby="welcome-title"
-        style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.15)' }}>
-
-        <div className="flex justify-end px-5 pt-4 h-8">
-          {!last && (
-            <button onClick={finish} className="text-xs tracking-wider" style={{ color: '#5a5248' }}>Skip</button>
-          )}
-        </div>
-
-        <div key={step} className="px-7 pt-2 pb-6 text-center fade-in" style={{ minHeight: 250 }}>
-          <div className="text-5xl mb-4">{s.emoji}</div>
-          <h2 id="welcome-title" className="font-display text-2xl font-light mb-3"
-            style={{ color: '#f2ede6', fontStyle: 'italic' }}>
-            {s.title(firstName)}
-          </h2>
-          <p className="text-sm leading-relaxed" style={{ color: '#d4cfc8' }}>{s.body}</p>
-        </div>
-
-        <div className="flex justify-center gap-1.5 pb-5">
-          {STEPS.map((_, i) => (
-            <button key={i} onClick={() => setStep(i)} aria-label={`Step ${i + 1}`}
-              className="h-1.5 rounded-full transition-all"
-              style={{ width: i === step ? 18 : 6, background: i === step ? '#6cc3c9' : 'rgba(108,195,201,0.2)' }} />
-          ))}
-        </div>
-
-        <div className="flex gap-3 px-6 pb-6">
-          {step > 0 && (
-            <button onClick={() => setStep(step - 1)}
-              className="flex-1 py-4 rounded-2xl text-sm tracking-wider transition-all active:scale-95"
-              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#d4cfc8' }}>
-              Back
-            </button>
-          )}
-          <button onClick={last ? finish : () => setStep(step + 1)}
-            className="flex-[2] py-4 rounded-2xl font-medium tracking-wider transition-all active:scale-95"
-            style={{ background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: '#0a0908' }}>
-            {last ? 'Start planning' : 'Next'}
-          </button>
-        </div>
+    <Sheet title={s.title(firstName)} onClose={finish}>
+      <div key={step} className="hx-tourStep">
+        <s.Icon className="hx-tourIco" weight="duotone" />
+        <p className="hx-sub">{s.body}</p>
       </div>
-    </div>
+
+      <div className="hx-tourDots" role="group" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
+        {STEPS.map((_, i) => (
+          <button key={i} type="button" onClick={() => setStep(i)} aria-label={`Step ${i + 1}`} aria-current={i === step ? 'step' : undefined}
+            className="hx-dotBtn"><i className={i === step ? 'hx-on' : ''} /></button>
+        ))}
+      </div>
+
+      <div className="hx-acts">
+        {step > 0 && <Button kind="sec" onClick={() => setStep(step - 1)}>Back</Button>}
+        {!last && <Button kind="sec" onClick={finish}>Skip</Button>}
+        <Button onClick={last ? finish : () => setStep(step + 1)} data-focus>{last ? 'Start planning' : 'Next'}</Button>
+      </div>
+    </Sheet>
   )
 }

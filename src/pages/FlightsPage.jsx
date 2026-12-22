@@ -5,8 +5,7 @@ import { useAuth } from '../contexts/useAuth'
 import { normalizeLegs } from '../lib/travel'
 import { toTrackableFlights, isFlightActiveNow } from '../lib/flightTracking'
 import { formatWithTZ, wallClockToInstant } from '../lib/timezones'
-import { Users } from 'lucide-react'
-import BottomNav from '../components/BottomNav'
+import { AirplaneTakeoff, Suitcase, Broadcast, UsersThree } from '@phosphor-icons/react'
 import FlightMap from '../components/FlightMap'
 
 function chunk(arr, n) {
@@ -109,35 +108,34 @@ export default function FlightsPage() {
   )
 
 
+  let body
+  if (loading) {
+    body = (
+      <div className="hx-fmState" role="status" aria-live="polite">
+        <Broadcast className="hx-fmBig" weight="duotone" />
+        <h2>Looking for your flights…</h2>
+        <div className="hx-skel" style={{ height: 120, width: '100%', maxWidth: 440, marginTop: 18 }} />
+      </div>
+    )
+  } else if (activeTrips.length === 0) {
+    body = (
+      <div className="hx-empty">
+        <Suitcase className="hx-fmBig" weight="duotone" />
+        <h2>No trips in progress</h2>
+        <p>Live flight tracking shows up here while one of your trips is underway.</p>
+      </div>
+    )
+  } else if (activeFlights.length === 0) {
+    body = <NoActiveFlights flights={flights} now={now} />
+  } else {
+    body = <FlightMap flights={activeFlights} embedded />
+  }
+
   return (
-    <div className="flex flex-col h-screen supports-[height:100dvh]:h-[100dvh]" style={{ background: '#0a0908' }}>
-      <div className="px-6 pt-header pb-4 flex-shrink-0"
-        style={{ background: 'linear-gradient(180deg, #12100e 0%, transparent 100%)' }}>
-        <p className="text-xs tracking-[0.2em] uppercase mb-1" style={{ color: '#5a5248' }}>Live</p>
-        <h1 className="font-display text-4xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>Flights</h1>
-      </div>
-
-      <div className="flex-1 min-h-0" style={{ paddingBottom: 'calc(4.5rem + var(--safe-bottom))' }}>
-        {loading ? (
-          <div className="h-full flex items-center justify-center">
-            <div className="text-4xl" style={{ animation: 'pulse 2s infinite' }}>📡</div>
-          </div>
-        ) : activeTrips.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center px-8 text-center">
-            <div className="text-5xl mb-4">🧳</div>
-            <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>No trips in progress</p>
-            <p className="text-sm mt-2 max-w-xs" style={{ color: '#5a5248' }}>
-              Live flight tracking shows up here while one of your trips is underway.
-            </p>
-          </div>
-        ) : activeFlights.length === 0 ? (
-          <NoActiveFlights flights={flights} now={now} />
-        ) : (
-          <FlightMap flights={activeFlights} embedded />
-        )}
-      </div>
-
-      <BottomNav active="flights" />
+    <div className="hx-pageW">
+      <h1 className="hx-pageTitle">Flights</h1>
+      <p className="hx-sub">Flights on your trips show here while they are in the air.</p>
+      {body}
     </div>
   )
 }
@@ -155,40 +153,37 @@ function NoActiveFlights({ flights, now }) {
     .slice(0, 6)
 
   return (
-    <div className="h-full flex flex-col items-center justify-center px-8 text-center overflow-y-auto py-10">
-      <div className="text-5xl mb-4">🛫</div>
-      <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>No flights in the air right now</p>
-      <p className="text-sm mt-2 max-w-xs" style={{ color: '#5a5248' }}>
+    <div className="hx-fmState">
+      <AirplaneTakeoff className="hx-fmBig" weight="duotone" />
+      <h2>No flights in the air right now</h2>
+      <p>
         {upcoming.length
           ? 'Live tracking starts automatically around each departure.'
-          : 'Nothing scheduled from here. Live tracking appears while a flight is en route.'}
+          : 'Nothing scheduled from here. Live tracking appears while a flight is on its way.'}
       </p>
 
       {upcoming.length > 0 && (
-        <div className="w-full max-w-sm mt-6 space-y-2">
-          <p className="text-xs tracking-[0.2em] uppercase mb-1 text-left" style={{ color: '#5a5248' }}>Coming up</p>
-          {upcoming.map((f, i) => (
-            <div key={`${f.number}-${i}`} className="flex items-center gap-3 px-4 py-3 rounded-xl text-left"
-              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <span className="text-lg flex-shrink-0">{f.tripEmoji || '✈️'}</span>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-mono" style={{ color: '#6cc3c9' }}>{f.number}</span>
-                  <span className="text-xs truncate" style={{ color: '#5a5248' }}>{f.tripName}</span>
+        <>
+          <span className="hx-fmSoon">Coming up</span>
+          <ul className="hx-fmList" style={{ marginTop: 12 }}>
+            {upcoming.map((f, i) => (
+              <li key={`${f.number}-${i}`} className="hx-card">
+                <span className="hx-fmEm" aria-hidden="true">{f.tripEmoji || '✈️'}</span>
+                <div>
+                  <b className="hx-fmNum">{f.number}</b>
+                  <span>{f.tripName}</span>
+                  <span>
+                    {formatWithTZ(f.depart_at, f.depart_tz, { year: false })}
+                    {[f.from, f.to].filter(Boolean).length ? ` · ${[f.from, f.to].filter(Boolean).join(' → ')}` : ''}
+                  </span>
+                  {f.travelers.length > 0 && (
+                    <span className="hx-fmWho"><UsersThree className="hx-ic hx-s" weight="bold" />{f.travelers.join(', ')}</span>
+                  )}
                 </div>
-                <div className="text-xs" style={{ color: '#5a5248' }}>
-                  {formatWithTZ(f.depart_at, f.depart_tz, { year: false })}
-                  {[f.from, f.to].filter(Boolean).length ? ` · ${[f.from, f.to].filter(Boolean).join(' → ')}` : ''}
-                </div>
-                {f.travelers.length > 0 && (
-                  <div className="flex items-center gap-1 text-xs mt-0.5" style={{ color: '#7a9ab5' }}>
-                    <Users size={9} />{f.travelers.join(', ')}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   )

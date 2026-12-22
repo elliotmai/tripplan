@@ -6,9 +6,12 @@ import { useAuth } from '../contexts/useAuth'
 import { ensureTripFriendships } from '../lib/friends'
 import { filterTravel, canSeeEvent } from '../lib/observerScope'
 import { pruneTravel } from '../lib/pruneTravel'
-import { format, parseISO, eachDayOfInterval } from 'date-fns'
-import { ArrowLeft, Pencil, MapPin, Calendar, Users, CalendarDays, Eye, Sparkles } from 'lucide-react'
-import ItineraryTab from '../components/ItineraryTab'
+import { parseISO, eachDayOfInterval } from 'date-fns'
+import { DotsThreeCircle, Eye, Plus, CaretRight, CalendarCheck, ClockCounterClockwise, CalendarPlus, Sparkle, PencilSimple } from '@phosphor-icons/react'
+import PlanTab from '../components/plan/PlanTab'
+import Sheet from '../ui/Sheet'
+import { PersonDots } from '../ui/Fields'
+import { dateRange } from '../lib/plan'
 import TravelersTab from '../components/TravelersTab'
 import IdeasTab from '../components/IdeasTab'
 import HistoryTab from '../components/HistoryTab'
@@ -21,17 +24,15 @@ import { resyncIfLinked } from '../lib/googleSync'
 import { normalizeLegs, normalizeAccommodations } from '../lib/travel'
 
 const TABS = [
-  { id: 'itinerary', label: 'Itinerary' },
-  { id: 'dates', label: 'Dates' },
-  { id: 'travelers', label: 'Travelers' },
+  { id: 'plan', label: 'Plan' },
   { id: 'ideas', label: 'Ideas' },
+  { id: 'people', label: 'People' },
   { id: 'photos', label: 'Photos' },
-  { id: 'history', label: 'History' },
 ]
 
-// Observers only get the trip's plan, never the group's polls, ideas, photos
-// or change log.
-const OBSERVER_TABS = new Set(['itinerary', 'travelers'])
+// Observers only get the trip's plan and its people, never the group's polls,
+// ideas, photos or change log.
+const OBSERVER_TABS = new Set(['plan', 'people'])
 
 export default function TripDetailPage() {
   const { id } = useParams()
@@ -45,18 +46,22 @@ export default function TripDetailPage() {
   const [travelDetails, setTravelDetails] = useState([])
   const [sharedLegs, setSharedLegs] = useState([])
   const [sharedAccoms, setSharedAccoms] = useState([])
-  const [activeTab, setActiveTab] = useState('itinerary')
+  const [activeTab, setActiveTab] = useState('plan')
   const [loading, setLoading] = useState(true)
-  const [showEdit, setShowEdit] = useState(false)
-  const [showSubscribe, setShowSubscribe] = useState(false)
-  const [showChat, setShowChat] = useState(false)
+  const [more, setMore] = useState(null)   // null | 'menu' | 'dates' | 'history' | 'subscribe' | 'ask' | 'edit'
+  const [addSignal, setAddSignal] = useState(0)
+  const [loadError, setLoadError] = useState(false)
   const [pollUnreadCount, setPollUnreadCount] = useState(0)
 
   const [reloadTripVersion, reloadTrip] = useReducer(v => v + 1, 0)
+  const loadedFor = useRef(null)
 
   useEffect(() => {
     ;(async () => {
-      setLoading(true)
+      // Only the first load (or a different trip) blanks the page; a reload after an edit swaps data in place.
+      if (loadedFor.current !== id) setLoading(true)
+      setLoadError(false)
+      try {
       const [tripSnap, memSnap, detailSnap, legsSnap, accomsSnap] = await Promise.all([
         getDoc(doc(db, 'trips', id)),
         getDocs(query(collection(db, 'trip_members'), where('trip_id', '==', id))),
@@ -64,7 +69,7 @@ export default function TripDetailPage() {
         getDocs(query(collection(db, 'trip_legs'), where('trip_id', '==', id))),
         getDocs(query(collection(db, 'trip_accommodations'), where('trip_id', '==', id))),
       ])
-      if (!tripSnap.exists()) { setLoading(false); return }
+      if (!tripSnap.exists()) { setTrip(null); setLoading(false); return }
       setTrip({ id: tripSnap.id, ...tripSnap.data() })
       let travel = {
         travelDetails: detailSnap.docs.map(d => ({ _docId: d.id, id: d.id, ...d.data() })),
@@ -115,12 +120,18 @@ export default function TripDetailPage() {
       setSharedLegs(travel.sharedLegs)
       setSharedAccoms(travel.sharedAccoms)
 
+      loadedFor.current = id
       setLoading(false)
 
       // Auto-friend every trip mate (idempotent — only writes friendship docs that
       // include the current user, so it stays inside the rules).
       if (user?.id && memberData.length > 1) {
         ensureTripFriendships(user.id, memberData.map(m => m.id), id).catch(() => { })
+      }
+      } catch (e) {
+        console.error('Loading trip failed', e)
+        setLoadError(true)
+        setLoading(false)
       }
     })()
   }, [id, user?.id, reloadTripVersion])
@@ -159,253 +170,130 @@ export default function TripDetailPage() {
     () => isObserver ? e => canSeeEvent(observerScopes, e) : null,
     [isObserver, observerScopes],
   )
+  const legs = useMemo(() => normalizeLegs({ legacyDetails: travelDetails, sharedLegs, members }), [travelDetails, sharedLegs, members])
+  const accoms = useMemo(() => normalizeAccommodations({ legacyDetails: travelDetails, sharedAccoms, members }), [travelDetails, sharedAccoms, members])
 
+  // Legacy (not yet redesigned) screens use the phone page's own gutters.
   const days = trip?.start_date && trip?.end_date
     ? eachDayOfInterval({ start: parseISO(trip.start_date), end: parseISO(trip.end_date) })
     : []
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#0a0908' }}>
-      <div className="text-4xl" style={{ animation: 'pulse 2s infinite' }}>✈️</div>
+    <>
+      <div className="hx-skel" style={{ height: 56, width: '70%', marginTop: 20 }} />
+      <div className="hx-skel" style={{ height: 170, marginTop: 20 }} />
+      <div className="hx-skel" style={{ height: 300, marginTop: 16 }} />
+    </>
+  )
+
+  if (loadError || !trip) return (
+    <div className="hx-empty">
+      <h2>{loadError ? "We couldn't load this trip" : 'Trip not found'}</h2>
+      <p>{loadError ? 'Check your connection and try again.' : 'It may have been deleted, or you may not have access.'}</p>
+      {loadError
+        ? <button type="button" className="hx-btn hx-pri" onClick={reloadTrip}>Try again</button>
+        : <button type="button" className="hx-btn hx-pri" onClick={() => navigate('/')}>Back to all trips</button>}
     </div>
   )
 
-  if (!trip) return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6" style={{ background: '#0a0908' }}>
-      <p style={{ color: '#5a5248' }}>Trip not found.</p>
-      <button onClick={() => navigate('/')} className="mt-4 inline-flex items-center gap-1 text-sm" style={{ color: '#6cc3c9' }}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
-    </div>
+  const unread = isObserver ? 0 : pollUnreadCount
+  const closeMore = () => setMore(null)
+  const menuItem = (key, Icon, label, desc) => (
+    <button type="button" className="hx-menuItem" onClick={() => setMore(key)}>
+      <Icon className="hx-ic" weight="bold" /><span><b>{label}</b><span>{desc}</span></span><CaretRight className="hx-ic hx-s hx-go" weight="bold" />
+    </button>
   )
 
   return (
-    <div className="wander-trip min-h-screen" style={{ background: '#0a0908' }}>
-
-      {/* ── Hero header (laptops: a sticky column beside the tabs) ── */}
-      <div className="wander-trip-hero relative px-6 pt-header pb-6"
-        style={{ background: 'linear-gradient(180deg, #1c1916 0%, #12100e 60%, transparent 100%)' }}>
-
-        <div className="flex items-center gap-4 mb-6">
-          {/* Inside Hive: Hive's button goes here and Hive drops its own bar (hive-chrome.js, loaded in index.html). */}
-          <span data-hive-slot hidden style={{ color: '#a39a8c' }} />
-          <button onClick={() => navigate('/')}
-            className="flex items-center gap-2 transition-opacity active:opacity-60"
-            style={{ color: '#5a5248' }}>
-            <ArrowLeft size={16} />
-            <span className="text-xs tracking-wider">All Trips</span>
+    <div className="hx-trip">
+      <div className="hx-tripHead">
+        <span className="hx-cover" aria-hidden="true">{trip.cover_emoji || '✈️'}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h1 className="hx-pageTitle">{trip.name}</h1>
+          <div className="hx-tripMeta">
+            <span>{trip.destination}</span>
+            <span>{trip.start_date ? dateRange(trip) + (trip.start_date ? `, ${trip.start_date.slice(0, 4)}` : '') : 'No dates yet'}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <PersonDots people={members} />{members.length} {members.length === 1 ? 'traveler' : 'travelers'}
+            </span>
+            {isObserver && <span className="hx-chip hx-line"><Eye className="hx-ic hx-s" weight="bold" />Observing</span>}
+          </div>
+        </div>
+        <div className="hx-hdActs">
+          <button type="button" className="hx-btn hx-sec hx-sm" onClick={() => setMore('menu')} aria-label="Trip menu">
+            <DotsThreeCircle className="hx-ic hx-s" weight="bold" /><span>More</span>
           </button>
-        </div>
-
-        <div className="flex items-start justify-between gap-4 lg:flex-col">
-          <div className="flex-1 min-w-0">
-            <div className="text-5xl mb-3">{trip.cover_emoji || '✈️'}</div>
-            <h1 className="font-display text-3xl font-light leading-tight"
-              style={{ color: '#f2ede6', fontStyle: 'italic' }}>
-              {trip.name}
-            </h1>
-            <div className="flex items-center gap-1 mt-2" style={{ color: '#5a5248' }}>
-              <MapPin size={12} />
-              <span className="text-sm">{trip.destination}</span>
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center gap-2 flex-shrink-0 mt-1">
-            <button
-              onClick={() => setShowChat(true)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all active:scale-95"
-              style={{
-                background: 'rgba(108,195,201,0.12)',
-                border: '1px solid rgba(108,195,201,0.3)',
-                color: '#6cc3c9',
-              }}>
-              <Sparkles size={12} />
-              Ask
+          {isMember && !isObserver && activeTab === 'plan' && trip.start_date && (
+            <button type="button" className="hx-btn hx-pri hx-sm hx-deskAct" onClick={() => setAddSignal(n => n + 1)}>
+              <Plus className="hx-ic hx-s" weight="bold" />Add something
             </button>
-            <button
-              onClick={() => setShowSubscribe(true)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all active:scale-95"
-              style={{
-                background: 'rgba(122,154,181,0.1)',
-                border: '1px solid rgba(122,154,181,0.2)',
-                color: '#7a9ab5',
-              }}>
-              <CalendarDays size={12} />
-              Subscribe
-            </button>
-            {isMember && (
-              <button
-                onClick={() => setShowEdit(true)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all active:scale-95"
-                style={{
-                  background: 'rgba(108,195,201,0.1)',
-                  border: '1px solid rgba(108,195,201,0.2)',
-                  color: '#6cc3c9',
-                }}>
-                <Pencil size={12} />
-                Edit
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Date + member chips */}
-        <div className="flex flex-wrap gap-2 mt-4">
-          {trip.start_date && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs"
-              style={{
-                background: 'rgba(108,195,201,0.1)',
-                color: '#6cc3c9',
-                border: '1px solid rgba(108,195,201,0.2)',
-              }}>
-              <Calendar size={10} />
-              {format(parseISO(trip.start_date), 'MMM d')}
-              {trip.end_date && ` – ${format(parseISO(trip.end_date), 'MMM d, yyyy')}`}
-            </div>
-          )}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs"
-            style={{
-              background: 'rgba(108,195,201,0.1)',
-              color: '#6cc3c9',
-              border: '1px solid rgba(108,195,201,0.2)',
-            }}>
-            <Users size={10} />
-            {members.length} traveler{members.length !== 1 ? 's' : ''}
-          </div>
-          {isObserver && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs"
-              style={{ background: 'rgba(122,154,181,0.12)', color: '#7a9ab5', border: '1px solid rgba(122,154,181,0.25)' }}>
-              <Eye size={10} />
-              Observing
-            </div>
           )}
         </div>
       </div>
 
-      {/* ── Tab bar ── */}
-      <div className="wander-trip-tabs sticky top-0 z-20 px-6 py-3"
-        style={{
-          background: 'rgba(10,9,8,0.95)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid rgba(108,195,201,0.08)',
-        }}>
-        <div className="flex gap-1">
-          {visibleTabs.map(tab => {
-            const showPollBadge = tab.id === 'ideas' && pollUnreadCount > 0
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className="flex-1 py-2 rounded-xl text-xs font-medium tracking-wide transition-all relative"
-                style={{
-                  background: activeTab === tab.id ? 'rgba(108,195,201,0.15)' : 'transparent',
-                  color: activeTab === tab.id ? '#6cc3c9' : '#5a5248',
-                  border: activeTab === tab.id ? '1px solid rgba(108,195,201,0.2)' : '1px solid transparent',
-                }}>
-                <span className="inline-flex items-center justify-center gap-1.5">
-                  {tab.label}
-                  {showPollBadge && (
-                    <span
-                      className="inline-flex items-center justify-center rounded-full text-[10px] font-semibold leading-none"
-                      style={{
-                        minWidth: 16, height: 16, padding: '0 5px',
-                        background: 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)',
-                        color: '#0a0908',
-                      }}>
-                      {pollUnreadCount}
-                    </span>
-                  )}
-                </span>
-              </button>
-            )
-          })}
-        </div>
+      <div className="hx-tabs" role="tablist" aria-label="Trip sections">
+        {visibleTabs.map(tab => (
+          <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}>
+            {tab.label}
+            {tab.id === 'ideas' && unread > 0 && <span className="hx-cnt" aria-label={`${unread} polls to vote on`}>{unread}</span>}
+          </button>
+        ))}
       </div>
 
-      {/* ── Tab content ── */}
-      <div className="wander-trip-body pb-8">
-        {activeTab === 'itinerary' && (
-          <ItineraryTab
-            tripId={id}
-            trip={trip}
-            days={days}
-            members={members}
-            travelDetails={travelDetails}
-            sharedLegs={sharedLegs}
-            sharedAccoms={sharedAccoms}
-            currentUser={user}
-            readOnly={isObserver}
-            eventFilter={eventFilter}
-          />
-        )}
-        {activeTab === 'dates' && !isObserver && (
-          <DatesTab
-            tripId={id}
-            trip={trip}
-            members={members}
-            currentUser={user}
-            onTripUpdated={reloadTrip}
-            readOnly={isObserver}
-          />
-        )}
-        {activeTab === 'travelers' && (
-          <TravelersTab
-            tripId={id}
-            trip={trip}
-            members={members}
-            travelDetails={travelDetails}
-            sharedLegs={sharedLegs}
-            sharedAccoms={sharedAccoms}
-            currentUser={user}
-            onUpdate={reloadTrip}
-            readOnly={isObserver}
-          />
-        )}
-        {activeTab === 'ideas' && !isObserver && (
-          <IdeasTab
-            tripId={id}
-            trip={trip}
-            days={days}
-            members={members}
-            currentUser={user}
-            readOnly={isObserver}
-            onPollsChanged={refreshPollUnread}
-          />
-        )}
-        {activeTab === 'photos' && !isObserver && (
-          <PhotosTab tripId={id} readOnly={isObserver} />
-        )}
-        {activeTab === 'history' && !isObserver && (
+      {activeTab === 'plan' && (
+        <PlanTab
+          tripId={id} trip={trip} members={members} user={user} observer={isObserver}
+          legs={legs} accoms={accoms} travelDetails={travelDetails} onTravelChanged={reloadTrip} eventFilter={eventFilter} refreshKey={reloadTripVersion} addSignal={addSignal}
+          onOpenMore={setMore}
+        />
+      )}
+      {activeTab === 'people' && (
+        <TravelersTab
+          tripId={id} trip={trip} members={members}
+          travelDetails={travelDetails} sharedLegs={sharedLegs} sharedAccoms={sharedAccoms}
+          currentUser={user} onUpdate={reloadTrip} readOnly={isObserver}
+        />
+      )}
+      {activeTab === 'ideas' && !isObserver && (
+        <IdeasTab tripId={id} trip={trip} days={days} members={members} currentUser={user} readOnly={isObserver} onPollsChanged={refreshPollUnread} />
+      )}
+      {activeTab === 'photos' && !isObserver && (
+        <PhotosTab tripId={id} readOnly={isObserver} />
+      )}
+
+      {/* ── More ── */}
+      {more === 'menu' && (
+        <Sheet title={trip.name} subtitle="More for this trip" onClose={closeMore}>
+          <div className="hx-menuList" style={{ marginTop: 12 }}>
+            {isMember && !isObserver && menuItem('dates', CalendarCheck, 'Dates', trip.start_date ? 'Pick or change the dates together' : 'Pick the dates together')}
+            {!isObserver && menuItem('history', ClockCounterClockwise, 'Changes', 'See who changed what, and undo')}
+            {menuItem('subscribe', CalendarPlus, 'Calendar', 'Add to your calendar or copy a feed link')}
+            {menuItem('ask', Sparkle, 'Ask', 'Tell Wander about a booking in plain words')}
+            {isMember && !isObserver && menuItem('edit', PencilSimple, 'Edit trip', 'Name, place, dates, emoji, delete')}
+          </div>
+        </Sheet>
+      )}
+      {more === 'dates' && !isObserver && (
+        <Sheet title="Pick the dates" onClose={closeMore} wide>
+          <DatesTab tripId={id} trip={trip} members={members} currentUser={user} onTripUpdated={reloadTrip} readOnly={isObserver} />
+        </Sheet>
+      )}
+      {more === 'history' && !isObserver && (
+        <Sheet title="Changes" onClose={closeMore} wide>
           <HistoryTab tripId={id} currentUser={user} readOnly={isObserver} onChanged={reloadTrip} />
-        )}
-      </div>
-
-      {/* ── Sheets ── */}
-      {showEdit && (
-        <EditTripSheet
-          trip={trip}
-          currentUser={user}
-          onClose={() => setShowEdit(false)}
-          onSaved={reloadTrip}
-        />
+        </Sheet>
       )}
-
-      {showChat && (
-        <ChatSheet
-          context={`the trip “${trip.name}” (${trip.destination})`}
-          onClose={() => setShowChat(false)}
-          onChanged={reloadTrip}
-        />
+      {more === 'edit' && (
+        <EditTripSheet trip={trip} currentUser={user} onClose={closeMore} onSaved={reloadTrip} />
       )}
-
-      {showSubscribe && (
+      {more === 'ask' && (
+        <ChatSheet context={`the trip “${trip.name}” (${trip.destination})`} onClose={closeMore} onChanged={reloadTrip} />
+      )}
+      {more === 'subscribe' && (
         <CalendarSubscribeSheet
-          trip={trip}
-          members={members}
-          travelDetails={travelDetails}
-          sharedLegs={sharedLegs}
-          sharedAccoms={sharedAccoms}
-          isObserver={isObserver}
-          onClose={() => setShowSubscribe(false)}
+          trip={trip} members={members}
+          travelDetails={travelDetails} sharedLegs={sharedLegs} sharedAccoms={sharedAccoms}
+          isObserver={isObserver} onClose={closeMore}
         />
       )}
     </div>

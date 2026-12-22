@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Send, Paperclip, Check, Sparkles, Loader2 } from 'lucide-react'
+import { X, PaperPlaneRight, Paperclip, Check, Sparkle, CircleNotch } from '@phosphor-icons/react'
+import Sheet from '../ui/Sheet'
 import { askAssistant, confirmDraft, prepareImage } from '../lib/chat'
 
 const EXAMPLES = [
@@ -72,132 +73,98 @@ export default function ChatSheet({ onClose, onChanged, context }) {
   const empty = messages.length === 0
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center"
-      style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
-      <div role="dialog" aria-label="Trip assistant" className="w-full max-w-lg rounded-t-3xl slide-up overflow-hidden"
-        style={{ background: '#1c1916', border: '1px solid rgba(108,195,201,0.12)', height: '88vh', display: 'flex', flexDirection: 'column' }}>
-
-        <div className="flex items-center justify-between px-6 pt-5 pb-3 flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <Sparkles size={18} style={{ color: '#6cc3c9' }} />
-            <h2 className="font-display text-2xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>Trip assistant</h2>
+    <Sheet title="Ask" subtitle="Tell Wander about a booking in plain words." onClose={onClose} wide>
+      <div style={{ minHeight: 240 }}>
+        {empty && (
+          <div style={{ marginTop: 14 }}>
+            <p className="hx-muted">Tell me about a trip, or attach a screenshot of a booking. I will draft it and you confirm before anything is saved.</p>
+            <div className="hx-menuList" style={{ marginTop: 12 }}>
+              {EXAMPLES.map((e, i) => (
+                <button key={e} type="button" className="hx-menuItem" data-focus={i ? undefined : ''} onClick={() => send(e)}>
+                  <Sparkle className="hx-ic" weight="bold" /><span><b>“{e}”</b></span>
+                </button>
+              ))}
+            </div>
           </div>
-          <button onClick={onClose} aria-label="Close" className="w-11 h-11 rounded-full flex items-center justify-center"
-            style={{ background: 'rgba(255,255,255,0.06)' }}>
-            <X size={16} style={{ color: '#8a8278' }} />
+        )}
+
+        {messages.map((m, i) => (
+          <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: m.role === 'user' ? 'flex-end' : 'flex-start', marginTop: 12 }}>
+            {m.previews?.length > 0 && (
+              <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
+                {m.previews.map(p => <img key={p} src={p} alt="Attached screenshot" style={{ height: 64, borderRadius: 10 }} />)}
+              </div>
+            )}
+            <div style={{
+              padding: '10px 14px', borderRadius: 16, maxWidth: '88%', whiteSpace: 'pre-wrap', fontSize: 'var(--t-md)',
+              background: m.role === 'user' ? 'var(--foil)' : 'var(--surf2)', color: m.role === 'user' ? 'var(--dk)' : 'var(--ink)', fontWeight: m.role === 'user' ? 600 : 400,
+            }}>
+              {m.shown || m.text}
+            </div>
+            {(m.drafts || []).map(d => (
+              <div key={d.id} className="hx-draft" style={{ width: '100%' }}>
+                <p className="hx-tiny" style={{ textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--gold-hi)', fontWeight: 700 }}>Draft</p>
+                <p style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{d.summary}</p>
+                {d.note && <p className={d.state === 'saved' ? 'hx-okmsg' : 'hx-warnTxt'} style={{ marginTop: 8 }}>{d.note}</p>}
+                {d.state === 'saved' ? (
+                  <p className="hx-okmsg" style={{ marginTop: 12 }}><Check className="hx-ic hx-s" weight="bold" />Saved</p>
+                ) : d.state === 'dismissed' ? (
+                  <p className="hx-muted" style={{ marginTop: 12 }}>Dismissed</p>
+                ) : (
+                  <div className="hx-acts" style={{ marginTop: 12 }}>
+                    <button type="button" className="hx-btn hx-pri" onClick={() => confirm(i, d)} disabled={d.state === 'saving'}>
+                      {d.state === 'saving' ? 'Saving…' : 'Confirm'}
+                    </button>
+                    <button type="button" className="hx-btn hx-sec" onClick={() => setDraft(i, d.id, { state: 'dismissed', note: '' })} disabled={d.state === 'saving'}>Dismiss</button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ))}
+
+        {busy && (
+          <p className="hx-muted" role="status" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 14 }}>
+            <CircleNotch className="hx-ic hx-s hx-spin" weight="bold" />Working on it…
+          </p>
+        )}
+        {error && <div className="hx-banner hx-err2" role="alert" style={{ marginTop: 14, borderRadius: 12 }}>{error}</div>}
+        <div ref={endRef} />
+      </div>
+
+      <div style={{ position: 'sticky', bottom: -1, background: 'var(--bg)', paddingTop: 12, marginTop: 16, boxShadow: '0 -1px 0 var(--line)' }}>
+        {images.length > 0 && (
+          <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
+            {images.map(im => (
+              <div key={im.preview} style={{ position: 'relative' }}>
+                <img src={im.preview} alt="Screenshot to send" style={{ height: 56, borderRadius: 10 }} />
+                <button type="button" className="hx-nb" onClick={() => setImages(prev => prev.filter(x => x !== im))} aria-label="Remove screenshot"
+                  style={{ position: 'absolute', top: -14, right: -14, background: 'var(--surf2)' }}>
+                  <X className="hx-ic hx-s" weight="bold" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+          <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={e => { addFiles(e.target.files); e.target.value = '' }} />
+          <button type="button" className="hx-nb" onClick={() => fileRef.current?.click()} disabled={images.length >= MAX_IMAGES} aria-label="Attach a screenshot"
+            title={images.length >= MAX_IMAGES ? `At most ${MAX_IMAGES} screenshots` : 'Attach a screenshot'}>
+            <Paperclip className="hx-ic" weight="bold" />
+          </button>
+          <div className="hx-fld" style={{ flex: 1, margin: 0 }}>
+          <textarea value={input} rows={1} placeholder="Message or paste a screenshot" aria-label="Message"
+            onChange={e => setInput(e.target.value)}
+            onPaste={e => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f) } }}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
+            style={{ maxHeight: 120, minHeight: 'var(--ctl-lg)', resize: 'none' }} />
+          </div>
+          <button type="button" className="hx-btn hx-pri hx-icon" onClick={() => send()} disabled={busy || !input.trim()} aria-label="Send"
+            title={!input.trim() ? 'Type something to send' : undefined}>
+            <PaperPlaneRight className="hx-ic" weight="bold" />
           </button>
         </div>
-
-        <div className="flex-1 overflow-y-auto px-6 pb-3 space-y-3">
-          {empty && (
-            <div className="pt-2">
-              <p className="text-sm mb-3" style={{ color: '#8a8278' }}>
-                Tell me about a trip, or attach a screenshot of a booking. I’ll draft it and you confirm before anything is saved.
-              </p>
-              <div className="space-y-2">
-                {EXAMPLES.map(e => (
-                  <button key={e} onClick={() => send(e)}
-                    className="w-full text-left px-4 rounded-xl text-sm"
-                    style={{ minHeight: 44, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#d4cfc8' }}>
-                    “{e}”
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {messages.map((m, i) => (
-            <div key={i} className={m.role === 'user' ? 'flex flex-col items-end' : 'flex flex-col items-start'}>
-              {m.previews?.length > 0 && (
-                <div className="flex gap-2 mb-1">
-                  {m.previews.map(p => <img key={p} src={p} alt="Attached screenshot" className="h-16 rounded-lg" />)}
-                </div>
-              )}
-              <div className="px-4 py-2.5 rounded-2xl text-sm max-w-[85%] whitespace-pre-wrap"
-                style={m.role === 'user'
-                  ? { background: 'rgba(108,195,201,0.18)', color: '#f2ede6' }
-                  : { background: 'rgba(255,255,255,0.05)', color: '#d4cfc8' }}>
-                {m.shown || m.text}
-              </div>
-              {(m.drafts || []).map(d => (
-                <div key={d.id} className="mt-2 w-full rounded-2xl p-4"
-                  style={{ background: 'rgba(108,195,201,0.07)', border: '1px solid rgba(108,195,201,0.25)' }}>
-                  <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#6cc3c9' }}>Draft</p>
-                  <p className="text-sm whitespace-pre-wrap" style={{ color: '#f2ede6' }}>{d.summary}</p>
-                  {d.note && <p className="text-xs mt-2" style={{ color: d.state === 'saved' ? '#6cc3c9' : '#c47c5a' }}>{d.note}</p>}
-                  {d.state === 'saved' ? (
-                    <p className="flex items-center gap-1 text-sm mt-3" style={{ color: '#6cc3c9' }}><Check size={14} />Saved</p>
-                  ) : d.state === 'dismissed' ? (
-                    <p className="text-sm mt-3" style={{ color: '#5a5248' }}>Dismissed</p>
-                  ) : (
-                    <div className="flex gap-2 mt-3">
-                      <button onClick={() => confirm(i, d)} disabled={d.state === 'saving'}
-                        className="flex-1 rounded-xl text-sm font-medium"
-                        style={{ minHeight: 44, background: d.state === 'saving' ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)', color: d.state === 'saving' ? '#8a8278' : '#0a0908' }}>
-                        {d.state === 'saving' ? 'Saving…' : 'Confirm'}
-                      </button>
-                      <button onClick={() => setDraft(i, d.id, { state: 'dismissed', note: '' })} disabled={d.state === 'saving'}
-                        className="px-4 rounded-xl text-sm"
-                        style={{ minHeight: 44, background: 'rgba(255,255,255,0.06)', color: '#8a8278' }}>
-                        Dismiss
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          ))}
-
-          {busy && (
-            <div className="flex items-center gap-2 text-sm" style={{ color: '#8a8278' }} role="status">
-              <Loader2 size={14} className="animate-spin" />Working on it…
-            </div>
-          )}
-          {error && (
-            <div className="px-4 py-3 rounded-xl text-sm" role="alert"
-              style={{ background: 'rgba(196,124,90,0.15)', border: '1px solid rgba(196,124,90,0.3)', color: '#c47c5a' }}>
-              {error}
-            </div>
-          )}
-          <div ref={endRef} />
-        </div>
-
-        <div className="px-4 pt-2 pb-4 flex-shrink-0" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-          {images.length > 0 && (
-            <div className="flex gap-2 mb-2">
-              {images.map(im => (
-                <div key={im.preview} className="relative">
-                  <img src={im.preview} alt="Screenshot to send" className="h-14 rounded-lg" />
-                  <button onClick={() => setImages(prev => prev.filter(x => x !== im))} aria-label="Remove screenshot"
-                    className="absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center"
-                    style={{ background: '#3d3830' }}><X size={12} style={{ color: '#d4cfc8' }} /></button>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="flex items-end gap-2">
-            <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={e => { addFiles(e.target.files); e.target.value = '' }} />
-            <button onClick={() => fileRef.current?.click()} disabled={images.length >= MAX_IMAGES} aria-label="Attach a screenshot"
-              title={images.length >= MAX_IMAGES ? `At most ${MAX_IMAGES} screenshots` : 'Attach a screenshot'}
-              className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0"
-              style={{ background: 'rgba(255,255,255,0.06)', opacity: images.length >= MAX_IMAGES ? 0.4 : 1 }}>
-              <Paperclip size={18} style={{ color: '#8a8278' }} />
-            </button>
-            <textarea value={input} rows={1} placeholder="Message or paste a screenshot"
-              onChange={e => setInput(e.target.value)}
-              onPaste={e => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f) } }}
-              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
-              className="flex-1 rounded-2xl px-4 py-3 text-sm outline-none resize-none"
-              style={{ background: 'rgba(255,255,255,0.05)', color: '#d4cfc8', maxHeight: 120, minHeight: 44, lineHeight: '1.25rem' }} />
-            <button onClick={() => send()} disabled={busy || !input.trim()} aria-label="Send"
-              title={!input.trim() ? 'Type something to send' : undefined}
-              className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0"
-              style={{ background: busy || !input.trim() ? '#3d3830' : 'linear-gradient(135deg, #6cc3c9 0%, #3fa3ad 100%)' }}>
-              <Send size={16} color={busy || !input.trim() ? '#8a8278' : '#0a0908'} />
-            </button>
-          </div>
-        </div>
       </div>
-    </div>
+    </Sheet>
   )
 }

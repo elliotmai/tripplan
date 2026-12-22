@@ -744,6 +744,8 @@ export default function ItineraryTab({
   // Days from today onwards start open and past days start closed; this holds
   // the days the user has flipped from that default.
   const [toggledDays, setToggledDays] = useState(() => new Set())
+  // Days that already passed fold into one row; this reveals them.
+  const [showPast, setShowPast] = useState(false)
   const [view, setView] = useState('list')   // 'list' | 'calendar'
   const [showAddForm, setShowAddForm] = useState(null)
   const [addForm, setAddForm] = useState({ ...BLANK_FORM, timezone: trip.timezone || '' })
@@ -781,6 +783,10 @@ export default function ItineraryTab({
   const allMemberIds = members.map(m => m.id)
   const todayStr = format(new Date(), 'yyyy-MM-dd')
 
+  const pastDayCount = days.filter(d => format(d, 'yyyy-MM-dd') < todayStr).length
+  // A trip that is entirely over keeps showing its days (nothing else to show).
+  const hasUpcomingDay = pastDayCount < days.length
+
   const isDayOpen = dateStr => (dateStr >= todayStr) !== toggledDays.has(dateStr)
 
   function toggleDay(dateStr) {
@@ -795,6 +801,7 @@ export default function ItineraryTab({
   // From the calendar: switch to the list with that day open and scrolled to.
   function openDayInList(dateStr) {
     setView('list')
+    if (dateStr < todayStr) setShowPast(true)
     if (!isDayOpen(dateStr)) toggleDay(dateStr)
     setTimeout(() => {
       document.getElementById(`day-${dateStr}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -1002,8 +1009,19 @@ export default function ItineraryTab({
         />
       )}
 
+      {view === 'list' && pastDayCount > 0 && hasUpcomingDay && (
+        <button type="button" onClick={() => setShowPast(v => !v)}
+          aria-expanded={showPast}
+          className="w-full flex items-center justify-between px-5 rounded-2xl text-xs"
+          style={{ minHeight: 44, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(108,195,201,0.15)', color: '#b5aea4' }}>
+          <span>{showPast ? 'Hide' : 'Show'} {pastDayCount} past day{pastDayCount !== 1 ? 's' : ''}</span>
+          <ChevronDown size={14} style={{ transform: showPast ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+        </button>
+      )}
+
       {view === 'list' && days.map((day, idx) => {
         const dateStr = format(day, 'yyyy-MM-dd')
+        if (dateStr < todayStr && hasUpcomingDay && !showPast) return null
         const dayWeather = weather.find(w => w.date === dateStr)
         const { dayEvents, dayTravel, dayAccoms, dayStays, chronoItems, totalItems } = dayContents(dateStr)
         const isOpen = isDayOpen(dateStr)

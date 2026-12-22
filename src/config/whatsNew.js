@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.22',
+    date: 'December 2026',
+    items: [
+      '🗓️ Days that already passed now fold into one row in your itinerary. Tap "Show past days" to bring them back.',
+    ],
+  },
+  {
     version: '2026.12.20',
     date: 'December 2026',
     items: [

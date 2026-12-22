@@ -446,15 +446,87 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;width:100%}
 .hx-wide{max-width:none}
 .hx-quietLine.hx-done{opacity:.62}
 .hx-sheet .hx-kvList{margin-top:14px}
-.hx-app.hx-legacy{max-width:none;padding:0 0 110px}
-.hx-app.hx-legacy .hx-foot{margin:24px 18px 0}
 .hx-top{border-bottom:1px solid var(--line)}
 .hx-top [data-hive-slot]:not([hidden]){display:inline-flex}
-@media (min-width:1000px){.hx-app.hx-legacy{padding-bottom:60px}}
-/* Screens not redesigned yet sit edge to edge inside the new page gutters */
+/* Shared left alignment for button-like cards */
 .hx-tripCard,.hx-next,.hx-ev,.hx-quietLine,.hx-freeRow,.hx-menuItem,.hx-pastRow,.hx-noticeCard,.hx-sw,.hx-pastToggle,.hx-cell{text-align:left}
 .hx-cell,.hx-tabs button,.hx-seg button{text-align:center}
 .hx-trip .hx-tripHead{margin-top:14px}
 .hx-spin{animation:hxspin 1s linear infinite}
 @keyframes hxspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.hx-spin{animation:none}}
+
+/* ---- phase 3: friends, flights, account, auth ---- */
+.hx-inl{display:inline-block;vertical-align:-3px;margin-right:6px}
+.hx-friendAdd{margin-top:16px}
+.hx-friendList{list-style:none;margin:0;padding:0}
+.hx-friend{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:10px 0;border-bottom:1px solid var(--line);min-height:72px}
+.hx-friend:last-child{border-bottom:0}
+.hx-friend .hx-person{flex:1;min-width:0;padding:0}
+.hx-friend.hx-stackedAct{flex-direction:column;align-items:stretch}
+.hx-friendActs{display:flex;gap:10px}
+.hx-friendActs .hx-btn{flex:1;min-width:0}
+.hx-friend .hx-chip{flex:none}
+
+/* flights map */
+.hx-fm{display:flex;flex-direction:column;background:var(--bg);min-height:0}
+.hx-fm.hx-over{position:fixed;inset:0;z-index:90}
+.hx-fm.hx-emb{margin-top:16px;border-radius:20px;overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--line);height:clamp(440px,calc(100dvh - 300px),760px)}
+.hx-fmHead{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--surf)}
+.hx-fmHead .hx-btn{flex:none}
+.hx-fmTitle{flex:1;min-width:0}.hx-fmTitle b{display:block;font-size:17px}.hx-fmTitle span{display:block;color:var(--ink2);font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-fmBody{position:relative;flex:1;min-height:0;overflow:auto}
+.hx-fmBody .leaflet-container{font-family:var(--body)}
+.hx-fmFoot{margin:0;padding:8px 14px;padding-bottom:max(8px,env(safe-area-inset-bottom));text-align:center;color:var(--ink3);font-size:14px;border-top:1px solid var(--line);background:var(--surf)}
+.hx-fmFollow{position:absolute;z-index:1000;right:12px;bottom:12px;min-height:44px;padding:0 16px;border-radius:999px;display:inline-flex;gap:6px;align-items:center;font-weight:700;background:rgb(11 10 8/.9);color:var(--gold-hi);box-shadow:inset 0 0 0 1.5px var(--gold-lo)}
+.hx-fmFollow[aria-pressed=true]{background:var(--foil);color:var(--dk);box-shadow:none}
+.hx-fmPanel{position:absolute;z-index:1000;left:12px;right:12px;top:12px;padding:14px 16px;border-radius:16px;background:rgb(20 17 12/.94);box-shadow:inset 0 0 0 1.5px var(--line)}
+.hx-fmPanel .hx-flightGrid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}
+.hx-fmPanel .hx-flightGrid span{color:var(--ink3);font-size:13px}
+.hx-fmCtx{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);color:var(--ink2);font-size:14.5px}.hx-fmCtx p{margin:2px 0}
+.hx-fmWho{display:flex;gap:6px;align-items:center;color:var(--ink2);font-size:14.5px}
+.hx-fmChips{position:absolute;z-index:1000;left:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 150px)}
+.hx-fmChips button{min-height:44px;padding:0 14px;border-radius:999px;font-weight:700;background:rgb(11 10 8/.9);color:var(--gold-hi);box-shadow:inset 0 0 0 1.5px var(--gold-lo)}
+.hx-fmChips button[aria-pressed=true]{background:var(--foil);color:var(--dk);box-shadow:none}
+.hx-fmState{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 18px 28px}
+.hx-fmBig{width:64px;height:64px;color:var(--gold);margin-bottom:10px}
+.hx-fmState h2{font-size:30px;margin-bottom:8px}
+.hx-fmState>p{color:var(--ink2);max-width:36ch;margin:0 auto}
+.hx-fmList{list-style:none;margin:22px 0 0;padding:0;width:100%;max-width:440px;text-align:left;display:flex;flex-direction:column;gap:10px}
+.hx-fmList li{display:flex;gap:12px;align-items:flex-start;margin:0!important}
+.hx-fmList li>div{min-width:0}.hx-fmList li span{display:block;color:var(--ink2);font-size:15px}
+.hx-fmEm{font-size:26px;line-height:1.1}
+.hx-fmNum{font-family:ui-monospace,Menlo,monospace;color:var(--gold-hi);font-size:17px;display:block}
+.hx-fmSoon{display:block;color:var(--ink3);font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin:22px 0 -4px;text-align:left;width:100%;max-width:440px}
+.hx-flHead{display:flex;align-items:flex-start;gap:12px}.hx-flHead>div{flex:1;min-width:0}
+@media(max-width:560px){.hx-fmPanel .hx-flightGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hx-fmChips{max-width:calc(100% - 128px)}}
+.hx-prefRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:60px;font-weight:700;font-size:17px}
+.hx-btn.hx-danger{background:var(--ember);color:#2a0d05}
+.hx-btn:disabled{opacity:.5;cursor:default}
+.hx-menuItem.hx-left{text-align:left}
+.hx-menuItem{text-align:left}
+.hx-menuItem>span{min-width:0}
+.hx-acct .hx-sh:first-of-type{margin-top:24px}
+.hx-authPage{min-height:100dvh;padding:max(28px,env(safe-area-inset-top)) 18px 12px;display:flex}
+.hx-authPage .hx-authWrap{width:100%;margin:auto}
+.hx-authH{font-size:34px;margin:0}
+.hx-authSwap{text-align:center;color:var(--ink2);margin-top:18px}
+.hx-authSwap button{color:var(--gold-hi);font-weight:700;min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+.hx-loading{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:10px;background:var(--bg);color:var(--ink2)}
+.hx-loading .hx-brandBig{font-family:var(--display);font-size:56px;font-weight:600;color:var(--gold-hi);line-height:1}
+.hx-tourStep{padding:6px 0 0}
+.hx-tourIco{width:72px;height:72px;color:var(--gold);margin:10px 0}
+.hx-dotBtn{width:44px;height:44px;display:grid;place-items:center}
+.hx-tourDots{gap:0;margin:8px 0 0}
+.hx-tourDots i{display:block}
+.hx-sheet>h2{margin-right:44px}
+.hx-tourStep+.hx-tourDots{margin-top:14px}
+.hx-pageW{padding-top:16px}
+.hx-fmState h2{line-height:1.08}
+.hx-fmList li .hx-fmWho{display:flex;margin-top:2px}
+.hx-fmFollow,.hx-fmChips{bottom:34px}
+.hx-fmPanel{padding:12px 14px}
+.hx-fmPanel .hx-flightGrid{gap:8px 12px}
+.hx-fmPanel .hx-flightGrid b{font-size:16px}
+@media(max-width:560px){.hx-fmPanel .hx-flightGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.hx-fmPanel .hx-flightGrid span{font-size:12.5px}.hx-fmPanel .hx-flightGrid b{font-size:15px}.hx-fmCtx{font-size:14px}}
+.hx-empty .hx-fmBig{display:block;margin:0 auto 10px}

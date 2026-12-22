@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Plug, Copy, Check, Trash2, Plus } from 'lucide-react'
-
+import { PlugsConnected, Copy, Check, Plus, LinkBreak, WarningCircle } from '@phosphor-icons/react'
 import { createAppToken, listAppTokens, revokeAppToken } from '../lib/appTokens'
+import Sheet from '../ui/Sheet'
+import { Button, TextField } from '../ui/Fields'
+import { useToast } from '../ui/useToast'
 
 /**
  * Apps allowed to read your trips (Account → Connected apps).
@@ -27,12 +29,15 @@ function timeAgo(stamp) {
 }
 
 export default function ConnectedApps({ userId }) {
+  const toast = useToast()
   const [tokens, setTokens] = useState([])
   const [loading, setLoading] = useState(true)
   const [label, setLabel] = useState('')
   const [minting, setMinting] = useState(false)
   const [fresh, setFresh] = useState(null)
   const [copied, setCopied] = useState(false)
+  const [confirm, setConfirm] = useState(null) // { id, label }
+  const [error, setError] = useState('')
 
   useEffect(() => {
     if (!userId) return
@@ -44,23 +49,27 @@ export default function ConnectedApps({ userId }) {
 
   async function mint() {
     if (!label.trim() || minting) return
-    setMinting(true)
+    setMinting(true); setError('')
     try {
       const { token } = await createAppToken(label, userId)
       setFresh(token)
       setLabel('')
       setTokens(await listAppTokens(userId))
+    } catch (e) {
+      setError(e?.message || 'Could not connect that app. Try again.')
     } finally {
       setMinting(false)
     }
   }
 
-  async function revoke(id, name) {
+  async function revoke() {
     // Irreversible and silent from the app's side — it just starts getting
     // 403s — so it is worth one confirm naming what stops working.
-    if (!window.confirm(`Disconnect ${name}? It loses access to your trips immediately.`)) return
+    const { id, label: name } = confirm
+    setConfirm(null)
     await revokeAppToken(id)
-    setTokens(tokens.filter(t => t.id !== id))
+    setTokens(t => t.filter(x => x.id !== id))
+    toast(`${name} disconnected`)
   }
 
   function copy() {
@@ -71,77 +80,69 @@ export default function ConnectedApps({ userId }) {
   }
 
   return (
-    <div className="px-5 pb-5">
-      <p className="text-xs leading-relaxed pb-4" style={{ color: '#5a5248' }}>
-        Give another app read-only access to your trips — its dates, and the flights on it.
+    <div>
+      <p className="hx-sub" style={{ fontSize: 16 }}>
+        Give another app read-only access to your trips: its dates, and the flights on it.
         Nothing can be changed with a token, and you can disconnect at any time.
       </p>
 
       {fresh && (
-        <div className="rounded-xl p-4 mb-4" style={{ background: 'rgba(196,124,90,0.08)', border: '1px solid rgba(196,124,90,0.25)' }}>
-          <p className="text-xs pb-2" style={{ color: '#c47c5a' }}>
-            Copy this now — it is not shown again.
-          </p>
-          <div className="flex items-center gap-2">
-            <code className="text-xs flex-1 break-all" style={{ color: '#d4cfc8' }}>{fresh}</code>
-            <button
-              onClick={copy}
-              aria-label="Copy token"
-              className="p-2 rounded-lg transition-all active:opacity-70"
-              style={{ background: 'rgba(255,255,255,0.05)' }}>
-              {copied ? <Check size={14} style={{ color: '#7ca55a' }} /> : <Copy size={14} style={{ color: '#d4cfc8' }} />}
+        <div className="hx-scopeBox" role="status">
+          <h4><WarningCircle className="hx-ic hx-inl" weight="bold" style={{ color: 'var(--ember)' }} />Copy this now. It is not shown again.</h4>
+          <div className="hx-codeBox">
+            <code>{fresh}</code>
+            <button type="button" className="hx-btn hx-sec hx-sm" onClick={copy} aria-label="Copy token">
+              {copied ? <Check className="hx-ic hx-s" weight="bold" /> : <Copy className="hx-ic hx-s" weight="bold" />}{copied ? 'Copied' : 'Copy'}
             </button>
           </div>
-          <button onClick={() => setFresh(null)} className="text-xs pt-3" style={{ color: '#5a5248' }}>
-            Done
-          </button>
+          <Button kind="sec" size="sm" style={{ marginTop: 12 }} onClick={() => setFresh(null)}>Done</Button>
         </div>
       )}
 
-      <div className="flex items-center gap-2 pb-4">
+      <form className="hx-two1" style={{ marginTop: 14 }} onSubmit={e => { e.preventDefault(); mint() }}>
         <input
           value={label}
           onChange={e => setLabel(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') mint() }}
           placeholder="App name, e.g. Galaxy Farm"
-          className="flex-1 text-sm rounded-xl px-3 py-2.5 outline-none"
-          style={{ background: 'rgba(255,255,255,0.04)', color: '#d4cfc8', border: '1px solid rgba(255,255,255,0.06)' }}
+          aria-label="App name"
+          maxLength={60}
         />
-        <button
-          onClick={mint}
-          disabled={!label.trim() || minting}
-          className="flex items-center gap-1.5 text-sm rounded-xl px-3 py-2.5 transition-all active:opacity-70 disabled:opacity-40"
-          style={{ background: 'rgba(255,255,255,0.06)', color: '#d4cfc8' }}>
-          <Plus size={14} />
-          Connect
-        </button>
+        <Button type="submit" disabled={!label.trim() || minting} icon={<Plus className="hx-ic" weight="bold" />}>
+          {minting ? 'Connecting…' : 'Connect'}
+        </Button>
+      </form>
+      {error && <p className="hx-err" role="alert"><WarningCircle className="hx-ic hx-s" weight="bold" />{error}</p>}
+
+      <div style={{ marginTop: 10 }}>
+        {loading ? (
+          <div className="hx-skel" style={{ height: 56 }} />
+        ) : tokens.length === 0 ? (
+          <p className="hx-sub" style={{ fontSize: 16 }}>Nothing connected yet.</p>
+        ) : (
+          <ul className="hx-friendList">
+            {tokens.map(token => (
+              <li key={token.id} className="hx-friend">
+                <div className="hx-person">
+                  <span className="hx-pdot" style={{ background: 'var(--surf2)', color: 'var(--gold)' }} aria-hidden="true"><PlugsConnected className="hx-ic" weight="bold" /></span>
+                  <div className="hx-grow"><b>{token.label}</b><span>{timeAgo(token.last_used_at)}</span></div>
+                </div>
+                <button type="button" className="hx-btn hx-sec hx-sm" onClick={() => setConfirm({ id: token.id, label: token.label })} aria-label={`Disconnect ${token.label}`}>
+                  <LinkBreak className="hx-ic hx-s" weight="bold" />Disconnect
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      {loading ? (
-        <p className="text-xs" style={{ color: '#5a5248' }}>Loading…</p>
-      ) : tokens.length === 0 ? (
-        <p className="text-xs" style={{ color: '#5a5248' }}>Nothing connected yet.</p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {tokens.map(token => (
-            <div
-              key={token.id}
-              className="flex items-center gap-3 rounded-xl px-3 py-3"
-              style={{ background: 'rgba(255,255,255,0.03)' }}>
-              <Plug size={14} style={{ color: '#5a5248', flexShrink: 0 }} />
-              <span className="flex-1 min-w-0">
-                <span className="block text-sm truncate" style={{ color: '#d4cfc8' }}>{token.label}</span>
-                <span className="block text-xs" style={{ color: '#5a5248' }}>{timeAgo(token.last_used_at)}</span>
-              </span>
-              <button
-                onClick={() => revoke(token.id, token.label)}
-                aria-label={`Disconnect ${token.label}`}
-                className="p-2 rounded-lg transition-all active:opacity-70">
-                <Trash2 size={14} style={{ color: '#c47c5a' }} />
-              </button>
-            </div>
-          ))}
-        </div>
+      {confirm && (
+        <Sheet title={`Disconnect ${confirm.label}?`} onClose={() => setConfirm(null)}>
+          <p className="hx-sub">It loses access to your trips immediately.</p>
+          <div className="hx-acts">
+            <Button kind="sec" onClick={() => setConfirm(null)} data-focus>Keep it</Button>
+            <Button onClick={revoke}>Disconnect</Button>
+          </div>
+        </Sheet>
       )}
     </div>
   )

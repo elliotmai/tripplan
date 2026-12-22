@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { CalendarPlus } from 'lucide-react'
+import { CalendarPlus, WarningCircle } from '@phosphor-icons/react'
 import { useAuth } from '../contexts/useAuth'
 import { googleCalendars, getAutoSync, setAutoSync, autoSyncAllTrips, loadMyTrips, autoSyncStatus } from '../lib/googleSync'
+import { Button } from '../ui/Fields'
 
 /**
  * Account → Calendar: one switch that puts every trip (plans, flights, stays)
@@ -49,60 +50,52 @@ export default function AutoCalendarSync() {
     setMsg('Off. Trips already on your calendar stay there; remove one from its Calendar sheet.')
   }
 
-  if (accounts === null) return null
+  if (accounts === null) return <div className="hx-skel" style={{ height: 120 }} />
   const none = accounts.length === 0
 
   return (
-    <div className="px-5 py-4 space-y-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-      <div>
-        <p className="text-sm font-medium flex items-center gap-1.5" style={{ color: '#d4cfc8' }}>
-          <CalendarPlus size={14} style={{ color: '#8aab8e' }} />Add all my trips to Google Calendar
-        </p>
-        <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>
-          Every trip you travel on, with its plans, flights and stays, kept up to date. Trips that ended over a month ago are skipped.
-        </p>
-      </div>
+    <div>
+      <h3><CalendarPlus className="hx-ic hx-inl" weight="bold" style={{ color: 'var(--gold)' }} />Add all my trips to Google Calendar</h3>
+      <p className="hx-sub" style={{ fontSize: 16 }}>
+        Every trip you travel on, with its plans, flights and stays, kept up to date. Trips that ended over a month ago are skipped.
+      </p>
       {none ? (
-        <p className="text-xs" style={{ color: '#b5aea4' }}>
+        <p className="hx-banner hx-info" style={{ borderRadius: 14, marginTop: 12 }}>
           {problem || 'No Google account is linked yet. Link one in Hive under Settings, then come back here.'}
         </p>
       ) : (
         <>
-          <select value={pick} onChange={e => setPick(e.target.value)} disabled={!!cfg}
-            className="w-full rounded-xl px-3 py-2.5 text-sm"
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#d4cfc8' }}>
-            {accounts.map(a => (
-              <optgroup key={a.id} label={a.email}>
-                {a.calendars.map(c => <option key={c.id} value={`${a.id}|${c.id}`}>{c.name}{c.primary ? ' (main)' : ''}</option>)}
-              </optgroup>
-            ))}
-          </select>
-          <label className="flex items-center gap-2 text-xs" style={{ color: '#b5aea4' }}>
+          <div className="hx-fld">
+            <label htmlFor="cal-pick">Which calendar</label>
+            <select id="cal-pick" value={pick} onChange={e => setPick(e.target.value)} disabled={!!cfg}>
+              {accounts.map(a => (
+                <optgroup key={a.id} label={a.email}>
+                  {a.calendars.map(c => <option key={c.id} value={`${a.id}|${c.id}`}>{c.name}{c.primary ? ' (main)' : ''}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+          <label className="hx-ckRow">
             <input type="checkbox" checked={includeTripName} disabled={!!cfg} onChange={e => setIncludeTripName(e.target.checked)} />
             Add each trip’s name as an all-day banner
           </label>
-          {cfg ? (
-            <button onClick={turnOff} className="w-full py-2.5 rounded-xl text-sm"
-              style={{ background: 'rgba(255,255,255,0.05)', color: '#d4cfc8' }}>
-              Turn off automatic sync
-            </button>
-          ) : (
-            <button onClick={turnOn} disabled={busy || !pick}
-              className="w-full py-2.5 rounded-xl text-sm font-medium transition-all active:scale-95"
-              style={{ background: busy ? '#3d3830' : 'linear-gradient(135deg, #8aab8e 0%, #6c9070 100%)', color: busy ? '#5a5248' : '#0a0908' }}>
-              {busy ? 'Adding your trips…' : 'Turn on automatic sync'}
-            </button>
-          )}
+          <div style={{ marginTop: 10 }}>
+            {cfg ? (
+              <Button kind="sec" size="big" onClick={turnOff}>Turn off automatic sync</Button>
+            ) : (
+              <Button size="big" onClick={turnOn} disabled={busy || !pick}>{busy ? 'Adding your trips…' : 'Turn on automatic sync'}</Button>
+            )}
+          </div>
         </>
       )}
       {cfg && (() => {
         const st = autoSyncStatus()
         return st.problem
-          ? <p className="text-xs" style={{ color: '#c47c5a' }}>Last sync problem: {st.problem}</p>
-          : st.okAt ? <p className="text-xs" style={{ color: '#5a5248' }}>Last synced {new Date(st.okAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p> : null
+          ? <p className="hx-err" role="alert"><WarningCircle className="hx-ic hx-s" weight="bold" />Last sync problem: {st.problem}</p>
+          : st.okAt ? <p className="hx-why">Last synced {new Date(st.okAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p> : null
       })()}
-      {msg && <p className="text-xs" style={{ color: '#8aab8e' }}>{msg}</p>}
-      {!none && problem && <p className="text-xs" style={{ color: '#c47c5a' }}>{problem}</p>}
+      {msg && <p className="hx-okmsg" role="status">{msg}</p>}
+      {!none && problem && <p className="hx-err" role="alert"><WarningCircle className="hx-ic hx-s" weight="bold" />{problem}</p>}
     </div>
   )
 }

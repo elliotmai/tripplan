@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { WHATS_NEW } from '../config/whatsNew'
 import { useAuth } from '../contexts/useAuth'
+import Sheet from '../ui/Sheet'
+import { Button } from '../ui/Fields'
 
 const STORAGE_KEY = 'tripplan.whatsNewSeen'
 
@@ -96,48 +98,18 @@ export default function WhatsNew() {
   const stacked = entries.length > 1
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center px-6"
-      style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}
-      onClick={dismiss}>
-      <div className="w-full max-w-sm rounded-3xl slide-up overflow-hidden"
-        style={{ background: '#1c1916', border: '1px solid rgba(217,182,90,0.15)', maxHeight: '88vh', display: 'flex', flexDirection: 'column' }}
-        onClick={e => e.stopPropagation()}>
-
-        {/* Header */}
-        <div className="text-center px-6 pt-7 pb-4 flex-shrink-0">
-          <div className="text-4xl mb-1">✨</div>
-          <h2 className="font-display text-2xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>What’s New</h2>
-          {!stacked && latest.date && (
-            <p className="text-xs tracking-widest uppercase mt-1" style={{ color: '#5a5248' }}>{latest.date}</p>
-          )}
-        </div>
-
-        <div className="overflow-y-auto flex-1 px-6 space-y-4">
-          {entries.map(entry => (
-            <div key={entry.version} className="space-y-2">
-              {stacked && entry.date && (
-                <p className="text-xs tracking-widest uppercase" style={{ color: '#5a5248' }}>{entry.date}</p>
-              )}
-              <ul className="space-y-2">
-                {entry.items.map((item, i) => (
-                  <li key={i} className="rounded-xl px-4 py-3 text-sm leading-snug"
-                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(217,182,90,0.1)', color: '#d4cfc8' }}>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
+    <Sheet title="What’s new" subtitle={!stacked && latest.date ? latest.date : undefined} onClose={dismiss}>
+      {entries.map(entry => (
+        <div key={entry.version}>
+          {stacked && entry.date && <p className="hx-sh hx-sm" style={{ margin: '18px 0 0' }}>{entry.date}</p>}
+          {entry.items.map((item, i) => (
+            <div key={i} className="hx-newsItem"><span style={{ color: 'var(--ink)' }}>{item}</span></div>
           ))}
         </div>
-
-        <div className="px-6 pt-4 pb-6 flex-shrink-0">
-          <button onClick={dismiss}
-            className="w-full py-4 rounded-2xl font-medium tracking-wider transition-all active:scale-95"
-            style={{ background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
-            Got it
-          </button>
-        </div>
+      ))}
+      <div className="hx-acts">
+        <Button size="big" onClick={dismiss} data-focus>Got it</Button>
       </div>
-    </div>
+    </Sheet>
   )
 }

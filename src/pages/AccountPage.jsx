@@ -4,91 +4,24 @@ import { collection, query, where, getDocs, getDoc, doc } from '../lib/store'
 import { db } from '../lib/firebase'
 import { useAuth } from '../contexts/useAuth'
 import { format, parseISO } from 'date-fns'
-import {
-  User, MapPin, Plane, LogOut, Trash2,
-  Check, ChevronRight, Globe,
-  AlertTriangle, X,
-} from 'lucide-react'
-import BottomNav from '../components/BottomNav'
+import { SignOut, Trash, CaretRight, WarningCircle, Check } from '@phosphor-icons/react'
 import ConnectedApps from '../components/ConnectedApps'
 import AutoCalendarSync from '../components/AutoCalendarSync'
 import BringTripsOver from '../components/BringTripsOver'
+import Sheet from '../ui/Sheet'
+import { Button, TextField, Seg } from '../ui/Fields'
+import { personColor, initialOf } from '../ui/people'
 
-// ─── stat card ────────────────────────────────────────────────────────────────
-function StatCard({ icon, value, label, small }) {
+function Stat({ value, label }) {
   return (
-    <div className="flex flex-col items-center justify-center py-5 rounded-2xl gap-1"
-      style={{ background: 'rgba(217,182,90,0.07)', border: '1px solid rgba(217,182,90,0.12)' }}>
-      <span className="text-xl mb-1">{icon}</span>
-      <p className={small ? 'text-lg font-medium' : 'font-display text-3xl font-light'}
-        style={{ color: '#f2ede6', lineHeight: 1.1 }}>
-        {value}
-      </p>
-      <p className="text-xs tracking-wider uppercase" style={{ color: '#5a5248' }}>{label}</p>
+    <div className="hx-stat">
+      <b>{value}</b>
+      <span>{label}</span>
     </div>
   )
 }
 
-// ─── section wrapper ──────────────────────────────────────────────────────────
-function Section({ title, children }) {
-  return (
-    <div className="glass rounded-2xl overflow-hidden">
-      {title && (
-        <p className="text-xs tracking-widest uppercase px-5 pt-5 pb-3" style={{ color: '#5a5248' }}>
-          {title}
-        </p>
-      )}
-      {children}
-    </div>
-  )
-}
-
-// ─── inline editable field ────────────────────────────────────────────────────
-function EditField({ label, value, placeholder, onChange, icon }) {
-  return (
-    <div className="flex items-center gap-3 px-5 py-4"
-      style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-      <div className="flex-shrink-0" style={{ color: '#5a5248' }}>{icon}</div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs" style={{ color: '#5a5248' }}>{label}</p>
-        <input
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          placeholder={placeholder}
-          className="w-full bg-transparent text-sm outline-none mt-0.5"
-          style={{ color: '#d4cfc8' }}
-        />
-      </div>
-    </div>
-  )
-}
-
-// ─── segmented preference toggle ──────────────────────────────────────────────
-function SegmentRow({ label, value, options, onChange }) {
-  return (
-    <div className="flex items-center justify-between gap-3 px-5 py-4"
-      style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-      <p className="text-sm" style={{ color: '#d4cfc8' }}>{label}</p>
-      <div className="flex rounded-xl p-0.5" style={{ background: 'rgba(255,255,255,0.04)' }}>
-        {options.map(opt => {
-          const active = opt.value === value
-          return (
-            <button key={opt.value} onClick={() => !active && onChange(opt.value)}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all active:scale-95"
-              style={{
-                background: active ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)' : 'transparent',
-                color: active ? '#0a0908' : '#8a7f70',
-              }}>
-              {opt.label}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-// ─── delete confirmation modal ────────────────────────────────────────────────
+// ─── delete confirmation sheet ────────────────────────────────────────────────
 function DeleteModal({ onConfirm, onClose, loading }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -104,70 +37,31 @@ function DeleteModal({ onConfirm, onClose, loading }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center"
-      style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-t-3xl p-6 pb-10 slide-up"
-        style={{ background: '#1c1916', border: '1px solid rgba(196,124,90,0.25)' }}>
-        <div className="flex items-start justify-between mb-5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: 'rgba(196,124,90,0.15)' }}>
-              <AlertTriangle size={18} style={{ color: '#c47c5a' }} />
-            </div>
-            <div>
-              <p className="font-medium text-sm" style={{ color: '#f2ede6' }}>Delete Account</p>
-              <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>This cannot be undone</p>
-            </div>
-          </div>
-          <button onClick={onClose} style={{ color: '#5a5248' }}><X size={16} /></button>
-        </div>
-
-        <p className="text-sm mb-5" style={{ color: '#b5aea4' }}>
+    <Sheet title="Delete account" subtitle="This cannot be undone" onClose={onClose}>
+      <p className="hx-banner hx-err2" style={{ borderRadius: 14, marginTop: 14, alignItems: 'flex-start' }}>
+        <WarningCircle className="hx-ic" weight="bold" style={{ flex: 'none', marginTop: 2 }} />
+        <span>
           Your account, profile, and travel details will be permanently deleted.
           Trips you own will remain but you'll be removed as a member.
-        </p>
-
-        {error && (
-          <div className="mb-4 px-4 py-3 rounded-xl text-xs"
-            style={{ background: 'rgba(196,124,90,0.15)', border: '1px solid rgba(196,124,90,0.3)', color: '#c47c5a' }}>
-            {error}
-          </div>
-        )}
-
-        <div className="mb-4">
-          <p className="text-xs tracking-widest uppercase mb-2" style={{ color: '#5a5248' }}>
-            Confirm with your password
-          </p>
-          <input
-            type="password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            placeholder="••••••••"
-            autoFocus
-            className="w-full px-4 py-3 rounded-xl text-sm outline-none"
-            style={{
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(196,124,90,0.3)',
-              color: '#d4cfc8',
-            }}
-            onKeyDown={e => e.key === 'Enter' && handleConfirm()}
-          />
+        </span>
+      </p>
+      <form onSubmit={e => { e.preventDefault(); handleConfirm() }}>
+        <TextField
+          label="Confirm with your password"
+          type="password"
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+          placeholder="••••••••"
+          autoComplete="current-password"
+          error={error}
+          data-focus
+        />
+        <div className="hx-acts">
+          <Button kind="sec" onClick={onClose} style={{ flex: '0 1 auto', minWidth: 110 }}>Cancel</Button>
+          <Button type="submit" disabled={loading || !password} className="hx-danger" style={{ flex: '1 1 200px' }}>{loading ? 'Deleting…' : 'Delete my account'}</Button>
         </div>
-
-        <div className="flex gap-3">
-          <button onClick={onClose}
-            className="flex-1 py-3 rounded-xl text-sm"
-            style={{ background: 'rgba(255,255,255,0.05)', color: '#5a5248' }}>
-            Cancel
-          </button>
-          <button onClick={handleConfirm} disabled={loading || !password}
-            className="flex-1 py-3 rounded-xl text-sm font-medium transition-all active:scale-95"
-            style={{ background: loading ? '#3d3830' : 'rgba(196,124,90,0.8)', color: '#fff' }}>
-            {loading ? 'Deleting…' : 'Delete my account'}
-          </button>
-        </div>
-      </div>
-    </div>
+      </form>
+    </Sheet>
   )
 }
 
@@ -184,6 +78,7 @@ export default function AccountPage() {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [stats, setStats] = useState(null)
   const [recentTrips, setRecentTrips] = useState([])
   const [showDelete, setShowDelete] = useState(false)
@@ -277,11 +172,11 @@ export default function AccountPage() {
   function handleChange(field, value) {
     setForm(p => ({ ...p, [field]: value }))
     setDirty(true)
-    setSaved(false)
+    setSaved(false); setSaveError('')
   }
 
   async function handleSave() {
-    setSaving(true)
+    setSaving(true); setSaveError('')
     try {
       await updateProfileData(form)
       setDirty(false)
@@ -289,6 +184,7 @@ export default function AccountPage() {
       setTimeout(() => setSaved(false), 2500)
     } catch (e) {
       console.error(e)
+      setSaveError('Could not save your profile. Try again.')
     } finally {
       setSaving(false)
     }
@@ -301,215 +197,135 @@ export default function AccountPage() {
     // Auth state change will redirect to login automatically
   }
 
-  const initials = form.full_name
-    ? form.full_name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
-    : user?.email?.[0]?.toUpperCase() || '?'
+  const name = form.full_name || 'Traveler'
+  const today = new Date().toISOString().slice(0, 10)
 
   return (
-    <div className="min-h-screen pb-safe" style={{ background: '#0a0908' }}>
-      {/* Header */}
-      <div className="px-6 pt-header pb-6"
-        style={{ background: 'linear-gradient(180deg, #12100e 0%, transparent 100%)' }}>
-        <p className="text-xs tracking-[0.2em] uppercase mb-1" style={{ color: '#5a5248' }}>Your</p>
-        <h1 className="font-display text-4xl font-light" style={{ color: '#f2ede6', fontStyle: 'italic' }}>
-          Account
-        </h1>
+    <div className="hx-pageW hx-acct">
+      <h1 className="hx-pageTitle">Account</h1>
+
+      <div className="hx-person" style={{ marginTop: 6 }}>
+        <span className="hx-pdot" style={{ background: personColor(user?.id), width: 64, height: 64, fontSize: 26 }} aria-hidden="true">{initialOf(name)}</span>
+        <div className="hx-grow">
+          <b style={{ fontSize: 22 }}>{name}</b>
+          <span>{user?.email}</span>
+          {user?.created_at?.seconds && (
+            <span style={{ color: 'var(--ink3)' }}>Member since {format(new Date(user.created_at.seconds * 1000), 'MMMM yyyy')}</span>
+          )}
+        </div>
       </div>
 
-      <div className="px-6 space-y-4 pb-6">
-
-        {/* Avatar + name hero */}
-        <div className="flex items-center gap-4 fade-in">
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-display text-2xl flex-shrink-0"
-            style={{ background: 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)', color: '#0a0908' }}>
-            {initials}
+      {stats ? (
+        <>
+          <div className="hx-statGrid">
+            <Stat value={stats.trips} label="Total trips" />
+            <Stat value={stats.upcoming} label="Upcoming" />
+            <Stat value={stats.partners} label="Travel partners" />
+            <Stat value={stats.topPartners.length > 0 ? stats.topPartners[0].full_name?.split(' ')[0] : '—'} label="Top partner" />
           </div>
-          <div>
-            <p className="font-display text-xl font-light" style={{ color: '#f2ede6' }}>
-              {form.full_name || 'Traveler'}
-            </p>
-            <p className="text-xs mt-0.5" style={{ color: '#5a5248' }}>{user?.email}</p>
-            {user?.created_at?.seconds && (
-              <p className="text-xs mt-0.5" style={{ color: '#3d3830' }}>
-                Member since {format(new Date(user.created_at.seconds * 1000), 'MMMM yyyy')}
-              </p>
-            )}
-          </div>
-        </div>
 
-        {/* Stats grid */}
-        {stats && (
-          <div className="space-y-3 fade-in">
-            <div className="grid grid-cols-2 gap-3">
-              <StatCard icon="✈️" value={stats.trips} label="Total trips" />
-              <StatCard icon="🗓️" value={stats.upcoming} label="Upcoming" />
-              <StatCard icon="🤝" value={stats.partners} label="Travel partners" />
-              <StatCard icon="🌍" value={stats.topPartners.length > 0 ? stats.topPartners[0].full_name?.split(' ')[0] : '—'} label="Top partner" small />
-            </div>
-
-            {/* Top 3 partners */}
-            {stats.topPartners.length > 0 && (
-              <Section title="Top Travel Partners">
-                {stats.topPartners.map((partner, i) => (
-                  <div key={partner.id}
-                    className="flex items-center gap-3 px-5 py-3.5"
-                    style={{ borderBottom: i < stats.topPartners.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
-                    {/* Rank */}
-                    <span className="font-display text-lg font-light flex-shrink-0 w-5 text-center"
-                      style={{ color: i === 0 ? '#D9B65A' : i === 1 ? '#b5aea4' : '#5a5248' }}>
-                      {i + 1}
-                    </span>
-                    {/* Avatar */}
-                    <div className="w-9 h-9 rounded-full flex items-center justify-center font-display text-sm flex-shrink-0"
-                      style={{ background: i === 0 ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)' : 'rgba(255,255,255,0.07)', color: i === 0 ? '#0a0908' : '#b5aea4' }}>
-                      {partner.full_name?.[0]?.toUpperCase() || '?'}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm truncate" style={{ color: '#d4cfc8' }}>{partner.full_name}</p>
-                      <p className="text-xs" style={{ color: '#5a5248' }}>
-                        {partner.sharedTrips} trip{partner.sharedTrips !== 1 ? 's' : ''} together
-                      </p>
-                    </div>
-                    {i === 0 && (
-                      <span className="text-base flex-shrink-0">🏆</span>
-                    )}
+          <h2 className="hx-sh">Top travel partners</h2>
+          {stats.topPartners.length > 0 ? (
+            <div className="hx-card">
+              {stats.topPartners.map((partner, i) => (
+                <div key={partner.id} className="hx-person" style={{ minHeight: 60 }}>
+                  <span className="hx-pdot" style={{ background: personColor(partner.id) }} aria-hidden="true">{initialOf(partner.full_name)}</span>
+                  <div className="hx-grow">
+                    <b>{partner.full_name}</b>
+                    <span>{partner.sharedTrips} trip{partner.sharedTrips !== 1 ? 's' : ''} together</span>
                   </div>
-                ))}
-              </Section>
-            )}
-          </div>
-        )}
+                  {i === 0 && <span className="hx-chip">Top</span>}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="hx-sub">Take a trip together to see them here.</p>
+          )}
+        </>
+      ) : (
+        <div className="hx-statGrid" aria-busy="true">
+          {[1, 2, 3, 4].map(i => <div key={i} className="hx-skel" style={{ height: 82 }} />)}
+        </div>
+      )}
 
-        {/* Recent trips */}
-        {recentTrips.length > 0 && (
-          <Section title="Recent Trips">
-            {recentTrips.map((trip, i) => {
-              const today = new Date().toISOString().slice(0, 10)
+      {recentTrips.length > 0 && (
+        <>
+          <h2 className="hx-sh">Recent trips</h2>
+          <div className="hx-card" style={{ paddingTop: 6, paddingBottom: 6 }}>
+            {recentTrips.map(trip => {
               const isPast = trip.end_date && trip.end_date < today
               const isActive = trip.start_date <= today && trip.end_date >= today
               return (
-                <button key={trip.id}
-                  onClick={() => navigate(`/trips/${trip.id}`)}
-                  className="w-full flex items-center gap-3 px-5 py-3.5 text-left transition-all active:opacity-70"
-                  style={{ borderBottom: i < recentTrips.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
-                  <span className="text-xl flex-shrink-0">{trip.cover_emoji || '✈️'}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm truncate" style={{ color: isPast ? '#5a5248' : '#d4cfc8' }}>
-                      {trip.name}
-                    </p>
-                    <p className="text-xs" style={{ color: '#3d3830' }}>
-                      {trip.destination}
-                      {trip.start_date && ` · ${format(parseISO(trip.start_date), 'MMM d')}`}
-                    </p>
-                  </div>
-                  {isActive && (
-                    <span className="text-xs px-2 py-0.5 rounded-full flex-shrink-0"
-                      style={{ background: 'rgba(138,171,142,0.2)', color: '#8aab8e' }}>
-                      Now
-                    </span>
-                  )}
-                  <ChevronRight size={14} style={{ color: '#3d3830', flexShrink: 0 }} />
+                <button key={trip.id} type="button" className="hx-menuItem" onClick={() => navigate(`/trips/${trip.id}`)}>
+                  <span style={{ fontSize: 26 }} aria-hidden="true">{trip.cover_emoji || '✈️'}</span>
+                  <span style={{ minWidth: 0 }}>
+                    <b style={{ color: isPast ? 'var(--ink2)' : 'var(--ink)' }}>{trip.name}</b>
+                    <span>{trip.destination}{trip.start_date && ` · ${format(parseISO(trip.start_date), 'MMM d')}`}</span>
+                  </span>
+                  {isActive && <span className="hx-chip" style={{ marginLeft: 'auto' }}>Now</span>}
+                  <CaretRight className="hx-ic hx-s hx-go" weight="bold" style={isActive ? { marginLeft: 0 } : undefined} />
                 </button>
               )
             })}
-          </Section>
-        )}
-
-        {/* Profile editor */}
-        <Section title="Profile">
-          <EditField
-            label="Full Name"
-            value={form.full_name}
-            placeholder="Your name"
-            onChange={v => handleChange('full_name', v)}
-            icon={<User size={14} />}
-          />
-          <EditField
-            label="Home City"
-            value={form.home_city}
-            placeholder="e.g. London, New York"
-            onChange={v => handleChange('home_city', v)}
-            icon={<Globe size={14} />}
-          />
-          <EditField
-            label="Home Airport (IATA code)"
-            value={form.home_airport}
-            placeholder="e.g. LHR, JFK, LAX"
-            onChange={v => handleChange('home_airport', v.toUpperCase().slice(0, 4))}
-            icon={<Plane size={14} />}
-          />
-
-          {/* Save button */}
-          <div className="px-5 py-4">
-            <button
-              onClick={handleSave}
-              disabled={!dirty || saving}
-              className="w-full py-3 rounded-xl text-sm font-medium transition-all active:scale-95 flex items-center justify-center gap-2"
-              style={{
-                background: saved
-                  ? 'rgba(138,171,142,0.2)'
-                  : dirty
-                    ? 'linear-gradient(135deg, #D9B65A 0%, #A47C2B 100%)'
-                    : 'rgba(255,255,255,0.04)',
-                color: saved ? '#8aab8e' : dirty ? '#0a0908' : '#3d3830',
-                cursor: dirty ? 'pointer' : 'default',
-              }}>
-              {saving ? 'Saving…' : saved ? <><Check size={14} /> Saved</> : 'Save Changes'}
-            </button>
           </div>
-        </Section>
+        </>
+      )}
 
-        {/* Display preferences */}
-        <Section title="Preferences">
-          <SegmentRow
-            label="Temperature"
-            value={user?.temp_unit || 'C'}
+      <h2 className="hx-sh">Profile</h2>
+      <form className="hx-card" onSubmit={e => { e.preventDefault(); if (dirty && !saving) handleSave() }}>
+        <TextField label="Full name" value={form.full_name} placeholder="Your name" autoComplete="name"
+          onChange={e => handleChange('full_name', e.target.value)} />
+        <TextField label="Home city" value={form.home_city} placeholder="e.g. London, New York" autoComplete="address-level2"
+          onChange={e => handleChange('home_city', e.target.value)} />
+        <TextField label="Home airport (IATA code)" value={form.home_airport} placeholder="e.g. LHR, JFK, LAX" autoCapitalize="characters"
+          onChange={e => handleChange('home_airport', e.target.value.toUpperCase().slice(0, 4))} />
+        {saveError && <p className="hx-err" role="alert"><WarningCircle className="hx-ic hx-s" weight="bold" />{saveError}</p>}
+        <div style={{ marginTop: 18 }}>
+          <Button type="submit" size="big" disabled={!dirty || saving}
+            kind={dirty || saving ? 'pri' : 'sec'}
+            icon={saved ? <Check className="hx-ic" weight="bold" /> : undefined}>
+            {saving ? 'Saving…' : saved ? 'Saved' : 'Save changes'}
+          </Button>
+        </div>
+      </form>
+
+      <h2 className="hx-sh">Preferences</h2>
+      <div className="hx-card">
+        <div className="hx-prefRow">
+          <span>Temperature</span>
+          <Seg label="Temperature" value={user?.temp_unit || 'C'}
             options={[{ value: 'C', label: '°C' }, { value: 'F', label: '°F' }]}
-            onChange={v => updatePreferences({ temp_unit: v })}
-          />
-          <SegmentRow
-            label="Time format"
-            value={user?.time_format || '12'}
+            onChange={v => updatePreferences({ temp_unit: v })} />
+        </div>
+        <div className="hx-prefRow">
+          <span>Time format</span>
+          <Seg label="Time format" value={user?.time_format || '12'}
             options={[{ value: '12', label: '12-hour' }, { value: '24', label: '24-hour' }]}
-            onChange={v => updatePreferences({ time_format: v })}
-          />
-        </Section>
-
-        <Section title="Calendar">
-          <AutoCalendarSync />
-        </Section>
-
-        {/* Account actions */}
-        <Section title="Connected Apps">
-          <ConnectedApps userId={user?.id} />
-        </Section>
-
-        <Section title="Account">
-          <BringTripsOver />
-
-          <button
-            onClick={signOut}
-            className="w-full flex items-center gap-3 px-5 py-4 text-left transition-all active:opacity-70"
-            style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-            <LogOut size={16} style={{ color: '#5a5248', flexShrink: 0 }} />
-            <span className="text-sm" style={{ color: '#d4cfc8' }}>Sign Out</span>
-          </button>
-
-          <button
-            onClick={() => setShowDelete(true)}
-            className="w-full flex items-center gap-3 px-5 py-4 text-left transition-all active:opacity-70">
-            <Trash2 size={16} style={{ color: '#c47c5a', flexShrink: 0 }} />
-            <span className="text-sm" style={{ color: '#c47c5a' }}>Delete Account</span>
-          </button>
-        </Section>
-
-        {/* App version */}
-        <p className="text-center text-xs pb-2" style={{ color: '#2a2621' }}>
-          wander · v1.0
-        </p>
+            onChange={v => updatePreferences({ time_format: v })} />
+        </div>
+        <p className="hx-why">Changes save as soon as you tap.</p>
       </div>
 
-      <BottomNav active="account" />
+      <h2 className="hx-sh">Calendar</h2>
+      <div className="hx-card"><AutoCalendarSync /></div>
+
+      <h2 className="hx-sh">Connected apps</h2>
+      <div className="hx-card"><ConnectedApps userId={user?.id} /></div>
+
+      <h2 className="hx-sh">Account</h2>
+      <div className="hx-card" style={{ paddingTop: 6, paddingBottom: 6 }}>
+        <BringTripsOver />
+        <button type="button" className="hx-menuItem" onClick={signOut}>
+          <SignOut className="hx-ic" weight="bold" />
+          <span><b>Sign out</b></span>
+        </button>
+        <button type="button" className="hx-menuItem" onClick={() => setShowDelete(true)}>
+          <Trash className="hx-ic" weight="bold" style={{ color: 'var(--ember)' }} />
+          <span><b style={{ color: 'var(--ember)' }}>Delete account</b></span>
+        </button>
+      </div>
+
+      <p className="hx-sub" style={{ textAlign: 'center', marginTop: 24, fontSize: 14, color: 'var(--ink3)' }}>Wander · v1.0</p>
 
       {showDelete && (
         <DeleteModal

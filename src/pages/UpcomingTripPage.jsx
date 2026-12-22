@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { collection, query, where, getDocs, doc, getDoc } from '../lib/store'
 import { db } from '../lib/firebase'
 import { useAuth } from '../contexts/useAuth'
+import { MagnifyingGlass, WarningCircle } from '@phosphor-icons/react'
 
 /**
  * DROP-IN FOR THE WANDER (tripplan) PROJECT — copy to src/pages/.
@@ -81,25 +82,14 @@ export default function UpcomingTripPage() {
   }[status]
 
   return (
-    <div style={{
-      minHeight: '100vh', display: 'flex', flexDirection: 'column',
-      alignItems: 'center', justifyContent: 'center', gap: '1.25rem',
-      background: '#0a0908', padding: '2rem', textAlign: 'center',
-    }}>
-      <div style={{ color: '#D9B65A', fontFamily: 'Cormorant Garamond, serif', fontSize: '2.25rem', fontStyle: 'italic', fontWeight: 300 }}>
-        wander
-      </div>
-      <p style={{ color: '#a89a86', fontFamily: 'system-ui, sans-serif', fontSize: '.95rem' }}>{message}</p>
+    <div className="hx-empty" role="status" aria-live="polite">
+      {status === 'resolving'
+        ? <MagnifyingGlass className="hx-fmBig" weight="duotone" />
+        : <WarningCircle className="hx-fmBig" weight="duotone" />}
+      <h2>{status === 'resolving' ? 'One moment' : 'Nothing to open'}</h2>
+      <p>{message}</p>
       {status !== 'resolving' && (
-        <button
-          onClick={() => navigate('/')}
-          style={{
-            border: '1px solid rgba(217,182,90,.4)', color: '#D9B65A', background: 'transparent',
-            borderRadius: '999px', padding: '.6rem 1.4rem', fontSize: '.85rem', cursor: 'pointer',
-          }}
-        >
-          Go to your trips
-        </button>
+        <button type="button" className="hx-btn hx-pri" onClick={() => navigate('/')}>Go to your trips</button>
       )}
     </div>
   )

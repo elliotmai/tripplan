@@ -81,7 +81,7 @@ export default function ConnectedApps({ userId }) {
 
   return (
     <div>
-      <p className="hx-sub" style={{ fontSize: 16 }}>
+      <p className="hx-sub">
         Give another app read-only access to your trips: its dates, and the flights on it.
         Nothing can be changed with a token, and you can disconnect at any time.
       </p>
@@ -117,7 +117,7 @@ export default function ConnectedApps({ userId }) {
         {loading ? (
           <div className="hx-skel" style={{ height: 56 }} />
         ) : tokens.length === 0 ? (
-          <p className="hx-sub" style={{ fontSize: 16 }}>Nothing connected yet.</p>
+          <p className="hx-sub">Nothing connected yet.</p>
         ) : (
           <ul className="hx-friendList">
             {tokens.map(token => (

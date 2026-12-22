@@ -234,7 +234,7 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
       <span className="hx-go"><CaretRight className="hx-ic" weight="bold" /></span>
     </button>
   ) : (
-    <div className="hx-nextDone"><b style={{ fontSize: 19, color: 'var(--ink)' }}>Nothing coming up</b><br />
+    <div className="hx-nextDone"><b style={{ fontSize: 'var(--t-lg)', color: 'var(--ink)' }}>Nothing coming up</b><br />
       {observer ? 'Nothing is visible to you right now.' : 'Everything planned for you is done. Add something new below.'}
     </div>
   )

@@ -96,7 +96,7 @@ export default function ChatSheet({ onClose, onChanged, context }) {
               </div>
             )}
             <div style={{
-              padding: '10px 14px', borderRadius: 16, maxWidth: '88%', whiteSpace: 'pre-wrap', fontSize: 17,
+              padding: '10px 14px', borderRadius: 16, maxWidth: '88%', whiteSpace: 'pre-wrap', fontSize: 'var(--t-md)',
               background: m.role === 'user' ? 'var(--foil)' : 'var(--surf2)', color: m.role === 'user' ? 'var(--dk)' : 'var(--ink)', fontWeight: m.role === 'user' ? 600 : 400,
             }}>
               {m.shown || m.text}
@@ -157,7 +157,7 @@ export default function ChatSheet({ onClose, onChanged, context }) {
             onChange={e => setInput(e.target.value)}
             onPaste={e => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f) } }}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
-            style={{ maxHeight: 120, minHeight: 52, resize: 'none' }} />
+            style={{ maxHeight: 120, minHeight: 'var(--ctl-lg)', resize: 'none' }} />
           </div>
           <button type="button" className="hx-btn hx-pri hx-icon" onClick={() => send()} disabled={busy || !input.trim()} aria-label="Send"
             title={!input.trim() ? 'Type something to send' : undefined}>

@@ -29,7 +29,7 @@ export default function EmojiPicker({ value, onChange }) {
       <div className="hx-chips" style={{ gap: 6 }}>
         {EMOJI_CATEGORIES[cat].emojis.map(em => (
           <button type="button" key={em} aria-pressed={value === em} aria-label={`Use ${em}`} onClick={() => onChange(em)}
-            style={{ minWidth: 48, padding: 0, justifyContent: 'center', fontSize: 24 }}>{em}</button>
+            style={{ minWidth: 48, padding: 0, justifyContent: 'center', fontSize: 20 }}>{em}</button>
         ))}
       </div>
       <input value={custom} onChange={e => handleCustom(e.target.value)} placeholder="Or paste any emoji" aria-label="Custom emoji" style={{ marginTop: 10 }} />

@@ -195,7 +195,7 @@ export function ExportSheet({ scope, trip, events, members, legs, accoms, onClos
             {hasOpen && <Box on={people.has('__unassigned__')} onClick={() => flip(people, setPeople, '__unassigned__')} count={inScope.filter(e => asg(e).length === 0).length}>Nobody yet</Box>}
             {usedPeople.map(id => (
               <Box key={id} on={people.has(id)} onClick={() => flip(people, setPeople, id)} count={inScope.filter(e => asg(e).includes(id)).length}>
-                <span className="hx-pdot" style={{ background: personColor(id), width: 26, height: 26, fontSize: 13, marginRight: 8, verticalAlign: 'middle' }}>{initialOf(nameOf(id))}</span>{nameOf(id)}
+                <span className="hx-pdot" style={{ background: personColor(id), width: 24, height: 24, fontSize: 'var(--t-xs)', marginRight: 8, verticalAlign: 'middle' }}>{initialOf(nameOf(id))}</span>{nameOf(id)}
               </Box>
             ))}
           </div>

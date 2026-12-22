@@ -37,7 +37,11 @@ export default function Dial({ items, next, free, meId, observer, isToday, hour1
       const ctx = c.getContext('2d')
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, W, W)
-      const cx = W / 2, R = W * 0.405, th = W * 0.115, rm = R - th / 2
+      ctx.font = `600 ${Math.max(12, W * 0.037)}px "Hanken Grotesk Variable","Hanken Grotesk",sans-serif`
+      const lab = hour12 ? [[12, '12 pm'], [18, '6 pm'], [0, '12 am'], [6, '6 am']] : [[12, '12:00'], [18, '18:00'], [0, '00:00'], [6, '06:00']]
+      // The side labels sit outside the ring, so the ring gives way when the dial is small.
+      const sideW = Math.max(ctx.measureText(lab[1][1]).width, ctx.measureText(lab[3][1]).width)
+      const cx = W / 2, R = Math.min(W * 0.405, W / 2 - sideW - 7), th = W * 0.115, rm = R - th / 2
       const pulse = reduced ? 1 : 0.5 + 0.5 * Math.sin(ts / 380)
       const hits = []
 
@@ -46,10 +50,8 @@ export default function Dial({ items, next, free, meId, observer, isToday, hour1
       ctx.beginPath(); ctx.arc(cx, cx, rm, 0, TAU); ctx.stroke()
 
       ctx.fillStyle = '#B9AE95'
-      ctx.font = `600 ${Math.max(12, W * 0.037)}px "Hanken Grotesk Variable","Hanken Grotesk",sans-serif`
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-      const lab = hour12 ? [[12, '12 pm'], [18, '6 pm'], [0, '12 am'], [6, '6 am']] : [[12, '12:00'], [18, '18:00'], [0, '00:00'], [6, '06:00']]
-      lab.forEach(([h, l]) => { const a = ang(h), r = R + W * 0.055; ctx.fillText(l, cx + Math.cos(a) * r, cx + Math.sin(a) * r) })
+      lab.forEach(([h, l]) => { const a = ang(h), r = R + (h % 12 ? sideW / 2 + 5 : W * 0.055); ctx.fillText(l, cx + Math.cos(a) * r, cx + Math.sin(a) * r) })
 
       const grad = ctx.createLinearGradient(0, 0, W, W)
       grad.addColorStop(0, '#F6E8BC'); grad.addColorStop(0.4, '#D9B65A'); grad.addColorStop(0.7, '#A47C2B'); grad.addColorStop(1, '#E9D08A')

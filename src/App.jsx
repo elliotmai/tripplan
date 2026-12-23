@@ -13,6 +13,7 @@ import WhatsNew from './components/WhatsNew'
 import WelcomeTour from './components/WelcomeTour'
 import AppShell from './components/shell/AppShell'
 import { ToastProvider } from './ui/Toast'
+import { SlowLoad } from './ui/SlowLoad'
 
 function AppRoutes() {
   const { user, loading } = useAuth()
@@ -21,6 +22,7 @@ function AppRoutes() {
     <div className="hx-loading" role="status" aria-live="polite">
       <div className="hx-brandBig">Wander</div>
       <p>Getting your trips ready…</p>
+      <SlowLoad />
     </div>
   )
 

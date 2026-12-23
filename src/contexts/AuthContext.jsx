@@ -6,6 +6,7 @@ import {
 } from '../lib/store'
 import { db } from '../lib/firebase'
 import { HIVE_ORIGIN, supabase } from '../lib/supabase'
+import { watchSignIn } from '../lib/watchSignIn'
 import { AuthContext } from './useAuth'
 
 /*
@@ -66,7 +67,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let lastId = 'unset'
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    return watchSignIn(supabase.auth, (_event, session) => {
       const u = session?.user ?? null
       if ((u?.id ?? null) === lastId) {
         if (_event === 'USER_UPDATED') setUser(u)
@@ -86,7 +87,6 @@ export function AuthProvider({ children }) {
           .finally(() => setLoading(false))
       }, 0)
     })
-    return () => data.subscription.unsubscribe()
   }, [])
 
   async function signUp(email, password, name) {

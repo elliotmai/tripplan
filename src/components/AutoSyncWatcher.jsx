@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useAuth } from '../contexts/useAuth'
 import { onSnapshot, collection } from '../lib/store'
 import { db } from '../lib/firebase'
-import { getAutoSync, autoSyncAllTrips, loadMyTrips } from '../lib/googleSync'
+import { getAutoSync, hasAnyLink, autoSyncAllTrips, loadMyTrips } from '../lib/googleSync'
 
 // Keeps the calendar live while Wander is open: any change to a trip, plan,
 // flight or stay (yours or a trip-mate's, arriving by realtime) re-syncs after
@@ -18,7 +18,7 @@ export default function AutoSyncWatcher() {
     if (!userId) return
     let timer = null, running = false, again = false, alive = true
     const run = async () => {
-      if (!getAutoSync()) return
+      if (!getAutoSync() && !hasAnyLink()) return
       if (running) { again = true; return }
       running = true
       try { await autoSyncAllTrips({ trips: await loadMyTrips(userId), userId, force: true }) } catch { /* retried on the next change */ }

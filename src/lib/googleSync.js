@@ -146,9 +146,13 @@ export function buildGoogleEvents({ trip, events, legs, accoms, includeTripName 
 }
 
 /** Pushes the trip to the chosen calendar. Returns { added, updated, removed }. */
-export async function syncTripToGoogle({ trip, legs, accoms, link }) {
-  const snap = await getDocs(query(collection(db, 'itinerary_events'), where('trip_id', '==', trip.id)))
-  const events = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+async function loadEvents(tripId) {
+  const snap = await getDocs(query(collection(db, 'itinerary_events'), where('trip_id', '==', tripId)))
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+export async function syncTripToGoogle({ trip, legs, accoms, link, allEvents }) {
+  const events = (allEvents || await loadEvents(trip.id))
     .filter(e => link.includeTransport !== false || e.type !== 'transport')
   const body = buildGoogleEvents({ trip, events, legs, accoms, includeTripName: link.includeTripName !== false })
   return hive('/api/calendar/sync', {
@@ -176,14 +180,16 @@ export async function resyncIfLinked({ trip, legs, accoms, userId }) {
   const mine = (x) => ids == null || (x.traveler_ids || []).some(i => ids.includes(i))
   const myLegs = legs.filter(mine), myAccoms = accoms.filter(mine)
   // Same trip, same calendar, nothing changed in the last hour: nothing to send.
-  const stamp = JSON.stringify([link.accountId, link.calendarId, link.includeTripName, trip, myLegs, myAccoms])
+  // Plans are part of the fingerprint, so adding, editing or deleting one always reaches the calendar.
+  const allEvents = await loadEvents(trip.id)
+  const stamp = JSON.stringify([link.accountId, link.calendarId, link.includeTripName, trip, myLegs, myAccoms, allEvents])
   const fp = hashOf(stamp)
   if (link.fp === fp && Date.now() - (link.at || 0) < FRESH_MS) return null
   // One run per trip at a time (opening a trip while the list syncs must not double up).
   if (running.has(trip.id)) return running.get(trip.id)
   const job = (async () => {
     try {
-      const res = await syncTripToGoogle({ trip, legs: myLegs, accoms: myAccoms, link })
+      const res = await syncTripToGoogle({ trip, legs: myLegs, accoms: myAccoms, link, allEvents })
       setSyncLink(trip.id, { ...link, fp, at: Date.now() })
       try { localStorage.removeItem(AUTO_ERR); localStorage.setItem(AUTO_OK, String(Date.now())) } catch { /* ignore */ }
       return res
@@ -220,14 +226,16 @@ export async function clearTripFromGoogle({ trip, link }) {
  */
 export async function autoSyncAllTrips({ trips, userId, force = false }) {
   const cfg = getAutoSync()
-  if (!cfg || !userId) return null
+  if (!userId || (!cfg && !hasAnyLink())) return null
   const last = Number(localStorage.getItem(AUTO_RAN) || 0)
   if (!force && Date.now() - last < AUTO_EVERY_MS) return null
   localStorage.setItem(AUTO_RAN, String(Date.now()))
 
   const cutoff = new Date(Date.now() - KEEP_PAST_DAYS * 864e5).toISOString().slice(0, 10)
-  const mine = trips.filter(t => !t.observing && t.start_date && t.end_date && t.end_date >= cutoff && !isSyncOff(t.id))
+  const mine = trips.filter(t => !t.observing && !isSyncOff(t.id)
+    && (getSyncLink(t.id) || (cfg && t.start_date && t.end_date && t.end_date >= cutoff)))
   const total = { trips: 0, added: 0, updated: 0, removed: 0, failed: 0 }
+  await removeGoneTrips(trips)
   for (const trip of mine) {
     try {
       const [memSnap, detailSnap, legsSnap, accomsSnap] = await Promise.all([
@@ -262,4 +270,22 @@ export async function loadMyTrips(userId) {
   const mem = await getDocs(query(collection(db, 'trip_members'), where('user_id', '==', userId)))
   const snaps = await Promise.all(mem.docs.map(d => getDoc(doc(db, 'trips', d.data().trip_id))))
   return snaps.filter(s => s.exists()).map(s => ({ id: s.id, ...s.data() }))
+}
+
+const LINK_PREFIX = 'wander.googleSync.'
+const linkedIds = () => Object.keys(localStorage).filter(k => k.startsWith(LINK_PREFIX)).map(k => k.slice(LINK_PREFIX.length))
+/** True when this device has any trip on a calendar (so changes need watching even with automatic mode off). */
+export function hasAnyLink() { return linkedIds().some(id => getSyncLink(id)) }
+
+/** A trip that was deleted (or that you left) comes off the calendar too. */
+async function removeGoneTrips(trips) {
+  const here = new Set(trips.map(t => t.id))
+  for (const id of linkedIds()) {
+    if (here.has(id)) continue
+    const link = getSyncLink(id)
+    try {
+      if (link) await clearTripFromGoogle({ trip: { id }, link })
+      setSyncLink(id, null)
+    } catch (e) { console.warn('[wander google sync]', e.message) }
+  }
 }

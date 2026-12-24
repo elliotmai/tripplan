@@ -5,6 +5,7 @@ import AutoSyncWatcher from './components/AutoSyncWatcher'
 import AuthPage from './pages/AuthPage'
 import TripsPage from './pages/TripsPage'
 import TripDetailPage from './pages/TripDetailPage'
+import JoinPage from './pages/JoinPage'
 import AccountPage from './pages/AccountPage'
 import FriendsPage from './pages/FriendsPage'
 import FlightsPage from './pages/FlightsPage'
@@ -43,6 +44,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<TripsPage />} />
       <Route path="/trips/upcoming" element={<UpcomingTripPage />} />
+      <Route path="/join/:token" element={<JoinPage />} />
       <Route path="/trips/:id" element={<TripDetailPage />} />
       <Route path="/flights" element={<FlightsPage />} />
       <Route path="/friends" element={<FriendsPage />} />

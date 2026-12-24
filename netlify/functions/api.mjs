@@ -6,6 +6,7 @@
  *   GET /api/trackFlight?flight=…             live position (needs FR24_API_KEY)
  *   GET /api/nextSharedTrip?members=a,b       for Our Den
  *   GET /api/appTrips, /api/appTripTravel     for connected apps and Hive
+ *   /api/joinLinkCreate, joinPreview, joinTrip  trip join links (netlify/lib/joinLinks.cjs)
  */
 import { createRequire } from 'node:module'
 
@@ -18,8 +19,10 @@ export default async (request, context) => {
   const handler = handlers[context.params?.fn]
   if (typeof handler !== 'function') return new Response('Not found', { status: 404 })
   const url = new URL(request.url)
+  const body = request.method === 'POST' ? await request.json().catch(() => ({})) : undefined
   const req = {
     method: request.method,
+    body,
     query: Object.fromEntries(url.searchParams),
     get: (name) => request.headers.get(name),
     headers: Object.fromEntries(request.headers),

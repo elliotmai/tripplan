@@ -12,6 +12,14 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.24',
+    date: 'December 2026',
+    items: [
+      '🔗 Send a link to your trip: anyone signed in who opens it can join as a traveler (People tab, Share join link).',
+      '🔔 Get trip pings on your phone without opening Hive: Account has a new Phone notifications card.',
+    ],
+  },
+  {
     version: '2026.12.23',
     date: 'December 2026',
     items: [

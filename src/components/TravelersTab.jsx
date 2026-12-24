@@ -7,11 +7,12 @@ import { db } from '../lib/firebase'
 import { normalizeLegs, normalizeAccommodations, legsForMember, accomsForMember } from '../lib/travel'
 import { listFriendships, fetchProfiles, ensureTripFriendship, otherUid, FRIENDSHIP_STATUS } from '../lib/friends'
 import {
-  DotsThree, UserPlus, Plus, Eye, UserMinus, Sparkle, Check, WarningCircle,
+  DotsThree, UserPlus, LinkSimple, ShareNetwork, Plus, Eye, UserMinus, Sparkle, Check, WarningCircle,
 } from '@phosphor-icons/react'
 import Sheet from '../ui/Sheet'
 import { PersonDot } from '../ui/Fields'
 import { useToast } from '../ui/useToast'
+import { getJoinLink, linkUrl } from '../lib/joinLinks'
 import ObserversSection from './ObserversSection'
 
 // People tab: who is on the trip, who can change it, and who is just following along.
@@ -56,6 +57,22 @@ export default function TravelersTab({
   async function addProfileToTrip(profile) {
     await addDoc(collection(db, 'trip_members'), { trip_id: tripId, user_id: profile.id, role: 'member', created_at: serverTimestamp() })
     if (currentUser?.id) ensureTripFriendship(currentUser.id, profile.id, tripId).catch(() => {})
+  }
+
+  // The trip's join link: anyone signed in who opens it can join.
+  const [linkBusy, setLinkBusy] = useState(false)
+  async function shareLink(reset = false) {
+    setLinkBusy(true)
+    try {
+      const { token } = await getJoinLink(tripId, reset)
+      const url = linkUrl(token)
+      if (!reset && navigator.share) {
+        try { await navigator.share({ title: 'Join my trip on Wander', url }); return } catch (e) { if (e?.name === 'AbortError') return }
+      }
+      await navigator.clipboard.writeText(url)
+      toast(reset ? 'New link copied. The old one no longer works.' : 'Link copied.')
+    } catch (e) { toast(e.message || 'Could not make the link.') }
+    finally { setLinkBusy(false) }
   }
 
   async function inviteMember(e) {
@@ -163,6 +180,16 @@ export default function TravelersTab({
               </div>
             </div>
           </form>
+          <div style={{ marginTop: 14 }}>
+            <p className="hx-tiny" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><LinkSimple className="hx-ic hx-s" weight="bold" />Or send a link</p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+              <button type="button" className="hx-btn hx-pri" disabled={linkBusy} onClick={() => shareLink(false)}>
+                <ShareNetwork className="hx-ic" weight="bold" />Share join link
+              </button>
+              <button type="button" className="hx-btn hx-sec" disabled={linkBusy} onClick={() => shareLink(true)}>Make a new link</button>
+            </div>
+            <p className="hx-why">Anyone signed in who opens it joins as a traveler. It works for 30 days. A new link ends the old one.</p>
+          </div>
           {inviteMsg.text && (
             <p className={inviteMsg.ok ? 'hx-okmsg' : 'hx-err'} role="status" style={{ marginTop: 8 }}>
               {inviteMsg.ok ? <Check className="hx-ic hx-s" weight="bold" /> : <WarningCircle className="hx-ic hx-s" weight="bold" />}{inviteMsg.text}

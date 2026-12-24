@@ -12,6 +12,20 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.23',
+    date: 'December 2026',
+    items: [
+      '📅 Deleting or changing a plan in Wander now updates your Google Calendar right away, and deleting a whole trip (or leaving it) takes it off your calendar too.',
+    ],
+  },
+  {
+    version: '2026.12.23',
+    date: 'December 2026',
+    items: [
+      'If your sign-in has run out you now go straight to the sign-in page instead of an endless loading screen, and a slow connection gives you a Try again button.',
+    ],
+  },
+  {
     version: '2026.12.22.2',
     date: 'December 2026',
     items: [

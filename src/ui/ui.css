@@ -517,6 +517,7 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;width:100%}
 .hx-authSwap{text-align:center;color:var(--ink2);margin-top:18px}
 .hx-authSwap button{color:var(--gold-hi);font-weight:700;min-height:var(--ctl);padding:0 6px;text-decoration:underline;text-underline-offset:3px}
 .hx-loading{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:10px;background:var(--bg);color:var(--ink2)}
+.hx-slow{max-width:320px;padding:8px 18px 0;text-align:center}.hx-slow .hx-btn{margin-top:14px}
 .hx-loading .hx-brandBig{font-family:var(--display);font-size:var(--h-brand);font-weight:600;color:var(--gold-hi);line-height:1}
 .hx-tourStep{padding:6px 0 0}
 .hx-tourIco{width:54px;height:54px;color:var(--gold);margin:10px 0}

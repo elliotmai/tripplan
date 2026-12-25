@@ -260,9 +260,9 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
       {nextCard}
       {sortLine}
       <div className="hx-dayNav">
-        <button type="button" className="hx-nb" aria-label="Previous day" disabled={dayN <= 1} onClick={() => setSel(days[dayN - 2])}><CaretLeft className="hx-ic" weight="bold" /></button>
+        <button type="button" className="hx-nb" data-counter aria-label="Previous day" disabled={dayN <= 1} onClick={() => setSel(days[dayN - 2])}><CaretLeft className="hx-ic" weight="bold" /></button>
         <div className="hx-lbl"><b>{wdL(sel)}, {monS(sel)} {dnum(sel)}</b><span>Day {dayN} of {days.length}{sel === today ? ' · today' : ''}</span></div>
-        <button type="button" className="hx-nb" aria-label="Next day" disabled={dayN >= days.length} onClick={() => setSel(days[dayN])}><CaretRight className="hx-ic" weight="bold" /></button>
+        <button type="button" className="hx-nb" data-counter aria-label="Next day" disabled={dayN >= days.length} onClick={() => setSel(days[dayN])}><CaretRight className="hx-ic" weight="bold" /></button>
       </div>
       {sel !== today && days.includes(today) && <div style={{ textAlign: 'center' }}><button type="button" className="hx-todayBtn" onClick={() => setSel(today)}>Back to today</button></div>}
       {next && next.date !== sel && <div style={{ textAlign: 'center' }}><button type="button" className="hx-todayBtn" onClick={() => setSel(next.date)}>Show next on {wdS(next.date)}, {monS(next.date)} {dnum(next.date)}</button></div>}

@@ -22,7 +22,7 @@ const STEPS = [
   {
     Icon: CalendarDots,
     title: () => 'Build the itinerary',
-    body: 'The Plan tab shows your trip day by day, with the next thing highlighted. Tap the plus to add an event, a flight or a stay, and pick who is going.',
+    body: 'The Plan tab lists your whole trip, with the next thing highlighted. Tap a day on the date strip to jump to it. Tap the plus to add an event, a flight or a stay, and pick who is going.',
   },
   {
     Icon: Suitcase,

@@ -1,19 +1,21 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef, useLayoutEffect } from 'react'
 import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from '../../lib/store'
 import { db } from '../../lib/firebase'
-import { CaretLeft, CaretRight, MapPin, WarningCircle, Rows, CalendarDots, Export, Plus, CalendarCheck } from '@phosphor-icons/react'
+import { CaretRight, WarningCircle, Export, Plus, CalendarCheck } from '@phosphor-icons/react'
 import { logActivity, fieldDiff, fieldSummaryLines, undoActivity } from '../../lib/activity'
 import { fetchWeatherForTrip } from '../../lib/weather'
 import { formatTemp, isHour12 } from '../../lib/format'
 import {
-  buildItems, nextUp, sortOut, freeWindows, isMine, tripDays, isoDay, whenWords, wdL, wdS, monS, dnum,
+  buildItems, nextUp, sortOut, freeWindows, isMine, tripDays, isoDay, whenWords, wdL, monS, dnum,
   parseAssigned, hToHm,
 } from '../../lib/plan'
 import { useToast } from '../../ui/useToast'
-import { Seg } from '../../ui/Fields'
 import Dial from './Dial'
 import DayList from './DayList'
-import MonthView from './MonthView'
+import Sheet from '../../ui/Sheet'
+import DateNav, { TripCalendar } from './DateNav'
+import Agenda from './Agenda'
+import { dayMarks, foldDays } from '../../lib/tripDays'
 import WxIcon from './WxIcon'
 import EventForm, { ConfirmDelete } from './EventForm'
 import { LegSheet, StaySheet } from './TravelSheets'
@@ -62,7 +64,6 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
 
   const [events, setEvents] = useState(null)       // null while loading, 'error' on failure
   const [weather, setWeather] = useState([])
-  const [mode, setMode] = useState('list')
   const [picked, setSel] = useState(null)
   const [sheet, setSheet] = useState(null)        // { type, ... }
   const [busy, setBusy] = useState(false)
@@ -104,15 +105,96 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
   const sorts = useMemo(() => sortOut({ trip, items, accoms, meId, observer, now, today }), [trip, items, accoms, meId, observer, now, today])
   const mineFn = it => isMine(it, meId, observer)
 
-  // The day that matters: today during the trip, else the day of what is next. Until someone picks a day.
-  const defaultDay = useMemo(() => {
-    if (!days.length) return null
-    const during = today >= days[0] && today <= days[days.length - 1]
-    if (!during) return next && days.includes(next.date) ? next.date : days[0]
-    const todayLeft = items.some(i => i.date === today && i.k === 'ev' && i.s != null && mineFn(i) && i.endMs > now)
-    return todayLeft || !next || !days.includes(next.date) ? today : next.date
-  }, [trip.start_date, trip.end_date, items, next, today]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The list opens on today during the trip, and on day one otherwise.
+  const defaultDay = !days.length ? null : today > days[0] && today <= days[days.length - 1] ? today : days[0]
   const sel = picked && days.includes(picked) ? picked : defaultDay
+
+  // ── moving between days ───────────────────────────────────────────────────
+  const [calOpen, setCalOpen] = useState(false)
+  const [solo, setSolo] = useState(null)              // the day someone jumped to
+  const [pastOpen, setPastOpen] = useState(false)
+  const [openGaps, setOpenGaps] = useState(() => new Set())
+  const [go, setGo] = useState(null)                  // { d, n } a jump waiting for the list to render
+  const barRef = useRef(null), listRef = useRef(null)
+  const held = useRef(false)                          // true from a tap until the person scrolls by hand
+
+  const marks = useMemo(() => dayMarks(items, i => isMine(i, meId, observer)), [items, meId, observer])
+  const byDay = useMemo(() => items.reduce((m, i) => { (m[i.date] ||= []).push(i); return m }, {}), [items])
+  const during = days.length > 0 && today > days[0] && today <= days[days.length - 1]
+  const pastDays = during ? days.filter(d => d < today) : []
+  const shown = during && !pastOpen ? days.filter(d => d >= today) : days
+  const rows = foldDays(shown, new Set(Object.keys(byDay)), { solo, today, open: openGaps })
+
+  const wide = () => window.matchMedia('(min-width:1000px)').matches
+  // Where a day has to land to sit just under everything pinned to the top.
+  const line = () => {
+    const top = document.querySelector('.hx-top')?.offsetHeight || 0
+    return top + (wide() ? 0 : barRef.current?.offsetHeight || 0) + 8
+  }
+
+  function jump(d) {
+    held.current = true
+    setSel(d); setSolo(d); setCalOpen(false)
+    if (during && d < today) setPastOpen(true)
+    setGo(g => ({ d, n: (g?.n || 0) + 1 }))
+  }
+  useLayoutEffect(() => {
+    if (!go) return undefined
+    const el = listRef.current?.querySelector(`[data-day="${go.d}"]`)
+    if (!el) return undefined
+    const y = el.getBoundingClientRect().top + window.scrollY - line()
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(y - window.scrollY) > window.innerHeight * 2
+    window.scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' })
+    const t = setTimeout(() => setGo(g => (g ? { ...g, done: true } : g)), 1100)
+    return () => clearTimeout(t)
+  }, [go?.d, go?.n]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Reading down the list moves the strip along with you.
+  const firstShown = shown[0]
+  useEffect(() => {
+    const release = () => { held.current = false }
+    const keys = e => { if (['PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'ArrowUp', ' '].includes(e.key)) release() }
+    const scrollbar = e => { if (e.target === document.documentElement) release() }
+    let raf = 0
+    const sync = () => {
+      raf = 0
+      if (calOpen || held.current || !listRef.current || document.body.style.overflow === 'hidden') return
+      const at = line() + 24
+      let cur = null
+      for (const el of listRef.current.querySelectorAll('[data-day]')) { if (el.getBoundingClientRect().top <= at) cur = el.dataset.day; else break }
+      setSel(cur || firstShown)
+    }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(sync) }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('wheel', release, { passive: true })
+    window.addEventListener('touchmove', release, { passive: true })
+    window.addEventListener('keydown', keys)
+    window.addEventListener('mousedown', scrollbar)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll); window.removeEventListener('wheel', release)
+      window.removeEventListener('touchmove', release); window.removeEventListener('keydown', keys)
+      window.removeEventListener('mousedown', scrollbar)
+    }
+  }, [firstShown, calOpen, events === null]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The top bar's height changes with the notch and inside Hive, so measure it.
+  useEffect(() => {
+    const bar = document.querySelector('.hx-top')
+    if (!bar) return undefined
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--topH', `${bar.offsetHeight}px`))
+    ro.observe(bar)
+    return () => ro.disconnect()
+  }, [])
+
+  // Opening the earlier days keeps what you were looking at in place.
+  function togglePast() {
+    const h = document.documentElement.scrollHeight, y = window.scrollY
+    const opening = !pastOpen
+    setPastOpen(opening)
+    if (!opening) { setSolo(null); if (sel < today) setSel(today) }
+    requestAnimationFrame(() => { if (opening) window.scrollTo(0, y + document.documentElement.scrollHeight - h - 160) })
+  }
 
   // ── writes ────────────────────────────────────────────────────────────────
   async function saveEvent(data, existing) {
@@ -140,10 +222,9 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
         })
         toast('Event added')
       }
-      setSel(data.date)
-      setMode('list')
       setSheet(null)
       await load()
+      jump(data.date)
     } catch (e) {
       console.error(e)
       toast('That did not save. Check your connection and try again.')
@@ -181,7 +262,7 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
   const nowH = new Date(now).getHours() + new Date(now).getMinutes() / 60
   const dayItems = useMemo(() => items.filter(i => i.date === sel), [items, sel])
   const free = useMemo(() => (sel ? freeWindows(trip, items, sel, meId, observer, nowH) : []), [trip, items, sel, meId, observer]) // eslint-disable-line react-hooks/exhaustive-deps
-  const rows = useMemo(() => [
+  const dayRows = useMemo(() => [
     ...dayItems.map(it => ({ s: it.s == null ? -1 : it.s, it })),
     ...free.map(w => ({ s: w.s, free: w })),
   ].sort((a, b) => a.s - b.s), [dayItems, free])
@@ -225,75 +306,50 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
   }
 
   const nextCard = next ? (
-    <button type="button" className="hx-next" onClick={() => { setSel(next.date); openItem(next) }}
+    <button type="button" className="hx-next hx-slim" onClick={() => { jump(next.date); openItem(next) }}
       aria-label={`Next up: ${next.title}. ${whenWords(next, { today, now, hour12 })}. Open details`}>
-      <span className="hx-tag"><i />Next up</span>
-      <h2>{next.title}</h2>
-      <p className="hx-when">{whenWords(next, { today, now, hour12 })}</p>
-      <p className="hx-where"><MapPin className="hx-ic hx-s" weight="bold" />{next.place || 'No place added'}</p>
-      <span className="hx-go"><CaretRight className="hx-ic" weight="bold" /></span>
+      <span className="hx-m"><span className="hx-slimTop"><span className="hx-tag"><i />Next up</span><span className="hx-when">{whenWords(next, { today, now, hour12 })}</span></span>
+        <h2>{next.title}</h2></span>
+      <CaretRight className="hx-ic" weight="bold" />
     </button>
   ) : (
     <div className="hx-nextDone"><b style={{ fontSize: 'var(--t-lg)', color: 'var(--ink)' }}>Nothing coming up</b><br />
-      {observer ? 'Nothing is visible to you right now.' : 'Everything planned for you is done. Add something new below.'}
+      {observer ? 'Nothing is visible to you right now.' : 'Everything planned for you is done.'}
     </div>
   )
-
-  const modeRow = (
-    <div className="hx-modeRow">
-      <Seg label="View" value={mode} onChange={setMode} options={[
-        { value: 'list', label: 'List', icon: <Rows className="hx-ic hx-s" weight="bold" /> },
-        { value: 'month', label: 'Calendar', icon: <CalendarDots className="hx-ic hx-s" weight="bold" /> },
-      ]} />
-      {evList.length > 0 && <button type="button" className="hx-link" onClick={() => setSheet({ type: 'export', scope: 'all' })}><Export className="hx-ic hx-s" weight="bold" />Export trip</button>}
-    </div>
-  )
-
   const sortLine = sorts.length > 0 && (
     <button type="button" className="hx-sortPill" style={{ marginTop: 14 }} onClick={() => setSheet({ type: 'sort' })}>
       <WarningCircle className="hx-ic hx-s" weight="bold" />{sorts.length} to sort out
     </button>
   )
-
-  const left = (
-    <>
-      {nextCard}
-      {sortLine}
-      <div className="hx-dayNav">
-        <button type="button" className="hx-nb" data-counter aria-label="Previous day" disabled={dayN <= 1} onClick={() => setSel(days[dayN - 2])}><CaretLeft className="hx-ic" weight="bold" /></button>
-        <div className="hx-lbl"><b>{wdL(sel)}, {monS(sel)} {dnum(sel)}</b><span>Day {dayN} of {days.length}{sel === today ? ' · today' : ''}</span></div>
-        <button type="button" className="hx-nb" data-counter aria-label="Next day" disabled={dayN >= days.length} onClick={() => setSel(days[dayN])}><CaretRight className="hx-ic" weight="bold" /></button>
-      </div>
-      {sel !== today && days.includes(today) && <div style={{ textAlign: 'center' }}><button type="button" className="hx-todayBtn" onClick={() => setSel(today)}>Back to today</button></div>}
-      {next && next.date !== sel && <div style={{ textAlign: 'center' }}><button type="button" className="hx-todayBtn" onClick={() => setSel(next.date)}>Show next on {wdS(next.date)}, {monS(next.date)} {dnum(next.date)}</button></div>}
-      <div className="hx-dialWrap">
-        <Dial items={dayItems} next={next} free={free} meId={meId} observer={observer} isToday={sel === today} hour12={hour12}
-          label={`Dial of ${wdL(sel)}. ${evCount} ${evCount === 1 ? 'event' : 'events'}. Use the list for details.`}
-          onPick={openItem} onFree={w => setSheet({ type: 'free', win: w })} />
-        <div className="hx-dialMid"><b>{evCount}</b><span>{evCount === 1 ? 'event' : 'events'}</span></div>
-      </div>
-    </>
-  )
-
-  const right = (
-    <>
-      <div className="hx-rowsH">
-        <div><h2>{wdL(sel)}</h2>
-          {wxDay && <span className="hx-wx" title={wxDay.label}><WxIcon code={wxDay.code} />{formatTemp(wxDay.maxTemp, tempUnit)} / {formatTemp(wxDay.minTemp, tempUnit)}{wxDay.precipProb > 20 ? ` · ${wxDay.precipProb}% rain` : ''}</span>}
-        </div>
-        {dayItems.some(i => i.k === 'ev') && <button type="button" className="hx-link" onClick={() => setSheet({ type: 'export', scope: sel })}><Export className="hx-ic hx-s" weight="bold" />Export day</button>}
-      </div>
-      <p className="hx-honest">{observer ? 'You are following along. This is the part of the plan shared with you.' : 'Yours and open events are bright.'}</p>
-      {rows.length
-        ? <DayList rows={rows} next={next} now={now} meId={meId} observer={observer} hour12={hour12} byId={byId} onOpen={openItem} onFree={w => setSheet({ type: 'free', win: w })} />
-        : <div className="hx-emptyDay"><b style={{ color: 'var(--ink)' }}>Empty</b><br />No events yet.</div>}
-      {canEdit && <button type="button" className="hx-link" style={{ marginTop: 8 }} onClick={() => setSheet({ type: 'add' })}><Plus className="hx-ic hx-s" weight="bold" />Add to this day</button>}
-    </>
-  )
+  const wx = Object.fromEntries(weather.map(w => [w.date, w]))
+  const addTo = d => { setSel(d); setSheet({ type: 'add' }) }
 
   // ── sheets ────────────────────────────────────────────────────────────────
   const close = () => setSheet(null)
   let sheetEl = null
+  if (sheet?.type === 'day') {
+    sheetEl = (
+      <Sheet title={`${wdL(sel)}, ${monS(sel)} ${dnum(sel)}`} subtitle={`Day ${dayN} of ${days.length}${sel === today ? ', today' : ''}`} onClose={close}>
+        {wxDay && <p className="hx-wx" style={{ marginTop: 8 }}><WxIcon code={wxDay.code} />{wxDay.label}, {formatTemp(wxDay.maxTemp, tempUnit)} / {formatTemp(wxDay.minTemp, tempUnit)}{wxDay.precipProb > 20 ? `, ${wxDay.precipProb}% rain` : ''}</p>}
+        {dayItems.some(i => i.s != null) && (
+          <div className="hx-dialWrap">
+            <Dial items={dayItems} next={next} free={free} meId={meId} observer={observer} isToday={sel === today} hour12={hour12}
+              label={`Dial of ${wdL(sel)}. ${evCount} ${evCount === 1 ? 'event' : 'events'}. Use the list for details.`}
+              onPick={openItem} onFree={w => setSheet({ type: 'free', win: w })} />
+            <div className="hx-dialMid"><b>{evCount}</b><span>{evCount === 1 ? 'event' : 'events'}</span></div>
+          </div>
+        )}
+        <div style={{ marginTop: 14 }}>
+          <DayList rows={dayRows} next={next} now={now} meId={meId} observer={observer} hour12={hour12} byId={byId} onOpen={openItem} onFree={w => setSheet({ type: 'free', win: w })} />
+        </div>
+        <div className="hx-acts">
+          {canEdit && <button type="button" className="hx-btn hx-pri" onClick={() => setSheet({ type: 'add' })}><Plus className="hx-ic" weight="bold" />Add</button>}
+          {evCount > 0 && <button type="button" className="hx-btn hx-sec" onClick={() => setSheet({ type: 'export', scope: sel })}><Export className="hx-ic" weight="bold" />Export day</button>}
+        </div>
+      </Sheet>
+    )
+  }
   if (sheet?.type === 'event') {
     const it = sheetItem(sheet.id), ev = evById(sheet.id)
     if (it && ev) sheetEl = <EventView item={it} trip={trip} members={members} hour12={hour12} canEdit={canEdit} onClose={close}
@@ -348,11 +404,25 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
           <CaretRight className="hx-ic hx-s" weight="bold" style={{ marginLeft: 'auto' }} />
         </button>
       )}
-      {modeRow}
-      {mode === 'month'
-        ? <MonthView trip={trip} items={items} weather={weather} sel={sel} today={today} tempUnit={tempUnit} mineFn={mineFn}
-          onPick={d => { setSel(d); setMode('list') }} />
-        : <div className="hx-tripLayout"><div className="hx-tripLeft">{left}</div><div className="hx-tripRight">{right}</div></div>}
+      <div className="hx-planGrid">
+        <div className="hx-planSide">
+          {nextCard}
+          {sortLine}
+          <div className="hx-sideCal">
+            <div className="hx-dateTop"><h2>Trip days</h2>{days.includes(today) && sel !== today && <button type="button" className="hx-link" onClick={() => jump(today)}>Today</button>}</div>
+            <TripCalendar days={days} marks={marks} sel={sel} today={today} onPick={jump} />
+          </div>
+        </div>
+        <DateNav days={days} marks={marks} sel={sel} today={today} onPick={jump} open={calOpen} setOpen={setCalOpen} barRef={barRef} nudge={go?.n} />
+        <div className="hx-planList" ref={listRef}>
+          <Agenda rows={rows} byDay={byDay} wx={wx} tempUnit={tempUnit} today={today} next={next} now={now} hour12={hour12} byId={byId} meId={meId}
+            mineFn={mineFn} canEdit={canEdit} flash={go && !go.done ? go.d : null}
+            past={pastDays.length ? { open: pastOpen, from: pastDays[0], to: pastDays[pastDays.length - 1], n: evList.filter(e => e.date < today).length } : null}
+            onPast={togglePast} onOpen={openItem} onOpenDay={d => { held.current = true; setSel(d); setSheet({ type: 'day' }) }}
+            onOpenGap={d => setOpenGaps(g => new Set(g).add(d))} onAdd={addTo} />
+          {evList.length > 0 && <button type="button" className="hx-link hx-expAll" onClick={() => setSheet({ type: 'export', scope: 'all' })}><Export className="hx-ic hx-s" weight="bold" />Export the whole trip</button>}
+        </div>
+      </div>
       {sheetEl}
       <PlanDock canEdit={canEdit} onAdd={() => setSheet({ type: 'add' })} />
     </>

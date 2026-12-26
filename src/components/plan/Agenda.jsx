@@ -4,20 +4,21 @@ import { PersonDots } from '../../ui/Fields'
 import ItemIcon from './ItemIcon'
 import WxIcon from './WxIcon'
 import { formatTemp } from '../../lib/format'
-import { fmtH, rangeWords, wdS, wdL, monL, monS, dnum } from '../../lib/plan'
+import { dayDiff, fmtH, rangeWords, wdS, wdL, monL, monS, dnum } from '../../lib/plan'
 
-const names = (who, byId) => who.map(id => byId[id]?.full_name?.split(' ')[0]).filter(Boolean)
+const names = (who, byId, meId) => who.map(id => (id === meId ? 'You' : byId[id]?.full_name?.split(' ')[0])).filter(Boolean)
+const landsOn = n => (n === 0 ? '' : n === 1 ? ' next day' : n === -1 ? ' the day before' : ` ${n} days later`)
 const andList = a => (a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 
 function Row({ it, mine, isNext, now, hour12, byId, meId, onOpen }) {
   const done = (it.s != null && it.endMs != null && it.endMs <= now) || (it.allDay && it.dayEndMs <= now)
   const isNow = it.s != null && it.endMs != null && it.startMs <= now && it.endMs > now
   if (it.k !== 'ev') {
-    const who = it.who.includes(meId) && it.who.length === 1 ? '' : andList(names(it.who, byId).map((n, i) => (it.who[i] === meId ? 'You' : n)))
+    const who = it.who.includes(meId) && it.who.length === 1 ? '' : andList(names(it.who, byId, meId))
     const r = it.ref
     const what = it.k === 'leg' ? [r.from, r.to].filter(Boolean).join(' to ') || it.title : it.k === 'arr' ? `Lands in ${r.to || ''}` : it.k === 'in' ? `Check in, ${r.name || 'your stay'}` : `Check out, ${r.name || 'your stay'}`
     const when = it.k === 'leg' && r.arrive_at
-      ? `${fmtH(it.s, hour12)}, lands ${fmtH(+r.arrive_at.slice(11, 13) + r.arrive_at.slice(14, 16) / 60, hour12)}${r.arrive_at.slice(0, 10) !== it.date ? ' next day' : ''}`
+      ? `${fmtH(it.s, hour12)}, lands ${fmtH(+r.arrive_at.slice(11, 13) + r.arrive_at.slice(14, 16) / 60, hour12)}${landsOn(dayDiff(r.arrive_at.slice(0, 10), it.date))}`
       : fmtH(it.s, hour12)
     return (
       <button type="button" onClick={() => onOpen(it)} className={`hx-agQuiet ${mine ? 'hx-mine' : ''} ${isNext ? 'hx-isnext' : ''} ${done ? 'hx-done' : ''}`}>

@@ -158,7 +158,7 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
     let raf = 0
     const sync = () => {
       raf = 0
-      if (held.current || !listRef.current || document.body.style.overflow === 'hidden') return
+      if (calOpen || held.current || !listRef.current || document.body.style.overflow === 'hidden') return
       const at = line() + 24
       let cur = null
       for (const el of listRef.current.querySelectorAll('[data-day]')) { if (el.getBoundingClientRect().top <= at) cur = el.dataset.day; else break }
@@ -176,7 +176,7 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
       window.removeEventListener('touchmove', release); window.removeEventListener('keydown', keys)
       window.removeEventListener('mousedown', scrollbar)
     }
-  }, [firstShown, events === null]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [firstShown, calOpen, events === null]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The top bar's height changes with the notch and inside Hive, so measure it.
   useEffect(() => {
@@ -192,7 +192,7 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
     const h = document.documentElement.scrollHeight, y = window.scrollY
     const opening = !pastOpen
     setPastOpen(opening)
-    if (!opening) setSolo(null)
+    if (!opening) { setSolo(null); if (sel < today) setSel(today) }
     requestAnimationFrame(() => { if (opening) window.scrollTo(0, y + document.documentElement.scrollHeight - h - 160) })
   }
 

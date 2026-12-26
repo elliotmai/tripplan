@@ -212,7 +212,7 @@ export default function TripDetailPage() {
           <h1 className="hx-pageTitle">{trip.name}</h1>
           <div className="hx-tripMeta">
             <span>{trip.destination}</span>
-            <span>{trip.start_date ? dateRange(trip) + (trip.start_date ? `, ${trip.start_date.slice(0, 4)}` : '') : 'No dates yet'}</span>
+            <span>{trip.start_date ? `${dateRange(trip)}, ${(trip.end_date || trip.start_date).slice(0, 4)}` : 'No dates yet'}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <PersonDots people={members} />{members.length} {members.length === 1 ? 'traveler' : 'travelers'}
             </span>

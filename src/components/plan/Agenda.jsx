@@ -1,16 +1,17 @@
 import { Fragment } from 'react'
-import { CaretDown, CaretUp, CaretRight, ClockClockwise, Plus } from '@phosphor-icons/react'
+import { LockSimple, EyeSlash, CaretDown, CaretUp, CaretRight, ClockClockwise, Plus } from '@phosphor-icons/react'
 import { PersonDots } from '../../ui/Fields'
 import ItemIcon from './ItemIcon'
 import WxIcon from './WxIcon'
 import { formatTemp } from '../../lib/format'
+import { seenBy } from '../../lib/visibility'
 import { dayDiff, fmtH, rangeWords, wdS, wdL, monL, monS, dnum } from '../../lib/plan'
 
 const names = (who, byId, meId) => who.map(id => (id === meId ? 'You' : byId[id]?.full_name?.split(' ')[0])).filter(Boolean)
 const landsOn = n => (n === 0 ? '' : n === 1 ? ' next day' : n === -1 ? ' the day before' : ` ${n} days later`)
 const andList = a => (a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`)
 
-function Row({ it, mine, isNext, now, hour12, byId, meId, onOpen }) {
+function Row({ it, privacy, mine, isNext, now, hour12, byId, meId, onOpen }) {
   const done = (it.s != null && it.endMs != null && it.endMs <= now) || (it.allDay && it.dayEndMs <= now)
   const isNow = it.s != null && it.endMs != null && it.startMs <= now && it.endMs > now
   if (it.k !== 'ev') {
@@ -37,6 +38,7 @@ function Row({ it, mine, isNext, now, hour12, byId, meId, onOpen }) {
           {isNow && <span className="hx-nowTag">Now</span>}
           {it.place && <span className="hx-pl">{it.place.split(',')[0]}</span>}
           {it.booked === 'needs' && <span className="hx-need">Needs booking</span>}
+          {privacy && <span className="hx-lockTag">{it.ref.visibility === 'secret' ? <EyeSlash weight="bold" aria-hidden="true" /> : <LockSimple weight="bold" aria-hidden="true" />}Only {privacy}</span>}
           {!mine && <span className="hx-otherWho"><PersonDots people={it.who.map(id => byId[id]).filter(Boolean)} />{andList(names(it.who, byId))}</span>}
         </span>
       </span>
@@ -82,7 +84,7 @@ export default function Agenda({ rows, byDay, wx, tempUnit, today, next, now, ho
                 {w && <span className="hx-agWx"><WxIcon code={w.code} className="hx-ic" />{formatTemp(w.maxTemp, tempUnit).replace(/[CF]$/, '')}</span>}
               </button>
               <div className="hx-agItems">
-                {its.map(it => <Row key={it.id} it={it} mine={mineFn(it)} isNext={next?.id === it.id} now={now} hour12={hour12} byId={byId} meId={meId} onOpen={onOpen} />)}
+                {its.map(it => <Row key={it.id} it={it} privacy={it.k === 'ev' && it.ref.visibility ? seenBy(it.ref, Object.values(byId), meId) : null} mine={mineFn(it)} isNext={next?.id === it.id} now={now} hour12={hour12} byId={byId} meId={meId} onOpen={onOpen} />)}
                 {!its.length && (canEdit && d >= today
                   ? <button type="button" className="hx-agNone" onClick={() => onAdd(d)}>Nothing planned<span><Plus className="hx-ic hx-s" weight="bold" />Add</span></button>
                   : <p className="hx-agNone">Nothing planned</p>)}

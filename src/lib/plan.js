@@ -1,7 +1,7 @@
 // Pure planning logic for a trip: turns events, travel legs and stays into one
 // list of "items", works out what is mine, what is next, and what needs sorting.
 // No React and no network in here.
-import { wallClockToInstant } from './timezones'
+import { wallClockToInstant } from './timezones.js'
 
 export const DEFAULT_CHECKIN_TIME = '16:00'
 export const DEFAULT_CHECKOUT_TIME = '11:00'

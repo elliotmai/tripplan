@@ -71,7 +71,8 @@ export default function ObserverScopeEditor({ tripId, scope, members, legs = [],
   useEffect(() => {
     let cancelled = false
     getDocs(query(collection(db, 'itinerary_events'), where('trip_id', '==', tripId))).then(snap => {
-      const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      // An observer never sees a private event, so there is nothing to pick.
+      const rows = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => !e.visibility)
       rows.sort((a, b) => `${a.date || ''}${a.time || ''}`.localeCompare(`${b.date || ''}${b.time || ''}`))
       if (!cancelled) setEvents(rows)
     })

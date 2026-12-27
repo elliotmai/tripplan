@@ -151,7 +151,7 @@ h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.01em;text-w
 .hx-sheet{position:fixed;z-index:31;left:0;right:0;bottom:0;max-height:88dvh;overflow:auto;background:#16120B;border-radius:24px 24px 0 0;padding:22px 20px 28px;padding-bottom:max(28px,var(--safe-bottom,env(safe-area-inset-bottom)));box-shadow:0 -1px 0 var(--line);animation:up .28s var(--ease)}
 @keyframes up{from{transform:translateY(24px);opacity:0}}
 .hx-sheet:focus{outline:none}
-.hx-sheet h2{font-size:var(--h-md);line-height:1.05;padding-right:52px}
+.hx-sheet h2{font-size:var(--h-md);line-height:1.05;padding-right:52px}.hx-sheet h2+.hx-muted{padding-right:44px}
 .hx-sheet .hx-x{position:absolute;right:12px;top:12px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
 .hx-sheet .hx-big-when{color:var(--gold-hi);font-weight:700;font-size:var(--t-lg);margin-top:8px}
 .hx-fact{display:flex;gap:12px;align-items:flex-start;margin-top:16px;color:var(--ink)}
@@ -421,9 +421,11 @@ select{min-height:var(--ctl-lg);padding:0 12px;border-radius:12px;background:var
 @media(min-width:1000px){.hx-flWrap{display:grid;grid-template-columns:1.5fr 1fr;gap:20px}.hx-statGrid{grid-template-columns:repeat(4,1fr)}.hx-acct{max-width:760px;margin:0 auto}}
 .hx-ev .hx-m>span{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
 .hx-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.hx-two>*{min-width:0}
-input[type=date],input[type=time]{min-width:0;max-width:100%;width:100%}
+/* iPhones draw date and time boxes at their own width and centre the text, so they ran over the box beside them. */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;width:100%}
+input::-webkit-date-and-time-value{text-align:left}
 .hx-grid7{grid-template-columns:repeat(7,minmax(0,1fr))}.hx-heat{min-height:38px}
-@media(max-width:400px){.hx-two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.hx-two{grid-template-columns:minmax(0,1fr)}}
 
 
 /* ---- phase 1 additions ---- */
@@ -619,4 +621,13 @@ input[type=date],input[type=time]{min-width:0;max-width:100%;width:100%}
   :root{--ctl:38px;--ctl-lg:42px;--row:50px}
   .hx-top{min-height:56px;padding-top:max(6px,var(--safe-top,env(safe-area-inset-top)));padding-bottom:6px}
   .hx-avatar,.hx-nb{width:38px;height:38px}
+}
+
+/* ---- private events ---- */
+.hx-lockTag{display:inline-flex;align-items:center;gap:5px;color:var(--gold-hi);font-weight:600}.hx-lockTag svg{flex:none;width:13px;height:13px;color:var(--gold)}
+.hx-clash{display:flex;gap:12px;margin-top:18px;padding:13px 14px;border-radius:14px;background:#2B1710;box-shadow:inset 0 0 0 1.5px var(--ember)}
+.hx-clash .hx-ic{flex:none;color:var(--ember);margin-top:1px}.hx-clash p{margin:0;font-weight:700;color:#FFD9CC}.hx-clash span{color:#DDB5A6;font-size:var(--t-sm)}
+/* iPhones zoom in on a field whose text is under 16px, which pushes the rest of the form off the side. */
+@media (hover:none) and (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
 }

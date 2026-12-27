@@ -148,7 +148,8 @@ export function buildGoogleEvents({ trip, events, legs, accoms, includeTripName 
 /** Pushes the trip to the chosen calendar. Returns { added, updated, removed }. */
 async function loadEvents(tripId) {
   const snap = await getDocs(query(collection(db, 'itinerary_events'), where('trip_id', '==', tripId)))
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  // A calendar can be shared or shown on a screen at home, so private events stay out of it.
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => !e.visibility)
 }
 
 export async function syncTripToGoogle({ trip, legs, accoms, link, allEvents }) {

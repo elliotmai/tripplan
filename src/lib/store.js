@@ -130,6 +130,15 @@ export async function getDoc(ref) {
   return snapDoc(ref.name, await readRow(ref))
 }
 
+/**
+ * When travelers on a trip are busy with private events you can't see: person,
+ * day and hours, nothing else. Null when the database can't say.
+ */
+export async function busyOnTrip(tripId) {
+  const { data, error } = await wander.rpc('busy_on_trip', { trip: tripId })
+  return error ? null : data || []
+}
+
 let channelSeq = 0
 
 /** Answers now, then again whenever a record in that collection changes (that you can see). */

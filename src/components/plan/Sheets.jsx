@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import {
   CalendarBlank, Clock, MapPin, Users, CheckCircle, WarningCircle, NotePencil, PencilSimple, Trash, MapTrifold,
-  CalendarPlus, AirplaneTilt, Bed, Lightbulb, CaretRight, Ticket, Warning, Export, Check, Crosshair,
+  CalendarPlus, AirplaneTilt, Bed, Lightbulb, CaretRight, Ticket, Warning, Export, Check, Crosshair, LockSimple, EyeSlash,
 } from '@phosphor-icons/react'
 import Sheet from '../../ui/Sheet'
 import { mapsUrl } from '../../lib/maps'
 import { tzLabel } from '../../lib/timezones'
 import { downloadICS, downloadCombinedICS } from '../../lib/ical'
 import { parseAssigned, wdL, monL, dnum, niceDay, fmtH, rangeWords } from '../../lib/plan'
+import { seenBy } from '../../lib/visibility'
 import { EVENT_TYPES, TYPE_LABEL } from './eventTypes'
 import { initialOf, personColor } from '../../ui/people'
 
@@ -40,7 +41,7 @@ function Where({ place }) {
   )
 }
 
-export function EventView({ item, trip, members, hour12, canEdit, onEdit, onDelete, onClose }) {
+export function EventView({ item, meId, trip, members, hour12, canEdit, onEdit, onDelete, onClose }) {
   const ev = item.ref
   const TypeIcon = (EVENT_TYPES.find(t => t.value === item.type) || EVENT_TYPES[0]).Icon
   return (
@@ -51,6 +52,10 @@ export function EventView({ item, trip, members, hour12, canEdit, onEdit, onDele
         <Kv icon={Clock}>{rangeWords(item, hour12)}{ev.timezone && ev.timezone !== trip.timezone ? ` · ${tzLabel(ev.timezone)}` : ''}</Kv>
         {item.place && <Where place={item.place} />}
         <Kv icon={Users}>{whoText(item, members)}</Kv>
+        {ev.visibility && (
+          <Kv icon={ev.visibility === 'secret' ? EyeSlash : LockSimple}>Only {seenBy(ev, members, meId)} can see this.<br />
+            <span className="hx-tiny">{ev.visibility === 'secret' ? 'Nobody else sees anything, not even “busy”.' : 'Others see “busy” if they plan something at the same time.'}</span></Kv>
+        )}
         {item.booked !== 'none' && (
           <Kv icon={item.booked === 'booked' ? CheckCircle : WarningCircle}><b>{item.booked === 'booked' ? 'Booked' : 'Needs booking'}</b>{ev.bookedNote ? <><br />{ev.bookedNote}</> : null}</Kv>
         )}
@@ -130,7 +135,7 @@ export function SortSheet({ list, onPick, onClose }) {
             <l.icon className="hx-ic" weight="bold" /><span><b>{l.title}</b><span>{l.sub}</span></span><span className="hx-go">{l.cta}</span>
           </button>
         ))}
-        {!lines.length && <p className="hx-muted">All sorted.</p>}
+        {!lines.length && <p className="hx-tiny">All sorted.</p>}
       </div>
     </Sheet>
   )
@@ -145,7 +150,7 @@ export function FreeSheet({ win, day, hour12, canEdit, onAdd, onClose }) {
             <CalendarPlus className="hx-ic" weight="bold" /><span><b>Add an event here</b><span>Starts at {fmtH(win.s, hour12)}</span></span><CaretRight className="hx-ic hx-s hx-go" weight="bold" />
           </button>
         </div>
-      ) : <p className="hx-muted" style={{ marginTop: 12 }}>Nothing planned in this window.</p>}
+      ) : <p className="hx-tiny" style={{ marginTop: 12 }}>Nothing planned in this window.</p>}
     </Sheet>
   )
 }
@@ -160,9 +165,12 @@ export function ExportSheet({ scope, trip, events, members, legs, accoms, onClos
   const hasOpen = inScope.some(e => asg(e).length === 0)
   const [types, setTypes] = useState(new Set(usedTypes))
   const [people, setPeople] = useState(new Set(['__unassigned__', ...usedPeople]))
+  const nPrivate = inScope.filter(e => e.visibility).length
+  const [withPrivate, setWithPrivate] = useState(false)
   const [done, setDone] = useState(null)
   const flip = (set, setSet, v) => setSet(prev => { const n = new Set(prev); if (n.has(v)) n.delete(v); else n.add(v); return n })
   const chosen = inScope.filter(e => {
+    if (e.visibility && !withPrivate) return false
     if (!types.has(e.type || 'activity')) return false
     const w = asg(e)
     return w.length === 0 ? people.has('__unassigned__') : w.some(id => people.has(id))
@@ -201,6 +209,13 @@ export function ExportSheet({ scope, trip, events, members, legs, accoms, onClos
           </div>
           <button type="button" className="hx-link" onClick={() => setPeople(new Set(['__unassigned__', ...usedPeople]))}>All</button>
           <button type="button" className="hx-link" onClick={() => setPeople(new Set())}>None</button>
+        </>
+      )}
+      {nPrivate > 0 && (
+        <>
+          <h3 className="hx-sh hx-sm">Private events</h3>
+          <div className="hx-pickList"><Box on={withPrivate} onClick={() => setWithPrivate(v => !v)} count={nPrivate}>Include private events</Box></div>
+          <p className="hx-tiny">Leave this off if other people can see the calendar you add them to.</p>
         </>
       )}
       <div className="hx-acts" style={{ flexDirection: 'column', alignItems: 'stretch' }}>

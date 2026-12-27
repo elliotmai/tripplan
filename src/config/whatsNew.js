@@ -12,6 +12,15 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.27',
+    date: 'December 2026',
+    items: [
+      '🔒 Choose who sees an event: everyone on the trip, only who it’s for, or secret. Private events stay out of everyone else’s plan, changes, alerts and calendar links.',
+      'Planning something while someone is busy? Wander now tells you who and when. If it is private, it won’t say what.',
+      'Dates, times and buttons no longer run into each other in forms on the phone.',
+    ],
+  },
+  {
     version: '2026.12.26',
     date: 'December 2026',
     items: [

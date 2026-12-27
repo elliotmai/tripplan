@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef, useLayoutEffect } from 'react'
-import { collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from '../../lib/store'
+import { busyOnTrip, collection, query, where, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from '../../lib/store'
 import { db } from '../../lib/firebase'
 import { CaretRight, WarningCircle, Export, Plus, CalendarCheck } from '@phosphor-icons/react'
 import { logActivity, fieldDiff, fieldSummaryLines, undoActivity } from '../../lib/activity'
@@ -9,6 +9,7 @@ import {
   buildItems, nextUp, sortOut, freeWindows, isMine, tripDays, isoDay, whenWords, wdL, monS, dnum,
   parseAssigned, hToHm,
 } from '../../lib/plan'
+import { clashes, clashLine, seenBy, visibilityWords } from '../../lib/visibility'
 import { useToast } from '../../ui/useToast'
 import Dial from './Dial'
 import DayList from './DayList'
@@ -43,8 +44,11 @@ function eventFields(members) {
     { key: 'booked', label: 'Booking', format: v => (v === true ? 'Booked' : v === false ? 'Needs booking' : 'Not needed') },
     { key: 'bookedNote', label: 'Booking note' },
     { key: 'notes', label: 'Notes' },
+    { key: 'visibility', label: 'Who can see it', format: visibilityWords },
   ]
 }
+// For describing one event: who can see it is only worth a line when it isn't everyone.
+const summaryFields = (ev, members) => eventFields(members).filter(f => f.key !== 'visibility' || ev.visibility)
 
 function useNow(ms = 30000) {
   const [now, setNow] = useState(() => Date.now())
@@ -90,6 +94,15 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
     }
   }, [tripId, eventFilter])
   useEffect(() => { load() }, [load, refreshKey])
+  // Private busy times are asked for afresh each time someone starts planning.
+  const [busyTimes, setBusyTimes] = useState(null)
+  const planning = sheet?.type === 'form' || sheet?.type === 'add'
+  useEffect(() => {
+    if (!planning) return undefined
+    let off = false
+    busyOnTrip(tripId).then(b => { if (!off) setBusyTimes(b) }).catch(() => {})
+    return () => { off = true }
+  }, [planning, tripId])
   useEffect(() => { if (addSignal) setSheet({ type: 'add' }) }, [addSignal])
 
   useEffect(() => {
@@ -217,7 +230,7 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
         const ref = await addDoc(collection(db, 'itinerary_events'), payload)
         await logActivity(tripId, user, {
           action: 'create', entity: 'event', summary: `Added event “${data.title}”`,
-          details: [`Day: ${data.date}`, ...fieldSummaryLines(data, fields)],
+          details: [`Day: ${data.date}`, ...fieldSummaryLines(data, summaryFields(data, members))],
           undo: { ops: [{ op: 'delete', collection: 'itinerary_events', docId: ref.id }] },
         })
         toast('Event added')
@@ -238,7 +251,7 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
       const { id: _id, ...data } = ev
       const logId = await logActivity(tripId, user, {
         action: 'delete', entity: 'event', summary: `Deleted event “${ev.title || 'event'}”`,
-        details: [...(ev.date ? [`Day: ${ev.date}`] : []), ...fieldSummaryLines(ev, eventFields(members))],
+        details: [...(ev.date ? [`Day: ${ev.date}`] : []), ...fieldSummaryLines(ev, summaryFields(ev, members))],
         undo: { ops: [{ op: 'set', collection: 'itinerary_events', docId: ev.id, data }] },
       })
       setSheet(null)
@@ -352,7 +365,7 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
   }
   if (sheet?.type === 'event') {
     const it = sheetItem(sheet.id), ev = evById(sheet.id)
-    if (it && ev) sheetEl = <EventView item={it} trip={trip} members={members} hour12={hour12} canEdit={canEdit} onClose={close}
+    if (it && ev) sheetEl = <EventView item={it} meId={meId} trip={trip} members={members} hour12={hour12} canEdit={canEdit} onClose={close}
       onEdit={() => setSheet({ type: 'form', id: ev.id })} onDelete={() => setSheet({ type: 'delete', id: ev.id })} />
   } else if (sheet?.type === 'travel') {
     const it = sheetItem(sheet.id)
@@ -372,10 +385,11 @@ export default function PlanTab({ tripId, trip, members, user, observer, legs, a
     sheetEl = <FlightMap flights={toTrackableFlights([sheet.ref], { tripId, tripName: trip?.name, tripEmoji: trip?.cover_emoji })} focusFlight={sheet.ref.number} onClose={close} />
   } else if (sheet?.type === 'form') {
     const ev = sheet.id ? evById(sheet.id) : null
-    sheetEl = <EventForm trip={trip} members={members} initial={ev} pre={sheet.pre} saving={busy} onCancel={close} onSave={d => saveEvent(d, ev)} />
+    sheetEl = <EventForm meId={meId} canHide={busyTimes !== null}
+      warningsFor={q => clashes({ ...q, items, busy: busyTimes || [], meId, skip: ev?.id }).map(c => clashLine(c, members, hour12))} trip={trip} members={members} initial={ev} pre={sheet.pre} saving={busy} onCancel={close} onSave={d => saveEvent(d, ev)} />
   } else if (sheet?.type === 'delete') {
     const ev = evById(sheet.id)
-    if (ev) sheetEl = <ConfirmDelete title={`Delete ${ev.title}?`} body="It will be removed for everyone on the trip. You can undo right after." busy={busy}
+    if (ev) sheetEl = <ConfirmDelete title={`Delete ${ev.title}?`} body={`It will be removed for ${ev.visibility ? seenBy(ev, members, meId) : 'everyone on the trip'}. You can undo right after.`} busy={busy}
       onCancel={() => setSheet({ type: 'event', id: ev.id })} onConfirm={() => deleteEvent(ev)} />
   } else if (sheet?.type === 'add') {
     sheetEl = <AddPicker pre={sheet.pre} selDay={sel} hour12={hour12} onClose={close}

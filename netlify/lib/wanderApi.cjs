@@ -575,6 +575,12 @@ function scopeAccoms(accoms, scopes) {
   return accoms.filter(a => scopes.some(s => observerTravelMatch(s.travel, stayScopeKey(a), a.traveler_ids)))
 }
 
+// These handlers skip the database's row rules, and a feed link can be passed on,
+// so private events (`visibility`) are never in a feed.
+function feedEvents(snap) {
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => !e.visibility)
+}
+
 function scopeEvents(events, scopes) {
   if (!scopes) return events
   return events.filter(e => scopes.some(s => observerEventMatch(s.events, e)))
@@ -630,7 +636,7 @@ exports.calendarFeed = functions.https.onRequest(async (req, res) => {
     if (type === 'combined') {
       const eventsSnap = await db.collection('itinerary_events')
         .where('trip_id', '==', trip_id).orderBy('time', 'asc').get()
-      const allEvents = eventsSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      const allEvents = feedEvents(eventsSnap)
       const events = filterEvents(scopeEvents(allEvents, scopes), filter, ownerId)
       icsContent = buildCombinedICS(trip, events, legs, accoms)
     } else {
@@ -639,7 +645,7 @@ exports.calendarFeed = functions.https.onRequest(async (req, res) => {
   } else {
     const eventsSnap = await db.collection('itinerary_events')
       .where('trip_id', '==', trip_id).orderBy('time', 'asc').get()
-    const allEvents = eventsSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+    const allEvents = feedEvents(eventsSnap)
     const events = filterEvents(scopeEvents(allEvents, scopes), filter, ownerId)
     icsContent = buildItineraryICS(trip, events)
   }

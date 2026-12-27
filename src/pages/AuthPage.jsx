@@ -34,6 +34,9 @@ export default function AuthPage() {
       <div className="hx-authWrap">
         <div className="hx-brandBig">Wander</div>
         <p className="hx-tag2">Plan trips together, event by event.</p>
+        {/^\/join\//.test(window.location.pathname) && (
+          <p className="hx-why" role="status" style={{ textAlign: 'center' }}>You’ve been invited to a trip. Sign in or create a free account and you’ll land right in it.</p>
+        )}
 
         <div className="hx-card">
           <h1 className="hx-authH">{mode === 'signin' ? 'Welcome back' : 'Start your journey'}</h1>

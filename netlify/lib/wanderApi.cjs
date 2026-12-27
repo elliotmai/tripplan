@@ -1095,3 +1095,5 @@ exports.appTripTravel = functions.https.onRequest(async (req, res) => {
     return res.status(500).json({ error: 'internal' })
   }
 })
+
+Object.assign(exports, require('./joinLinks.cjs').handlers())

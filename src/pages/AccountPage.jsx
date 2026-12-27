@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/useAuth'
 import { format, parseISO } from 'date-fns'
 import { SignOut, Trash, CaretRight, WarningCircle, Check } from '@phosphor-icons/react'
 import ConnectedApps from '../components/ConnectedApps'
+import PhoneNotifications from '../components/PhoneNotifications'
 import AutoCalendarSync from '../components/AutoCalendarSync'
 import BringTripsOver from '../components/BringTripsOver'
 import Sheet from '../ui/Sheet'
@@ -307,6 +308,7 @@ export default function AccountPage() {
       </div>
 
       <h2 className="hx-sh">Calendar</h2>
+      <div className="hx-card"><PhoneNotifications /></div>
       <div className="hx-card"><AutoCalendarSync /></div>
 
       <h2 className="hx-sh">Connected apps</h2>

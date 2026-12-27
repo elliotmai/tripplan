@@ -190,8 +190,13 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
           <>
             <MapContainer center={sel ? [sel.lat, sel.lon] : [airborne[0].lat, airborne[0].lon]} zoom={5} zoomControl={false}
               style={{ height: '100%', width: '100%', background: '#0B0A08' }}>
-              <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-                attribution='&copy; OpenStreetMap contributors &copy; CARTO' />
+              {/* Esri's dark gray canvas: dark like the rest of Wander, and no key needed.
+                  (CARTO's free tiles now answer "API key required".) */}
+              <TileLayer maxZoom={16}
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+                attribution='Map &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors' />
+              <TileLayer maxZoom={16}
+                url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" />
               {airborne.map(ac => {
                 const isSel = ac.num === selected
                 const trail = trails[ac.num] || []

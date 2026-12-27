@@ -12,6 +12,22 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.26',
+    date: 'December 2026',
+    items: [
+      '🗓️ Getting around a trip is quicker: tap any day on the date strip, or tap the month name to see every day of the trip at once.',
+      'The Plan tab now shows the whole trip as one list, so you can see what is coming without going day by day. Tap a date to see that day on the dial.',
+    ],
+  },
+  {
+    version: '2026.12.24',
+    date: 'December 2026',
+    items: [
+      '🔗 Send a link to your trip: anyone signed in who opens it can join as a traveler (People tab, Share join link).',
+      '🔔 Get trip pings on your phone without opening Hive: Account has a new Phone notifications card.',
+    ],
+  },
+  {
     version: '2026.12.23',
     date: 'December 2026',
     items: [

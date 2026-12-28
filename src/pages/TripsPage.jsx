@@ -7,7 +7,6 @@ import { Plus, Sparkle, Eye, CaretRight, WarningCircle, ArrowsClockwise } from '
 import NewTripModal from '../components/NewTripModal'
 import ChatSheet from '../components/ChatSheet'
 import ItemIcon from '../components/plan/ItemIcon'
-import { autoSyncAllTrips } from '../lib/googleSync'
 import { loadTripSummary } from '../lib/tripSummary'
 import { isoDay, dayDiff, dateRange, whenWords, tripDays } from '../lib/plan'
 import { isHour12 } from '../lib/format'
@@ -54,7 +53,6 @@ export default function TripsPage() {
         }
         if (cancelled) return
         setTrips(tripDocs)
-        autoSyncAllTrips({ trips: tripDocs, userId: user.id }).catch(() => { })
 
         // Next-up and "to sort out" fill in after the list shows.
         const today = isoDay(new Date())

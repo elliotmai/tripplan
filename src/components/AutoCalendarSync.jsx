@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { CalendarPlus, WarningCircle } from '@phosphor-icons/react'
-import { useAuth } from '../contexts/useAuth'
-import { googleCalendars, getAutoSync, setAutoSync, autoSyncAllTrips, loadMyTrips, autoSyncStatus } from '../lib/googleSync'
+import { googleCalendars, getAutoSync, setAutoSync, loadSettings, syncNow, autoSyncStatus } from '../lib/googleSync'
 import { Button } from '../ui/Fields'
 
 /**
@@ -10,7 +9,6 @@ import { Button } from '../ui/Fields'
  * by one. Uses the Google accounts linked in Hive.
  */
 export default function AutoCalendarSync() {
-  const { user } = useAuth()
   const [accounts, setAccounts] = useState(null)
   const [cfg, setCfg] = useState(() => getAutoSync())
   const [pick, setPick] = useState('')
@@ -20,11 +18,12 @@ export default function AutoCalendarSync() {
   const [problem, setProblem] = useState('')
 
   useEffect(() => {
+    loadSettings().catch(() => { })
     googleCalendars()
       .then(a => {
         setAccounts(a)
         const c = getAutoSync()
-        if (c) { setPick(`${c.accountId}|${c.calendarId}`); setIncludeTripName(c.includeTripName !== false) }
+        if (c) { setCfg(c); setPick(`${c.accountId}|${c.calendarId}`); setIncludeTripName(c.includeTripName !== false) }
         else {
           const first = a[0]?.calendars.find(x => x.primary) || a[0]?.calendars[0]
           if (first) setPick(`${a[0].id}|${first.id}`)
@@ -38,15 +37,16 @@ export default function AutoCalendarSync() {
     const next = { accountId, calendarId, includeTripName }
     setBusy(true); setMsg(''); setProblem('')
     try {
-      setAutoSync(next); setCfg(next)
-      const res = await autoSyncAllTrips({ trips: await loadMyTrips(user.id), userId: user.id, force: true })
-      setMsg(`On. ${res?.trips ?? 0} trip${res?.trips === 1 ? '' : 's'} on your calendar${res?.failed ? `, ${res.failed} couldn’t be added` : ''}. New trips and changes follow on their own.`)
+      await setAutoSync(next); setCfg(next)
+      const res = await syncNow()
+      setMsg(`On. ${res?.trips ?? 0} trip${res?.trips === 1 ? '' : 's'} on your calendar${res?.failed ? `, ${res.failed} couldn’t be added` : ''}. New trips and changes follow on their own, even when Wander is closed.`)
     } catch (e) { setProblem(e.message) }
     setBusy(false)
   }
 
-  function turnOff() {
-    setAutoSync(null); setCfg(null)
+  async function turnOff() {
+    setCfg(null)
+    try { await setAutoSync(null) } catch (e) { setProblem(e.message) }
     setMsg('Off. Trips already on your calendar stay there; remove one from its Calendar sheet.')
   }
 

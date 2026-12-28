@@ -4,7 +4,7 @@ import {
   getOrCreateFeedTokens, revokeFeedTokens, updateFeedFilter, DEFAULT_FEED_FILTER,
 } from '../lib/calendarTokens'
 import { membersWithTravel, normalizeLegs, normalizeAccommodations } from '../lib/travel'
-import { googleCalendars, clearTripFromGoogle, getAutoSync, isSyncOff, getSyncLink, setSyncLink, syncTripToGoogle } from '../lib/googleSync'
+import { googleCalendars, getAutoSync, isSyncOff, getSyncLink, setTripLink, syncNow, loadSettings } from '../lib/googleSync'
 import { Copy, CalendarPlus, Check, ArrowsClockwise, Warning, AppleLogo, GoogleLogo, MicrosoftOutlookLogo } from '@phosphor-icons/react'
 import Sheet from '../ui/Sheet'
 import { Switch, Chips, Seg } from '../ui/Fields'
@@ -152,7 +152,7 @@ export default function CalendarSubscribeSheet({
         <div role="status" aria-label="Loading"><div className="hx-skel" style={{ height: 120, marginTop: 14 }} /><div className="hx-skel" style={{ height: 160, marginTop: 12 }} /></div>
       ) : feeds ? (
         <>
-          {!isObserver && <GoogleSync trip={trip} legs={allLegs} accoms={allAccoms} filter={filter} />}
+          {!isObserver && <GoogleSync trip={trip} filter={filter} />}
 
           <FilterPanel filter={filter} travelers={travelersWithTravel} dirty={filterDirty} saving={savingFilter} onChange={updateFilter} onSave={saveFilter} />
 
@@ -199,7 +199,7 @@ export default function CalendarSubscribeSheet({
 
 // ─── Write the trip into Google Calendar (through Hive) ─────────────────────
 
-function GoogleSync({ trip, legs, accoms, filter }) {
+function GoogleSync({ trip, filter }) {
   const [accounts, setAccounts] = useState(null)   // null = loading
   const [problem, setProblem]   = useState('')
   const [link, setLink]         = useState(() => getSyncLink(trip.id))
@@ -209,6 +209,7 @@ function GoogleSync({ trip, legs, accoms, filter }) {
   const [done, setDone]         = useState('')
 
   useEffect(() => {
+    loadSettings().then(() => setLink(getSyncLink(trip.id))).catch(() => { })
     googleCalendars()
       .then(a => {
         setAccounts(a)
@@ -223,18 +224,14 @@ function GoogleSync({ trip, legs, accoms, filter }) {
   async function run(nextLink) {
     setBusy(true); setDone(''); setProblem('')
     try {
-      const ids = filter.traveler_ids
-      const mine = x => ids == null || (x.traveler_ids || []).some(i => ids.includes(i))
-      // Choosing another calendar moves the trip: take it off the old one first, so it is never in two places.
+      // Hive moves the trip if the calendar changed (off the old one first), so it is never in two places.
       const old = getSyncLink(trip.id) || (getAutoSync() && !isSyncOff(trip.id) ? getAutoSync() : null)
       const moved = old && (old.accountId !== nextLink.accountId || old.calendarId !== nextLink.calendarId)
-      if (moved) await clearTripFromGoogle({ trip, link: old })
-      const res = await syncTripToGoogle({
-        trip, legs: legs.filter(mine), accoms: accoms.filter(mine), link: nextLink,
-      })
-      setSyncLink(trip.id, nextLink)
+      await setTripLink(trip.id, nextLink)
+      const res = await syncNow()
       setLink(nextLink)
-      setDone(moved ? 'Moved to the new calendar.' : `On your calendar: ${res.added} added, ${res.updated} updated, ${res.removed} removed.`)
+      if (res?.failed && res.problem) throw new Error(res.problem)
+      setDone(moved ? 'Moved to the new calendar.' : 'On your calendar. Hive keeps it up to date, even when Wander is closed.')
     } catch (e) {
       setProblem(e.message)
     }
@@ -253,8 +250,9 @@ function GoogleSync({ trip, legs, accoms, filter }) {
   async function stop() {
     setBusy(true); setProblem(''); setDone('')
     try {
-      await clearTripFromGoogle({ trip, link })
-      setSyncLink(trip.id, getAutoSync() ? { off: true } : null); setLink(null)
+      await setTripLink(trip.id, { off: true })
+      await syncNow()
+      setLink(null)
       setDone('Removed this trip from your calendar.')
     } catch (e) { setProblem(e.message) }
     setBusy(false)
@@ -273,7 +271,7 @@ function GoogleSync({ trip, legs, accoms, filter }) {
       <h3 id="gsync-h" className="hx-sh hx-sm" style={{ marginTop: 0, display: 'flex', gap: 8, alignItems: 'center' }}>
         <CalendarPlus className="hx-ic" weight="bold" style={{ color: 'var(--gold)' }} />Add to my Google Calendar
       </h3>
-      <p className="hx-muted" style={{ marginTop: 4 }}>Uses the Google account you linked in Hive. No links to paste, and it updates whenever you open the trip.</p>
+      <p className="hx-muted" style={{ marginTop: 4 }}>Uses the Google account you linked in Hive. No links to paste, and Hive keeps it up to date, even when Wander is closed.</p>
       {!hasAccounts ? (
         <p className="hx-muted" style={{ marginTop: 12 }}>
           {problem || 'No Google account is linked yet. Link one in Hive under Settings, then come back here. The feed links below work in the meantime.'}

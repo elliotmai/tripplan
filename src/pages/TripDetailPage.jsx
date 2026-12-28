@@ -20,7 +20,6 @@ import DatesTab from '../components/DatesTab'
 import EditTripSheet from '../components/EditTripSheet'
 import CalendarSubscribeSheet from '../components/CalendarSubscribeSheet'
 import ChatSheet from '../components/ChatSheet'
-import { resyncIfLinked } from '../lib/googleSync'
 import { normalizeLegs, normalizeAccommodations } from '../lib/travel'
 
 const TABS = [
@@ -135,16 +134,6 @@ export default function TripDetailPage() {
       }
     })()
   }, [id, user?.id, reloadTripVersion])
-  const syncedRef = useRef(null)
-  // A trip you put on your Google Calendar stays in step whenever you open it.
-  useEffect(() => {
-    if (loading || !trip || isObserver || syncedRef.current === trip.id) return
-    syncedRef.current = trip.id
-    const legs = normalizeLegs({ legacyDetails: travelDetails, sharedLegs, members })
-    const accoms = normalizeAccommodations({ legacyDetails: travelDetails, sharedAccoms, members })
-    resyncIfLinked({ trip, legs, accoms, userId: user?.id })
-  }, [loading, trip, isObserver, travelDetails, sharedLegs, sharedAccoms, members, user?.id])
-
   const [refreshPollUnreadVersion, refreshPollUnread] = useReducer(v => v + 1, 0)
 
   useEffect(() => {

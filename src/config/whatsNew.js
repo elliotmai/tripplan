@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.28',
+    date: 'December 2026',
+    items: [
+      '📅 Your calendar now stays up to date even when Wander is closed: Hive checks your trips every few minutes, including changes your trip-mates make, and keeps your Google Calendar in step. Your earlier choices carry over.',
+    ],
+  },
+  {
     version: '2026.12.27',
     date: 'December 2026',
     items: [

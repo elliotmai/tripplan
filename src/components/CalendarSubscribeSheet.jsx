@@ -204,12 +204,18 @@ function GoogleSync({ trip, filter }) {
   const [problem, setProblem]   = useState('')
   const [link, setLink]         = useState(() => getSyncLink(trip.id))
   const [pick, setPick]         = useState('')
-  const [includeTripName, setIncludeTripName] = useState(() => getSyncLink(trip.id)?.includeTripName !== false)
+  const [includeTripName, setIncludeTripName] = useState(() => (getSyncLink(trip.id) || (!isSyncOff(trip.id) && getAutoSync()) || {}).includeTripName !== false)
   const [busy, setBusy]         = useState(false)
   const [done, setDone]         = useState('')
 
   useEffect(() => {
-    loadSettings().then(() => setLink(getSyncLink(trip.id))).catch(() => { })
+    // Saved choices arrive after the sheet opens: show them (name box included), not the defaults.
+    loadSettings().then(() => {
+      const saved = getSyncLink(trip.id)
+      setLink(saved)
+      const cur = saved || (!isSyncOff(trip.id) && getAutoSync()) || null
+      if (cur) { setIncludeTripName(cur.includeTripName !== false); setPick(`${cur.accountId}|${cur.calendarId}`) }
+    }).catch(() => { })
     googleCalendars()
       .then(a => {
         setAccounts(a)

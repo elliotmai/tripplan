@@ -15,7 +15,7 @@ export const WHATS_NEW = [
     version: '2026.12.29',
     date: 'December 2026',
     items: [
-      '🔒 Private events now reach your own Google Calendar, only for the people who can see them. If your calendar is shared with someone, they stay out and Wander tells you why.',
+      '🔒 Private events now reach your own Google Calendar, only for the people who can see them.',
       '📅 The calendar sheet now remembers what you chose, including the trip name switch and which calendar, when you come back to it.',
     ],
   },

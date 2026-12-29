@@ -94,10 +94,6 @@ export default function AutoCalendarSync() {
           ? <p className="hx-err" role="alert"><WarningCircle className="hx-ic hx-s" weight="bold" />Last sync problem: {st.problem}</p>
           : st.okAt ? <p className="hx-why">Last synced {new Date(st.okAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.</p> : null
       })()}
-      {cfg && autoSyncStatus().held && (() => {
-        const h = autoSyncStatus().held
-        return <p className="hx-why">Your private events stay out of this calendar because {h.who?.length ? `it is shared with ${h.who.join(', ')}` : 'Google would not say who it is shared with'}. Pick a calendar only you can see to get them there.</p>
-      })()}
       {msg && <p className="hx-okmsg" role="status">{msg}</p>}
       {!none && problem && <p className="hx-err" role="alert"><WarningCircle className="hx-ic hx-s" weight="bold" />{problem}</p>}
     </div>

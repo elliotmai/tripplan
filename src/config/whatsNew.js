@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.29',
+    date: 'December 2026',
+    items: [
+      '📅 The calendar sheet now remembers what you chose, including the trip name switch and which calendar, when you come back to it.',
+    ],
+  },
+  {
     version: '2026.12.28',
     date: 'December 2026',
     items: [

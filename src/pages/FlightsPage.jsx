@@ -5,7 +5,6 @@ import { useAuth } from '../contexts/useAuth'
 import { normalizeLegs } from '../lib/travel'
 import { toTrackableFlights, isFlightActiveNow } from '../lib/flightTracking'
 import { formatWithTZ, wallClockToInstant } from '../lib/timezones'
-import { AirplaneTakeoff, Suitcase, Broadcast, UsersThree } from '@phosphor-icons/react'
 import FlightMap from '../components/FlightMap'
 
 function chunk(arr, n) {
@@ -108,83 +107,43 @@ export default function FlightsPage() {
   )
 
 
-  let body
-  if (loading) {
-    body = (
-      <div className="hx-fmState" role="status" aria-live="polite">
-        <Broadcast className="hx-fmBig" weight="duotone" />
-        <h2>Looking for your flights…</h2>
-        <div className="hx-skel" style={{ height: 120, width: '100%', maxWidth: 440, marginTop: 18 }} />
-      </div>
-    )
-  } else if (activeTrips.length === 0) {
-    body = (
-      <div className="hx-empty">
-        <Suitcase className="hx-fmBig" weight="duotone" />
-        <h2>No trips in progress</h2>
-        <p>Live flight tracking shows up here while one of your trips is underway.</p>
-      </div>
-    )
-  } else if (activeFlights.length === 0) {
-    body = <NoActiveFlights flights={flights} now={now} />
-  } else {
-    body = <FlightMap flights={activeFlights} embedded />
-  }
+  // Flights on trips that are underway but not in the air yet, soonest first.
+  const upcoming = useMemo(() => {
+    const air = new Set(activeFlights.map(f => f.number))
+    return flights
+      .map(f => {
+        const dep = f.depart_at ? wallClockToInstant(f.depart_at, f.depart_tz) : null
+        return { ...f, _dep: dep ? dep.getTime() : null }
+      })
+      .filter(f => f._dep && f._dep > now && !air.has(f.number))
+      .sort((a, b) => a._dep - b._dep)
+      .slice(0, 8)
+      .map(f => ({ ...f, when: formatWithTZ(f.depart_at, f.depart_tz, { year: false }) }))
+  }, [flights, activeFlights, now])
+
+  // The map fills the whole space between Wander's top bar and its tab bar.
+  const [box, setBox] = useState({ top: 0, bottom: 0 })
+  useEffect(() => {
+    const measure = () => {
+      const top = document.querySelector('.hx-top')?.getBoundingClientRect().bottom || 0
+      const tab = document.querySelector('.hx-tabbar')
+      const tabTop = tab && getComputedStyle(tab).display !== 'none' ? tab.getBoundingClientRect().top : window.innerHeight
+      setBox({ top: Math.round(top), bottom: Math.max(0, Math.round(window.innerHeight - tabTop)) })
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    document.documentElement.classList.add('hx-noscroll')
+    return () => { window.removeEventListener('resize', measure); document.documentElement.classList.remove('hx-noscroll') }
+  }, [])
+
+  let emptyCopy
+  if (loading) emptyCopy = { title: 'Looking for your flights…', body: 'Checking your trips.' }
+  else if (activeTrips.length === 0) emptyCopy = { title: 'No trips in progress', body: 'Live flight tracking shows up here while one of your trips is underway.' }
+  else emptyCopy = { title: 'No flights in the air right now', body: 'Nothing scheduled from here. Live tracking appears while a flight is on its way.' }
 
   return (
-    <div className="hx-pageW">
-      <h1 className="hx-pageTitle">Flights</h1>
-      <p className="hx-sub">Flights on your trips show here while they are in the air.</p>
-      {body}
-    </div>
-  )
-}
-
-// Shown when trips are in progress but nothing is in its flight window right now.
-// Lists what's coming up so the tab still tells you something useful.
-function NoActiveFlights({ flights, now }) {
-  const upcoming = flights
-    .map(f => {
-      const dep = f.depart_at ? wallClockToInstant(f.depart_at, f.depart_tz) : null
-      return { ...f, _dep: dep ? dep.getTime() : null }
-    })
-    .filter(f => f._dep && f._dep > now)
-    .sort((a, b) => a._dep - b._dep)
-    .slice(0, 6)
-
-  return (
-    <div className="hx-fmState">
-      <AirplaneTakeoff className="hx-fmBig" weight="duotone" />
-      <h2>No flights in the air right now</h2>
-      <p>
-        {upcoming.length
-          ? 'Live tracking starts automatically around each departure.'
-          : 'Nothing scheduled from here. Live tracking appears while a flight is on its way.'}
-      </p>
-
-      {upcoming.length > 0 && (
-        <>
-          <span className="hx-fmSoon">Coming up</span>
-          <ul className="hx-fmList" style={{ marginTop: 12 }}>
-            {upcoming.map((f, i) => (
-              <li key={`${f.number}-${i}`} className="hx-card">
-                <span className="hx-fmEm" aria-hidden="true">{f.tripEmoji || '✈️'}</span>
-                <div>
-                  <b className="hx-fmNum">{f.number}</b>
-                  <span>{f.tripName}</span>
-                  <span>
-                    {formatWithTZ(f.depart_at, f.depart_tz, { year: false })}
-                    {[f.from, f.to].filter(Boolean).length ? ` · ${[f.from, f.to].filter(Boolean).join(' → ')}` : ''}
-                  </span>
-                  {f.travelers.length > 0 && (
-                    <span className="hx-fmWho"><UsersThree className="hx-ic hx-s" weight="bold" />{f.travelers.join(', ')}</span>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+    <div className="hx-fmPage" style={{ top: box.top, bottom: box.bottom }}>
+      <FlightMap key={activeFlights.map(f => f.number).join(',')} flights={activeFlights} upcoming={upcoming} emptyCopy={emptyCopy} full />
     </div>
   )
 }

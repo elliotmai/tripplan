@@ -1,12 +1,13 @@
 import { useState, useEffect, useMemo } from 'react'
-import { MapContainer, TileLayer, Marker, Polyline, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Polyline, CircleMarker, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
   AirplaneTilt, AirplaneLanding, ArrowsClockwise, Crosshair, UsersThree, X,
-  Broadcast, Wrench, Hourglass, WarningCircle,
+  Broadcast, Wrench, Hourglass, WarningCircle, CaretDown, CaretUp, AirplaneTakeoff,
 } from '@phosphor-icons/react'
 import { fetchFlightPosition, normalizeFlightNumber } from '../lib/flightTracking'
+import { resolvePlace } from '../lib/airports'
 
 const POLL_MS = 45_000
 const BACKOFF_MS = 180_000  // back off to 3 min after a rate-limit
@@ -55,7 +56,10 @@ const STATE_COPY = {
 // `flights`: enriched objects from toTrackableFlights (number, from, to,
 // travelers[], tripName, tripEmoji). Multiple legs can share a flight number
 // (e.g. two people on the same flight); we group by number and merge context.
-export default function FlightMap({ flights = [], focusFlight, onClose, embedded = false }) {
+// `full` is the Flights page: the map fills the screen and everything else floats over it.
+// `upcoming` (full only) = flights not in the air yet, drawn as dashed routes and listed.
+// `emptyCopy` (full only) = { title, body } shown when there is nothing to list at all.
+export default function FlightMap({ flights = [], focusFlight, onClose, embedded = false, full = false, upcoming = [], emptyCopy }) {
   const grouped = useMemo(() => {
     const byNum = new Map()
     for (const f of flights) {
@@ -160,10 +164,134 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [numbersKey])
 
+  // Where each known route starts and ends (full page only).
+  const [routes, setRoutes] = useState([])
+  const routeKey = full ? [...grouped, ...upcoming].map(g => `${g.number}|${g.from}|${g.to}`).join(';') : ''
+  useEffect(() => {
+    if (!full) return
+    let off = false
+    ;(async () => {
+      const out = []
+      for (const g of [...grouped, ...upcoming]) {
+        const [a, b] = await Promise.all([resolvePlace(g.from), resolvePlace(g.to)])
+        if (a && b) out.push({ key: g.number + (g._dep || ''), number: g.number, a, b, soon: !!g._dep })
+      }
+      if (!off) setRoutes(out)
+    })()
+    return () => { off = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey])
+  const [open, setOpen] = useState({ info: true, soon: upcoming.length > 0 && flights.length === 0 })
+  const toggle = k => setOpen(o => ({ ...o, [k]: !o[k] }))
+
   const airborne = Object.entries(positions).filter(([, p]) => p).map(([num, p]) => ({ num, ...p }))
   const sel = selected ? positions[selected] : null
   const selMeta = selected ? metaFor(selected) : null
   const copy = STATE_COPY[status]
+
+  if (full) {
+    const ok = status === 'ok'
+    const title = ok ? `${airborne.length} flight${airborne.length !== 1 ? 's' : ''} in the air`
+      : upcoming.length ? 'Nothing in the air right now' : (emptyCopy?.title || copy.title)
+    const sub = ok && selMeta ? `${selected}${[selMeta.from, selMeta.to].filter(Boolean).length ? ' · ' + [selMeta.from, selMeta.to].filter(Boolean).join(' → ') : ''}`
+      : upcoming.length ? 'Tracking starts around each departure.' : (emptyCopy?.body || '')
+    return (
+      <div className="hx-fmMapBox">
+        <MapContainer center={ok && sel ? [sel.lat, sel.lon] : [39, -98]} zoom={ok ? 5 : 4} zoomControl={false}
+          style={{ height: '100%', width: '100%', background: '#0B0A08' }}>
+          <TileLayer maxZoom={16}
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+            attribution='Map &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors' />
+          <TileLayer maxZoom={16}
+            url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" />
+          {routes.map(r => (
+            <div key={r.key}>
+              <Polyline positions={[r.a, r.b]} pathOptions={{ color: '#D9B65A', weight: 2, opacity: r.soon ? 0.55 : 0.3, dashArray: '2 8' }} />
+              <CircleMarker center={r.a} radius={4} pathOptions={{ color: '#D9B65A', weight: 1.5, fillColor: '#0B0A08', fillOpacity: 1 }} />
+              <CircleMarker center={r.b} radius={4} pathOptions={{ color: '#D9B65A', weight: 1.5, fillColor: '#D9B65A', fillOpacity: 1 }} />
+            </div>
+          ))}
+          {airborne.map(ac => {
+            const isSel = ac.num === selected
+            const trail = trails[ac.num] || []
+            return (
+              <div key={ac.num}>
+                {trail.length > 1 && <Polyline positions={trail} pathOptions={{ color: isSel ? '#D9B65A' : '#8C826B', weight: 2.5, opacity: isSel ? 0.65 : 0.3 }} />}
+                <Marker position={[ac.lat, ac.lon]} icon={planeIcon(ac.track, !isSel)} eventHandlers={{ click: () => setSelected(ac.num) }} />
+              </div>
+            )
+          })}
+          {ok ? <Follow position={sel} enabled={follow} /> : <FitRoutes routes={routes} />}
+        </MapContainer>
+
+        <div className="hx-fmBar">
+          <AirplaneTilt className="hx-ic" weight="fill" style={{ color: 'var(--gold)' }} />
+          <div className="hx-fmTitle"><b>{title}</b>{sub && <span>{sub}</span>}</div>
+          <button type="button" className="hx-btn hx-sec hx-sm hx-icon" aria-label="Refresh flights" onClick={() => poll().catch(() => setStatus('error'))}>
+            <ArrowsClockwise className="hx-ic hx-s" weight="bold" />
+          </button>
+        </div>
+
+        {ok && (
+          <button type="button" className="hx-fmFollow hx-fmFollowTop" aria-pressed={follow} onClick={() => setFollow(f => !f)}>
+            <Crosshair className="hx-ic hx-s" weight="bold" />{follow ? 'Following' : 'Follow'}
+          </button>
+        )}
+
+        <div className="hx-fmDock">
+          {ok && airborne.length > 1 && (
+            <div className="hx-fmChips2">
+              {airborne.map(ac => (
+                <button key={ac.num} type="button" aria-pressed={ac.num === selected} onClick={() => setSelected(ac.num)}>
+                  {metaFor(ac.num)?.trips[0]?.emoji || '✈️'} {ac.num}
+                </button>
+              ))}
+            </div>
+          )}
+          {ok && sel && selMeta && (
+            <section className="hx-fmCard">
+              <button type="button" className="hx-fmCardHead" aria-expanded={open.info} onClick={() => toggle('info')}>
+                <b>{selected}</b><span>{sel.alt != null ? `${sel.alt.toLocaleString()} ft` : ''}{sel.gspeed != null ? ` · ${sel.gspeed} kt` : ''}</span>
+                {open.info ? <CaretDown className="hx-ic hx-s" weight="bold" /> : <CaretUp className="hx-ic hx-s" weight="bold" />}
+              </button>
+              {open.info && (
+                <div className="hx-fmCardBody">
+                  <div className="hx-flightGrid">
+                    <div><span>Route</span><b>{[sel.orig_iata, sel.dest_iata].filter(Boolean).join(' → ') || [selMeta.from, selMeta.to].filter(Boolean).join(' → ') || '—'}</b></div>
+                    <div><span>Altitude</span><b>{sel.alt != null ? `${sel.alt.toLocaleString()} ft` : '—'}</b></div>
+                    <div><span>Speed</span><b>{sel.gspeed != null ? `${sel.gspeed} kt` : '—'}</b></div>
+                    {sel.type && <div><span>Aircraft</span><b>{sel.type}</b></div>}
+                  </div>
+                  <FlightContext meta={selMeta} />
+                </div>
+              )}
+            </section>
+          )}
+          {upcoming.length > 0 && (
+            <section className="hx-fmCard">
+              <button type="button" className="hx-fmCardHead" aria-expanded={open.soon} onClick={() => toggle('soon')}>
+                <AirplaneTakeoff className="hx-ic hx-s" weight="bold" /><b>Coming up</b><span>{upcoming.length} flight{upcoming.length !== 1 ? 's' : ''}</span>
+                {open.soon ? <CaretDown className="hx-ic hx-s" weight="bold" /> : <CaretUp className="hx-ic hx-s" weight="bold" />}
+              </button>
+              {open.soon && (
+                <ul className="hx-fmSoonList">
+                  {upcoming.map((f, i) => (
+                    <li key={`${f.number}-${i}`}>
+                      <span aria-hidden="true">{f.tripEmoji || '✈️'}</span>
+                      <div><b className="hx-fmNum">{f.number}</b>
+                        <span>{f.when}{[f.from, f.to].filter(Boolean).length ? ` · ${[f.from, f.to].filter(Boolean).join(' → ')}` : ''}</span>
+                        {f.travelers?.length > 0 && <span className="hx-fmWho"><UsersThree className="hx-ic hx-s" weight="bold" />{f.travelers.join(', ')}</span>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className={`hx-fm ${embedded ? 'hx-emb' : 'hx-over'}`} {...(!embedded ? { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Live flight tracking' } : {})}>
@@ -287,6 +415,16 @@ export default function FlightMap({ flights = [], focusFlight, onClose, embedded
       </p>
     </div>
   )
+}
+
+function FitRoutes({ routes }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!routes.length) return
+    const pts = routes.flatMap(r => [r.a, r.b])
+    map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 6 })
+  }, [routes, map])
+  return null
 }
 
 function FlightContext({ meta }) {

@@ -631,3 +631,6 @@ input::-webkit-date-and-time-value{text-align:left}
 @media (hover:none) and (pointer:coarse){
   input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
 }
+
+/* Flights on phones: a slimmer info panel so the map stays the main thing */
+@media(max-width:560px){.hx-fmPanel{left:8px;right:8px;top:8px;padding:10px 12px}.hx-fmPanel .hx-flightGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px}.hx-fmCtx{margin-top:8px;padding-top:8px;display:flex;flex-wrap:wrap;gap:2px 12px}.hx-fmCtx p,.hx-fmCtx .hx-fmWho{margin:0}}

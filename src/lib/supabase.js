@@ -1,4 +1,6 @@
 import { createBrowserClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
+import { claimsOf, faceSession, listenForFace } from './faceSignIn';
 
 /*
  * Wander lives in Hive's Supabase project (schema wander), so it
@@ -17,7 +19,23 @@ const SHARED_DOMAIN = 'flyingdoublemranch.com';
 const host = window.location.hostname;
 const shared = host === SHARED_DOMAIN || host.endsWith(`.${SHARED_DOMAIN}`);
 
-export const supabase = createBrowserClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+const face = window.parent !== window ? faceSession() : null;
+const FACE_STORE = 'wander-face-auth';
+
+// A household screen that recognized a face (lib/faceSignIn.js): that person's own sign-in, kept for this tab only.
+function faceClient(f) {
+  const c = claimsOf(f.access_token) || {};
+  window.sessionStorage.setItem(FACE_STORE, JSON.stringify({
+    access_token: f.access_token, refresh_token: f.refresh_token, token_type: 'bearer', expires_at: c.exp,
+    expires_in: Math.max(0, (c.exp || 0) - Math.floor(Date.now() / 1000)),
+    user: { id: c.sub, aud: c.aud, role: c.role, email: c.email, app_metadata: c.app_metadata || {}, user_metadata: c.user_metadata || {}, created_at: '' },
+  }));
+  return createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.sessionStorage, storageKey: FACE_STORE },
+  });
+}
+
+export const supabase = face ? faceClient(face) : createBrowserClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   cookieOptions: {
     name: 'hive-auth', path: '/', sameSite: 'lax', secure: window.location.protocol === 'https:',
     maxAge: 60 * 60 * 24 * 400,
@@ -25,5 +43,8 @@ export const supabase = createBrowserClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_K
   },
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
 });
+
+/** Inside Hive: follow who the screen sees (a face signs Wander in as them). */
+listenForFace();
 
 export const wander = supabase.schema('wander');

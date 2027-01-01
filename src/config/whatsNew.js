@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2027.01.01',
+    date: 'January 2027',
+    items: [
+      'On a household screen, Wander now opens as you when the screen recognizes your face, and goes back to the household when you step away. Your private events stay hidden on the shared screen.',
+    ],
+  },
+  {
     version: '2026.12.29',
     date: 'December 2026',
     items: [
